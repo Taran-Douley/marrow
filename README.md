@@ -12,7 +12,47 @@
 
 Any key, click, tap or gamepad button is the switch. Try it with your eyes closed. No install, no account, and it works offline after the first visit.
 
-[![Ghastly Moves, Stage 1: the Pumpkin Patch](docs/images/ghastly-moves.png)](https://taran-douley.github.io/marrow/ghastly-moves/)
+## Two games built on Marrow
+
+### 1. Ghastly Moves (maths rhythm runner)
+
+<table>
+<tr>
+<td align="center">
+<a href="https://taran-douley.github.io/marrow/ghastly-moves/"><img src="docs/images/ghastly-moves-art.png" height="220" alt="The ghost leaps a pumpkin bomb thrown by the Pumpkin King, with a 7 times 8 equals 56 burst" /></a>
+<!-- GAMEPLAY VIDEO: Ghastly Moves (paste the GitHub video link here) -->
+</td>
+</tr>
+<tr>
+<td>
+
+**Jump on the right numbers, on the beat.** A ghost with a lantern runs through seven haunted places, each with its own music: folk, swing jazz, lo-fi, a dark march, electro swing, trip-hop and a gothic waltz. Three beeps count you in; press on the fourth. Jump on the numbers that fit the rule (even numbers, multiples of 5, squares, primes) and let the others pass. Each place ends with a boss who attacks in a pattern you can read by sound alone.
+
+**[Play Ghastly Moves](https://taran-douley.github.io/marrow/ghastly-moves/)**
+
+</td>
+</tr>
+</table>
+
+### 2. Séance Escape (haunted house, played by sound)
+
+<table>
+<tr>
+<td align="center">
+<a href="https://taran-douley.github.io/marrow/seance-escape/"><img src="docs/images/seance-escape-art.png" height="220" alt="A shocked young man in a candlelit corridor as the glowing phantom reaches for him" /></a>
+<!-- GAMEPLAY VIDEO: Séance Escape (paste the GitHub video link here) -->
+</td>
+</tr>
+<tr>
+<td>
+
+**Find three relics, ring the bell, get out.** Every run is a new house, proven escapable before you enter. The ways out are read to you in turn and come from their own direction; one press picks. The phantom hunts by the noise you make, so listening, searching and hiding each carry a risk the game tells you about. Three catches end the run, gently; relics you found give you a perk for the next one.
+
+**[Play Séance Escape](https://taran-douley.github.io/marrow/seance-escape/)**
+
+</td>
+</tr>
+</table>
 
 **How it was built with Kiro:** [docs/kiro.md](docs/kiro.md), one page: 5 specs, 6 steering files, 8 hooks, 4 agents, a 9-tool MCP server, a power with 4 skills, and property-based proofs.
 
