@@ -85,8 +85,8 @@ export function drawPatchSky(ctx: Ctx, s: ArtState): void {
   }
   ctx.restore();
   // The moon, its halo swelling a little on the beat (never more than PULSE_MAX_ALPHA, none with reduced motion).
-  const mx = s.arena ? 520 : MOON.x;
-  const my = s.arena ? 175 : MOON.y;
+  const mx = s.arena ? 520 : (s.moon?.x ?? MOON.x);
+  const my = s.arena ? 175 : (s.moon?.y ?? MOON.y);
   const r = s.arena ? 78 : 38;
   ctx.save();
   ctx.fillStyle = radial(ctx, mx, my, r * 0.7, r * 3.6, [
@@ -141,7 +141,8 @@ export function drawPatchSky(ctx: Ctx, s: ArtState): void {
   ctx.save();
   for (let i = 0; i < 3; i++) {
     const spread = 70 + i * 40;
-    const bx = mx - 140 - i * 170;
+    const away = mx < W / 3 ? 1 : -1; // the shafts slant away from the moon, into the scene
+    const bx = mx + away * (140 + i * 170);
     ctx.fillStyle = linear(ctx, mx, my, bx, BASE, [
       { at: 0, colour: withAlpha('#b9c4ff', 0.09) },
       { at: 1, colour: withAlpha('#b9c4ff', 0) },
@@ -502,18 +503,23 @@ function paintGrass(c: Ctx): void {
   });
 }
 
-/** Foreground silhouettes pass in front at the screen edges only, never over the lane the ghost and the stones use. */
-export function drawPatchFront(ctx: Ctx, s: ArtState): void {
+/**
+ * Foreground silhouettes pass in front at the screen edges only, never over the lane the ghost and the stones use.
+ * `frame: false` leaves out the edge posts (the title: a post cut by the screen edge there reads as a glitch).
+ */
+export function drawPatchFront(ctx: Ctx, s: ArtState, { frame = true }: { frame?: boolean } = {}): void {
   if (s.flat) return;
   const scroll = s.reducedMotion ? 0 : s.t * s.pxPerSec * 1.15;
-  ctx.save();
-  ctx.beginPath();
-  // A thin frame only: at 96 px a passing post hid the stone just jumped, which read as a glitch.
-  ctx.rect(0, 0, 40, H);
-  ctx.rect(W - 120, 0, 120, 56);
-  ctx.clip();
-  tile(scroll, FRONT_W, (dx) => blit(ctx, 'patch-front', FRONT_W, H, dx, 0, paintFront));
-  ctx.restore();
+  if (frame) {
+    ctx.save();
+    ctx.beginPath();
+    // A thin frame only: at 96 px a passing post hid the stone just jumped, which read as a glitch.
+    ctx.rect(0, 0, 40, H);
+    ctx.rect(W - 120, 0, 120, 56);
+    ctx.clip();
+    tile(scroll, FRONT_W, (dx) => blit(ctx, 'patch-front', FRONT_W, H, dx, 0, paintFront));
+    ctx.restore();
+  }
   // Grass blades along the very bottom, in front of everything.
   tile(scroll * 1.1, W, (dx) => blit(ctx, 'patch-grass', W, H, dx, 0, paintGrass));
   // A vignette: the corners fall away into the dark. Soft, still, and light enough to keep text above 4.5:1.

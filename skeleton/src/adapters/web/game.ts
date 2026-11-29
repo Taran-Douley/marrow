@@ -309,7 +309,7 @@ export function createGame(options: GameOptions): Game {
     const now = performance.now();
     if (mode === 'menu') {
       drawTitle(ctx, now);
-      adapter.drawCaptionBox(ctx, profile, { x: 40, y: HEIGHT - 110, width: WIDTH - 80, height: 90 });
+      adapter.drawCaptionBox(ctx, profile, { x: 40, y: HEIGHT - 110, width: WIDTH - 80, height: 90 }, 'line');
       return;
     }
     ctx.fillStyle = '#14101f';
@@ -342,7 +342,7 @@ export function createGame(options: GameOptions): Game {
       drawDim(ctx, lk, 0.66);
       hits = drawMenuScreen(ctx, profile, lk, view, { mode: 'panel', nowMs: now, rect: { x: 190, y: 14, width: 580, height: 414 }, crumb: 'Paused', help: SETTING_HELP[view.rows[view.lit]?.id ?? ''] ?? '' });
     } else hits = [];
-    adapter.drawCaptionBox(ctx, profile, { x: 40, y: HEIGHT - 110, width: WIDTH - 80, height: 90 });
+    adapter.drawCaptionBox(ctx, profile, { x: 40, y: HEIGHT - 110, width: WIDTH - 80, height: 90 }, view ? 'line' : 'box');
   }
 
   function frame(): void {

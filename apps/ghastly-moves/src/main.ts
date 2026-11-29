@@ -1191,7 +1191,8 @@ function frame(): void {
         menuHits = [];
       }
     }
-    adapter.drawCaptionBox(ctx!, profile, { x: 40, y: HEIGHT - 110, width: WIDTH - 80, height: 90 });
+    // The full caption box with its countdown pips is for play; the title, menus, map and pause have a slim subtitle line.
+    adapter.drawCaptionBox(ctx!, profile, { x: 40, y: HEIGHT - 110, width: WIDTH - 80, height: 90 }, mode === 'playing' && !paused ? 'box' : 'line');
   }
   requestAnimationFrame(frame);
 }

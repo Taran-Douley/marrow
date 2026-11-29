@@ -1171,7 +1171,9 @@ function frame(): void {
     if (mode === 'menu') menuHits = drawMenuLayer(ctx!, profile, menus.view(), real);
     else if (paused && menus.view()) menuHits = drawPauseLayer(ctx!, profile, menus.view()!, real);
     else menuHits = [];
-    adapter.drawCaptionBox(ctx!, profile, { x: 40, y: HEIGHT - 110, width: WIDTH - 80, height: 90 });
+    // The full caption box is for play; the title, its menus, pause and the end of a run have a slim subtitle line.
+    const captionMode = mode === 'menu' || mode === 'ended' || paused ? 'line' : 'box';
+    adapter.drawCaptionBox(ctx!, profile, { x: 40, y: HEIGHT - 110, width: WIDTH - 80, height: 90 }, captionMode);
   }
   requestAnimationFrame(frame);
 }

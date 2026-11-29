@@ -55,6 +55,8 @@ export function drawTitleBackdrop(ctx: CanvasRenderingContext2D, profile: Profil
     flat: profile.theme === 'high-contrast',
     background: '#000000',
     groundY: GROUND_Y,
+    // The moon rises low on the left here, clear of the lettering: behind a letter it cut the contrast.
+    moon: { x: 104, y: 228 },
   };
   drawSky(ctx, art);
   drawLayers(ctx, art);
@@ -73,7 +75,7 @@ export function drawTitleBackdrop(ctx: CanvasRenderingContext2D, profile: Profil
     line: '#f4efe6',
     groundY: GROUND_Y,
   });
-  if (!art.flat) drawPatchFront(ctx, art);
+  if (!art.flat) drawPatchFront(ctx, art, { frame: false }); // no edge posts on the title: cut by the screen edge they read as a glitch
 }
 
 /** The lettering, its flourish and the line under it. `top` moves it up when a menu is under it. */

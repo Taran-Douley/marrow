@@ -477,6 +477,48 @@ describe('visual state and caption box (Req 5)', () => {
     expect(flash.widths[0]).not.toBe(6);
   });
 
+  it('as a subtitle line shows every word and the speaker, with no pips and no sound marker while all is quiet', () => {
+    const v = createVisual();
+    v.caption('Narrator: Press any key to begin');
+    const { ctx, texts } = recordingCtx();
+    drawCaptionBox(ctx, v.state, defaultProfile(), { x: 0, y: 0, width: 880, height: 90 }, 0, {}, 'line');
+    expect(texts).toEqual(['Narrator:', 'Press any key to begin']);
+    expect(texts).not.toContain('NOW');
+    expect(texts).not.toContain('sound');
+  });
+
+  it('as a subtitle line shows the sound marker, a steady ring with reduced motion, only while a sound plays', () => {
+    const v = createVisual();
+    v.caption('Music: Normal');
+    v.indicator(false, 0, 1000);
+    const steady = recordingCtx();
+    drawCaptionBox(steady.ctx, v.state, defaultProfile(), { x: 0, y: 0, width: 880, height: 90 }, 10, {}, 'line');
+    expect(steady.texts).toContain('sound');
+    expect(steady.widths).toContain(4);
+    const after = recordingCtx();
+    drawCaptionBox(after.ctx, v.state, defaultProfile(), { x: 0, y: 0, width: 880, height: 90 }, 2000, {}, 'line');
+    expect(after.texts).not.toContain('sound');
+  });
+
+  it('as a subtitle line scales with the text size, wraps rather than cuts, and stays inside its rect', () => {
+    const v = createVisual();
+    v.caption('No items yet. Next: stage 1, Pumpkin Patch. Press any key to go, or wait and the menu opens by itself.');
+    const fonts: string[] = [];
+    const big = recordingCtx();
+    const ctx = new Proxy(big.ctx as unknown as Record<string, unknown>, {
+      set(obj, prop: string, value) {
+        if (prop === 'font') fonts.push(String(value));
+        obj[prop] = value;
+        return true;
+      },
+    }) as unknown as CanvasRenderingContext2D;
+    drawCaptionBox(ctx, v.state, { ...defaultProfile(), textScale: 2 }, { x: 0, y: 0, width: 880, height: 90 }, 0, {}, 'line');
+    expect(big.texts.join(' ')).toBe(v.state.caption);
+    expect(big.texts.length).toBeGreaterThan(1);
+    expect(fonts.some((f) => /^(2[4-9]|[3-9]\d)px/.test(f))).toBe(true); // bigger than the normal 22px
+    expect(big.calls).toContain('clip'); // never drawn above the rect, over a menu
+  });
+
   it('has a hyperlegible font first with real fallbacks', () => {
     expect(DEFAULT_FONT.startsWith('"Atkinson Hyperlegible"')).toBe(true);
     expect(DEFAULT_FONT).toContain('sans-serif');
