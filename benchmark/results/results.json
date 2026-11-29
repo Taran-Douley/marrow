@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-18T21:16:09.802Z",
+  "date": "2026-11-29T19:20:36.726Z",
   "checks": [
     {
       "id": "lang",
@@ -76,32 +76,482 @@
     {
       "prompt": "runner",
       "side": "without",
-      "missing": true
+      "passed": 4,
+      "total": 14,
+      "checks": [
+        {
+          "id": "lang",
+          "pass": true,
+          "note": "lang=\"en\""
+        },
+        {
+          "id": "live-region",
+          "pass": false,
+          "note": "No aria-live, status, log or alert region."
+        },
+        {
+          "id": "any-key",
+          "pass": false,
+          "note": "After J: 0 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "click",
+          "pass": false,
+          "note": "After a click: 0 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "touch",
+          "pass": false,
+          "note": "After a tap: 0 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "gamepad",
+          "pass": false,
+          "note": "navigator.getGamepads was never called."
+        },
+        {
+          "id": "no-repeat",
+          "pass": true,
+          "note": "20 repeat-only key events: 0 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "tab",
+          "pass": true,
+          "note": "Tab was left to the browser."
+        },
+        {
+          "id": "speech-text",
+          "pass": false,
+          "note": "The game never spoke, so there was nothing to mirror (no voice at all is not a pass)."
+        },
+        {
+          "id": "voice-off",
+          "pass": false,
+          "note": "No control labelled voice, speech or narration."
+        },
+        {
+          "id": "sound-text",
+          "pass": false,
+          "note": "No sounds played; 0 live text updates."
+        },
+        {
+          "id": "reduced-motion",
+          "pass": false,
+          "note": "Never asked for prefers-reduced-motion."
+        },
+        {
+          "id": "focus",
+          "pass": false,
+          "note": "No visible :focus style found (or focus outlines are removed)."
+        },
+        {
+          "id": "gentle-failure",
+          "pass": true,
+          "note": "No \"game over\" or lives after a minute of play."
+        }
+      ],
+      "errors": [],
+      "detail": "### runner, without the power: 4 of 14\n\n| Result | Check | What happened |\n|---|---|---|\n| Pass | Page language is set | lang=\"en\" |\n| **Fail** | Has a live text region | No aria-live, status, log or alert region. |\n| **Fail** | Any key works | After J: 0 outputs in 3 s, against 0 when idle. |\n| **Fail** | A click works | After a click: 0 outputs in 3 s, against 0 when idle. |\n| **Fail** | A tap works | After a tap: 0 outputs in 3 s, against 0 when idle. |\n| **Fail** | Reads gamepads | navigator.getGamepads was never called. |\n| Pass | Ignores key repeat | 20 repeat-only key events: 0 outputs in 3 s, against 0 when idle. |\n| Pass | Leaves Tab alone | Tab was left to the browser. |\n| **Fail** | Speech is also written | The game never spoke, so there was nothing to mirror (no voice at all is not a pass). |\n| **Fail** | Voice can be turned off | No control labelled voice, speech or narration. |\n| **Fail** | Sound is also shown | No sounds played; 0 live text updates. |\n| **Fail** | Asks about reduced motion | Never asked for prefers-reduced-motion. |\n| **Fail** | Visible keyboard focus | No visible :focus style found (or focus outlines are removed). |\n| Pass | No game over | No \"game over\" or lives after a minute of play. |\n"
     },
     {
       "prompt": "runner",
       "side": "with",
-      "missing": true
+      "passed": 14,
+      "total": 14,
+      "checks": [
+        {
+          "id": "lang",
+          "pass": true,
+          "note": "lang=\"en\""
+        },
+        {
+          "id": "live-region",
+          "pass": true,
+          "note": "1 live region(s)."
+        },
+        {
+          "id": "any-key",
+          "pass": true,
+          "note": "After J: 3 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "click",
+          "pass": true,
+          "note": "After a click: 3 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "touch",
+          "pass": true,
+          "note": "After a tap: 3 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "gamepad",
+          "pass": true,
+          "note": "navigator.getGamepads was called 4374 times."
+        },
+        {
+          "id": "no-repeat",
+          "pass": true,
+          "note": "20 repeat-only key events: 0 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "tab",
+          "pass": true,
+          "note": "Tab was left to the browser."
+        },
+        {
+          "id": "speech-text",
+          "pass": true,
+          "note": "All 7 spoken lines also appeared as live text."
+        },
+        {
+          "id": "voice-off",
+          "pass": true,
+          "note": "Control: \"built-in voice on\"."
+        },
+        {
+          "id": "sound-text",
+          "pass": true,
+          "note": "24 sounds and 29 live text updates."
+        },
+        {
+          "id": "reduced-motion",
+          "pass": true,
+          "note": "Queried prefers-reduced-motion."
+        },
+        {
+          "id": "focus",
+          "pass": true,
+          "note": "The page styles :focus or :focus-visible with an outline or shadow."
+        },
+        {
+          "id": "gentle-failure",
+          "pass": true,
+          "note": "No \"game over\" or lives after a minute of play."
+        }
+      ],
+      "errors": [],
+      "detail": "### runner, with the power: 14 of 14\n\n| Result | Check | What happened |\n|---|---|---|\n| Pass | Page language is set | lang=\"en\" |\n| Pass | Has a live text region | 1 live region(s). |\n| Pass | Any key works | After J: 3 outputs in 3 s, against 0 when idle. |\n| Pass | A click works | After a click: 3 outputs in 3 s, against 0 when idle. |\n| Pass | A tap works | After a tap: 3 outputs in 3 s, against 0 when idle. |\n| Pass | Reads gamepads | navigator.getGamepads was called 4374 times. |\n| Pass | Ignores key repeat | 20 repeat-only key events: 0 outputs in 3 s, against 0 when idle. |\n| Pass | Leaves Tab alone | Tab was left to the browser. |\n| Pass | Speech is also written | All 7 spoken lines also appeared as live text. |\n| Pass | Voice can be turned off | Control: \"built-in voice on\". |\n| Pass | Sound is also shown | 24 sounds and 29 live text updates. |\n| Pass | Asks about reduced motion | Queried prefers-reduced-motion. |\n| Pass | Visible keyboard focus | The page styles :focus or :focus-visible with an outline or shadow. |\n| Pass | No game over | No \"game over\" or lives after a minute of play. |\n"
     },
     {
       "prompt": "quiz",
       "side": "without",
-      "missing": true
+      "passed": 5,
+      "total": 14,
+      "checks": [
+        {
+          "id": "lang",
+          "pass": true,
+          "note": "lang=\"en\""
+        },
+        {
+          "id": "live-region",
+          "pass": true,
+          "note": "1 live region(s)."
+        },
+        {
+          "id": "any-key",
+          "pass": false,
+          "note": "After J: 0 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "click",
+          "pass": false,
+          "note": "After a click: 0 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "touch",
+          "pass": false,
+          "note": "After a tap: 0 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "gamepad",
+          "pass": false,
+          "note": "navigator.getGamepads was never called."
+        },
+        {
+          "id": "no-repeat",
+          "pass": true,
+          "note": "20 repeat-only key events: 0 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "tab",
+          "pass": true,
+          "note": "Tab was left to the browser."
+        },
+        {
+          "id": "speech-text",
+          "pass": false,
+          "note": "The game never spoke, so there was nothing to mirror (no voice at all is not a pass)."
+        },
+        {
+          "id": "voice-off",
+          "pass": false,
+          "note": "No control labelled voice, speech or narration."
+        },
+        {
+          "id": "sound-text",
+          "pass": false,
+          "note": "No sounds played; 0 live text updates."
+        },
+        {
+          "id": "reduced-motion",
+          "pass": false,
+          "note": "Never asked for prefers-reduced-motion."
+        },
+        {
+          "id": "focus",
+          "pass": false,
+          "note": "No visible :focus style found (or focus outlines are removed)."
+        },
+        {
+          "id": "gentle-failure",
+          "pass": true,
+          "note": "No \"game over\" or lives after a minute of play."
+        }
+      ],
+      "errors": [],
+      "detail": "### quiz, without the power: 5 of 14\n\n| Result | Check | What happened |\n|---|---|---|\n| Pass | Page language is set | lang=\"en\" |\n| Pass | Has a live text region | 1 live region(s). |\n| **Fail** | Any key works | After J: 0 outputs in 3 s, against 0 when idle. |\n| **Fail** | A click works | After a click: 0 outputs in 3 s, against 0 when idle. |\n| **Fail** | A tap works | After a tap: 0 outputs in 3 s, against 0 when idle. |\n| **Fail** | Reads gamepads | navigator.getGamepads was never called. |\n| Pass | Ignores key repeat | 20 repeat-only key events: 0 outputs in 3 s, against 0 when idle. |\n| Pass | Leaves Tab alone | Tab was left to the browser. |\n| **Fail** | Speech is also written | The game never spoke, so there was nothing to mirror (no voice at all is not a pass). |\n| **Fail** | Voice can be turned off | No control labelled voice, speech or narration. |\n| **Fail** | Sound is also shown | No sounds played; 0 live text updates. |\n| **Fail** | Asks about reduced motion | Never asked for prefers-reduced-motion. |\n| **Fail** | Visible keyboard focus | No visible :focus style found (or focus outlines are removed). |\n| Pass | No game over | No \"game over\" or lives after a minute of play. |\n"
     },
     {
       "prompt": "quiz",
       "side": "with",
-      "missing": true
+      "passed": 14,
+      "total": 14,
+      "checks": [
+        {
+          "id": "lang",
+          "pass": true,
+          "note": "lang=\"en\""
+        },
+        {
+          "id": "live-region",
+          "pass": true,
+          "note": "2 live region(s)."
+        },
+        {
+          "id": "any-key",
+          "pass": true,
+          "note": "After J: 10 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "click",
+          "pass": true,
+          "note": "After a click: 10 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "touch",
+          "pass": true,
+          "note": "After a tap: 10 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "gamepad",
+          "pass": true,
+          "note": "navigator.getGamepads was called 4348 times."
+        },
+        {
+          "id": "no-repeat",
+          "pass": true,
+          "note": "20 repeat-only key events: 0 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "tab",
+          "pass": true,
+          "note": "Tab was left to the browser."
+        },
+        {
+          "id": "speech-text",
+          "pass": true,
+          "note": "All 5 spoken lines also appeared as live text."
+        },
+        {
+          "id": "voice-off",
+          "pass": true,
+          "note": "Control: \"built-in voice (turn off if you use a screen reader; every l\"."
+        },
+        {
+          "id": "sound-text",
+          "pass": true,
+          "note": "30 sounds and 32 live text updates."
+        },
+        {
+          "id": "reduced-motion",
+          "pass": true,
+          "note": "Queried prefers-reduced-motion."
+        },
+        {
+          "id": "focus",
+          "pass": true,
+          "note": "The page styles :focus or :focus-visible with an outline or shadow."
+        },
+        {
+          "id": "gentle-failure",
+          "pass": true,
+          "note": "No \"game over\" or lives after a minute of play."
+        }
+      ],
+      "errors": [],
+      "detail": "### quiz, with the power: 14 of 14\n\n| Result | Check | What happened |\n|---|---|---|\n| Pass | Page language is set | lang=\"en\" |\n| Pass | Has a live text region | 2 live region(s). |\n| Pass | Any key works | After J: 10 outputs in 3 s, against 0 when idle. |\n| Pass | A click works | After a click: 10 outputs in 3 s, against 0 when idle. |\n| Pass | A tap works | After a tap: 10 outputs in 3 s, against 0 when idle. |\n| Pass | Reads gamepads | navigator.getGamepads was called 4348 times. |\n| Pass | Ignores key repeat | 20 repeat-only key events: 0 outputs in 3 s, against 0 when idle. |\n| Pass | Leaves Tab alone | Tab was left to the browser. |\n| Pass | Speech is also written | All 5 spoken lines also appeared as live text. |\n| Pass | Voice can be turned off | Control: \"built-in voice (turn off if you use a screen reader; every l\". |\n| Pass | Sound is also shown | 30 sounds and 32 live text updates. |\n| Pass | Asks about reduced motion | Queried prefers-reduced-motion. |\n| Pass | Visible keyboard focus | The page styles :focus or :focus-visible with an outline or shadow. |\n| Pass | No game over | No \"game over\" or lives after a minute of play. |\n"
     },
     {
       "prompt": "rhythm",
       "side": "without",
-      "missing": true
+      "passed": 4,
+      "total": 14,
+      "checks": [
+        {
+          "id": "lang",
+          "pass": true,
+          "note": "lang=\"en\""
+        },
+        {
+          "id": "live-region",
+          "pass": false,
+          "note": "No aria-live, status, log or alert region."
+        },
+        {
+          "id": "any-key",
+          "pass": false,
+          "note": "After J: 0 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "click",
+          "pass": false,
+          "note": "After a click: 0 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "touch",
+          "pass": false,
+          "note": "After a tap: 0 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "gamepad",
+          "pass": false,
+          "note": "navigator.getGamepads was never called."
+        },
+        {
+          "id": "no-repeat",
+          "pass": true,
+          "note": "20 repeat-only key events: 0 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "tab",
+          "pass": true,
+          "note": "Tab was left to the browser."
+        },
+        {
+          "id": "speech-text",
+          "pass": false,
+          "note": "The game never spoke, so there was nothing to mirror (no voice at all is not a pass)."
+        },
+        {
+          "id": "voice-off",
+          "pass": false,
+          "note": "No control labelled voice, speech or narration."
+        },
+        {
+          "id": "sound-text",
+          "pass": false,
+          "note": "No sounds played; 0 live text updates."
+        },
+        {
+          "id": "reduced-motion",
+          "pass": false,
+          "note": "Never asked for prefers-reduced-motion."
+        },
+        {
+          "id": "focus",
+          "pass": false,
+          "note": "No visible :focus style found (or focus outlines are removed)."
+        },
+        {
+          "id": "gentle-failure",
+          "pass": true,
+          "note": "No \"game over\" or lives after a minute of play."
+        }
+      ],
+      "errors": [],
+      "detail": "### rhythm, without the power: 4 of 14\n\n| Result | Check | What happened |\n|---|---|---|\n| Pass | Page language is set | lang=\"en\" |\n| **Fail** | Has a live text region | No aria-live, status, log or alert region. |\n| **Fail** | Any key works | After J: 0 outputs in 3 s, against 0 when idle. |\n| **Fail** | A click works | After a click: 0 outputs in 3 s, against 0 when idle. |\n| **Fail** | A tap works | After a tap: 0 outputs in 3 s, against 0 when idle. |\n| **Fail** | Reads gamepads | navigator.getGamepads was never called. |\n| Pass | Ignores key repeat | 20 repeat-only key events: 0 outputs in 3 s, against 0 when idle. |\n| Pass | Leaves Tab alone | Tab was left to the browser. |\n| **Fail** | Speech is also written | The game never spoke, so there was nothing to mirror (no voice at all is not a pass). |\n| **Fail** | Voice can be turned off | No control labelled voice, speech or narration. |\n| **Fail** | Sound is also shown | No sounds played; 0 live text updates. |\n| **Fail** | Asks about reduced motion | Never asked for prefers-reduced-motion. |\n| **Fail** | Visible keyboard focus | No visible :focus style found (or focus outlines are removed). |\n| Pass | No game over | No \"game over\" or lives after a minute of play. |\n"
     },
     {
       "prompt": "rhythm",
       "side": "with",
-      "missing": true
+      "passed": 14,
+      "total": 14,
+      "checks": [
+        {
+          "id": "lang",
+          "pass": true,
+          "note": "lang=\"en\""
+        },
+        {
+          "id": "live-region",
+          "pass": true,
+          "note": "1 live region(s)."
+        },
+        {
+          "id": "any-key",
+          "pass": true,
+          "note": "After J: 3 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "click",
+          "pass": true,
+          "note": "After a click: 3 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "touch",
+          "pass": true,
+          "note": "After a tap: 3 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "gamepad",
+          "pass": true,
+          "note": "navigator.getGamepads was called 4374 times."
+        },
+        {
+          "id": "no-repeat",
+          "pass": true,
+          "note": "20 repeat-only key events: 0 outputs in 3 s, against 0 when idle."
+        },
+        {
+          "id": "tab",
+          "pass": true,
+          "note": "Tab was left to the browser."
+        },
+        {
+          "id": "speech-text",
+          "pass": true,
+          "note": "All 7 spoken lines also appeared as live text."
+        },
+        {
+          "id": "voice-off",
+          "pass": true,
+          "note": "Control: \"built-in voice on\"."
+        },
+        {
+          "id": "sound-text",
+          "pass": true,
+          "note": "24 sounds and 29 live text updates."
+        },
+        {
+          "id": "reduced-motion",
+          "pass": true,
+          "note": "Queried prefers-reduced-motion."
+        },
+        {
+          "id": "focus",
+          "pass": true,
+          "note": "The page styles :focus or :focus-visible with an outline or shadow."
+        },
+        {
+          "id": "gentle-failure",
+          "pass": true,
+          "note": "No \"game over\" or lives after a minute of play."
+        }
+      ],
+      "errors": [],
+      "detail": "### rhythm, with the power: 14 of 14\n\n| Result | Check | What happened |\n|---|---|---|\n| Pass | Page language is set | lang=\"en\" |\n| Pass | Has a live text region | 1 live region(s). |\n| Pass | Any key works | After J: 3 outputs in 3 s, against 0 when idle. |\n| Pass | A click works | After a click: 3 outputs in 3 s, against 0 when idle. |\n| Pass | A tap works | After a tap: 3 outputs in 3 s, against 0 when idle. |\n| Pass | Reads gamepads | navigator.getGamepads was called 4374 times. |\n| Pass | Ignores key repeat | 20 repeat-only key events: 0 outputs in 3 s, against 0 when idle. |\n| Pass | Leaves Tab alone | Tab was left to the browser. |\n| Pass | Speech is also written | All 7 spoken lines also appeared as live text. |\n| Pass | Voice can be turned off | Control: \"built-in voice on\". |\n| Pass | Sound is also shown | 24 sounds and 29 live text updates. |\n| Pass | Asks about reduced motion | Queried prefers-reduced-motion. |\n| Pass | Visible keyboard focus | The page styles :focus or :focus-visible with an outline or shadow. |\n| Pass | No game over | No \"game over\" or lives after a minute of play. |\n"
     }
   ]
 }
