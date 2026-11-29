@@ -72,3 +72,34 @@ export function fillSlots(template: string, vars: Record<string, string> = {}): 
 export function phrase(key: PhraseKey, vars: Record<string, string> = {}, strings: Strings = PHRASES): string {
   return fillSlots(strings[key], vars);
 }
+
+/**
+ * The plain-words column (Requirement 1.7): the same lines as short sentences with no idioms, used
+ * while the player has Keep it simple on. A line left out here keeps its usual words. A game's own
+ * `strings` win over this column for the lines it changed, and its `simpleStrings` win over both.
+ */
+export const SIMPLE_PHRASES: Partial<Record<PhraseKey, string>> = {
+  fallEarly: 'Too early.',
+  fallLate: 'Too late.',
+  fallNone: 'You did not press.',
+  fallWrong: 'Not that one.',
+  fallAttempt: 'Try number {attempt}.',
+  levelComplete: 'Level done.',
+  streak: '{streak} right in a row',
+  portalJump: 'Now press to jump.',
+  portalFlip: 'Now press to flip.',
+  portalSwitch: 'Now there are two lanes. Your number is first. Press to change lane.',
+  coach: '{what} is coming. Get ready to {move}.',
+};
+
+/** The full set of lines for a player with Keep it simple on. */
+export function createSimpleStrings(own: Partial<Record<PhraseKey, string>> = {}, simple: Partial<Record<PhraseKey, string>> = {}): Strings {
+  const merged: Record<PhraseKey, string> = { ...PHRASES };
+  for (const [key, text] of Object.entries({ ...SIMPLE_PHRASES, ...own, ...simple })) {
+    if (!(key in PHRASES)) throw new Error(`Unknown line '${key}'. Lines you can change: ${PHRASE_KEYS.join(', ')}.`);
+    if (text === undefined) continue;
+    if (text.trim() === '') throw new Error(`The line '${key}' cannot be empty.`);
+    merged[key as PhraseKey] = text;
+  }
+  return merged;
+}

@@ -16,11 +16,11 @@ import type {
 import { NARRATOR, labelled, speakerView } from '../speech';
 import { DEFAULT_AUDIO, directionWords, placementOf, voiceOf, worldSound, type AudioOptions } from './audio';
 import { EVENT_TYPES, beatOf, dataBool, dataNumber, dataString, type FallReason } from './events';
-import { createStrings, fillSlots, phrase, type PhraseKey, type Strings } from './phrases';
+import { createSimpleStrings, createStrings, fillSlots, phrase, type PhraseKey, type Strings } from './phrases';
 import { validateTrack } from './track';
 
 export { EVENT_TYPES } from './events';
-export { PHRASES, PHRASE_KEYS, createStrings, phrase } from './phrases';
+export { PHRASES, PHRASE_KEYS, SIMPLE_PHRASES, createSimpleStrings, createStrings, phrase } from './phrases';
 export type { PhraseKey, Strings } from './phrases';
 
 /** What a channel needs to know about an object type. Registry entries fit this. */
@@ -38,6 +38,8 @@ export interface ObjectLookup {
 export interface ChannelOptions {
   /** Your wording or translation. Build with createStrings. */
   strings?: Strings;
+  /** The same lines in plain words, for a player with Keep it simple on. Build with createSimpleStrings. */
+  simpleStrings?: Strings;
   /** Presentations for your own events. An EventRegistry fits this. */
   events?: { presentation(type: string): EventPresentation | undefined };
   /** Sound used for an object that is not defined. Default: the first default voice. */
@@ -83,10 +85,34 @@ function slotsOf(event: SemanticEvent): Record<string, string> {
 interface Context {
   objects: ObjectLookup;
   strings: Strings;
+  /** The plain-words column, used while the profile has Keep it simple on. */
+  simpleStrings: Strings;
   events: ChannelOptions['events'];
   fallback: { hz: number; wave: Wave };
   audio: Required<AudioOptions>;
   characters: Readonly<Record<string, Character>>;
+}
+
+/** The context as this player sees it: the plain-words column when Keep it simple is on. */
+function viewFor(ctx: Context, profile: Profile): Context {
+  return profile.simple ? { ...ctx, strings: ctx.simpleStrings } : ctx;
+}
+
+/** What an event says, shown or spoken, in the words the player's profile asks for. */
+function sayOf(custom: EventPresentation, profile: Profile): string | undefined {
+  return profile.simple && custom.simple?.say !== undefined ? custom.simple.say : custom.say;
+}
+function captionOf(custom: EventPresentation, profile: Profile): string | undefined {
+  return profile.simple && custom.simple?.caption !== undefined ? custom.simple.caption : custom.caption;
+}
+/** The later parts of an event, in plain words where the event has them. */
+function alsoOf(custom: EventPresentation, profile: Profile): readonly { say: string; speaker?: string; caption?: string }[] {
+  const parts = custom.also ?? [];
+  if (!profile.simple || !custom.simple?.also) return parts;
+  return parts.map((p, i) => {
+    const plain = custom.simple!.also![i];
+    return plain ? { ...p, say: plain.say, ...(plain.caption !== undefined ? { caption: plain.caption } : {}) } : p;
+  });
 }
 
 /** Who speaks: the named character (its id may use {slots}), or the narrator if the kit has one. Unknown ids are the narrator too. */
@@ -250,10 +276,11 @@ function soundChannel(ctx: Context): Channel {
  * Speech: always produced. The adapter writes it to the aria-live text every
  * time and speaks it aloud only when profile.voice is on (Requirements 4.1, 4.2).
  */
-function speechChannel(ctx: Context): Channel {
+function speechChannel(base: Context): Channel {
   return {
     id: 'speech',
     render(event, profile) {
+      const ctx = viewFor(base, profile);
       const narrator = speakerOf(ctx, undefined, {});
       const speak = (text: string, mode?: SpeechMode, tone?: SpeechTone, speaker: SpeakerView | undefined = narrator): OutputCommand[] => {
         // A declared character brings its own pitch and pace; a tone set on the event wins over them.
@@ -273,13 +300,14 @@ function speechChannel(ctx: Context): Channel {
       };
       const custom = customOf(ctx, event);
       if (custom) {
-        if (custom.say === undefined || !heard(custom.priority, profile)) return [];
+        const said = sayOf(custom, profile);
+        if (said === undefined || !heard(custom.priority, profile)) return [];
         // A critical line cuts in, unless the game chose otherwise.
         const mode = custom.speech ?? (custom.priority === 'critical' ? 'cut-in' : undefined);
         const slots = slotsOf(event);
-        const first = speak(fillSlots(custom.say, slots), mode, custom.voice, speakerOf(ctx, custom.speaker, slots));
+        const first = speak(fillSlots(said, slots), mode, custom.voice, speakerOf(ctx, custom.speaker, slots));
         // Later parts of the event, each by its own speaker. They wait their turn behind the first.
-        const more = (custom.also ?? []).flatMap((part) =>
+        const more = alsoOf(custom, profile).flatMap((part) =>
           fills(part.say, slots) ? speak(fillSlots(part.say, slots), 'wait', undefined, speakerOf(ctx, part.speaker, slots)) : [],
         );
         return [...first, ...more];
@@ -318,10 +346,11 @@ function speechChannel(ctx: Context): Channel {
 }
 
 /** Captions: the object's name, and four pips for the countdown (Requirement 5). */
-function captionsChannel(ctx: Context): Channel {
+function captionsChannel(base: Context): Channel {
   return {
     id: 'captions',
     render(event, profile) {
+      const ctx = viewFor(base, profile);
       const show = (text: string, pip?: 1 | 2 | 3 | 4): OutputCommand[] => [
         pip === undefined
           ? { channel: 'captions', senses: ['sight'], at: event.at, text }
@@ -333,8 +362,9 @@ function captionsChannel(ctx: Context): Channel {
         const slots = slotsOf(event);
         // A character's name comes first, so a reader can tell who speaks.
         const named = (text: string, speaker: string | undefined): string => labelled(text, speakerOf(ctx, speaker, slots));
-        const first = custom.caption === undefined ? [] : show(named(fillSlots(custom.caption, slots), custom.speaker));
-        const more = (custom.also ?? []).flatMap((part) =>
+        const caption = captionOf(custom, profile);
+        const first = caption === undefined ? [] : show(named(fillSlots(caption, slots), custom.speaker));
+        const more = alsoOf(custom, profile).flatMap((part) =>
           part.caption !== undefined && fills(part.caption, slots) && fills(part.say, slots) ? show(named(fillSlots(part.caption, slots), part.speaker)) : [],
         );
         return [...first, ...more];
@@ -433,6 +463,7 @@ export function createChannels(objects: ObjectLookup, options: ChannelOptions = 
   const ctx: Context = {
     objects,
     strings: options.strings ?? createStrings(),
+    simpleStrings: options.simpleStrings ?? createSimpleStrings(),
     events: options.events,
     fallback: options.fallbackSound ?? { hz: VOICE_TABLE[0]!.hz, wave: VOICE_TABLE[0]!.wave },
     audio: { ...DEFAULT_AUDIO, ...stripUndefinedAudio(options.audio ?? {}) },

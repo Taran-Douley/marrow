@@ -320,3 +320,25 @@ export const ROOM_EVENT_STYLES: Record<string, RoomEventStyle> = {
     sound: { hz: 0, wave: 'sine', gain: 0.45, shape: { noise: true, filterHz: 4200, filterTo: 3000, seconds: 0.7 } },
   },
 };
+
+/**
+ * Mabel's lines for a player with Keep it simple on (Requirement 1.7): short sentences, no idioms, no jokes.
+ * Same facts as `MABEL`, same order. She says nothing about rooms unasked, so each stop is quicker.
+ */
+export const MABEL_SIMPLE = {
+  intro: 'Hello. I am Mabel. A ghost hunts you in this house. Find three relics. Then ring the big bell in the Front Hall. Ask me if you are lost.',
+  relic: (name: string, found: number, total: number): string =>
+    found < total ? `${name}! ${total - found === 1 ? 'One more' : `${total - found} more`} to find.` : `${name}! You have all three.`,
+  ritual: 'The bell is ringing. Run to it now. The ghost knows where you are.',
+  sealed: (left: number): string => `The front door is shut. Find the relics first. ${left} to go.`,
+  hint: (what: 'relic' | 'exit', way: string, rooms: number): string => {
+    const go = way === 'here' ? 'It is right here' : way === 'back' ? 'Turn back' : `Go ${way}`;
+    return what === 'relic'
+      ? `A relic is ${rooms} ${rooms === 1 ? 'room' : 'rooms'} away. ${go}.`
+      : `The bell is ${rooms} ${rooms === 1 ? 'room' : 'rooms'} away. ${go}.`;
+  },
+  caught: (catches: number): string =>
+    ['Oh no. Try again.', 'Try again. Be quiet this time.', 'Be quiet. Hide if you hear it.', 'Keep going. Ask me the way.'][Math.max(0, Math.min(3, catches - 1))]!,
+  lastCatch: 'That is three times. That is enough for tonight.',
+  offer: 'I will help.',
+};

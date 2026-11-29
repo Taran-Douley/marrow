@@ -52,13 +52,14 @@ export function validateCharacters(characters: Readonly<Record<string, Character
  * How long a spoken command takes, in ms, by a fair guess: the words, plus the signature and its pause.
  * Zero for anything that is not speech. Use this, not `speechMs` alone, for every wait on words.
  */
-export function spokenMs(cmd: OutputCommand): number {
-  return cmd.channel === 'speech' ? speechMs(cmd.text) + signatureLeadMs(cmd.speaker) : 0;
+export function spokenMs(cmd: OutputCommand, speed?: number): number {
+  // The words scale with the player's voice speed. The signature and its pause do not.
+  return cmd.channel === 'speech' ? (speed === undefined ? speechMs(cmd.text) : speechMs(cmd.text, speed)) + signatureLeadMs(cmd.speaker) : 0;
 }
 
 /** The total of `spokenMs` over some commands. */
-export function totalSpokenMs(commands: readonly OutputCommand[]): number {
-  return commands.reduce((sum, c) => sum + spokenMs(c), 0);
+export function totalSpokenMs(commands: readonly OutputCommand[], speed?: number): number {
+  return commands.reduce((sum, c) => sum + spokenMs(c, speed), 0);
 }
 
 /** The line as the live text and the captions show it: "Mabel: the line" for a named character. */

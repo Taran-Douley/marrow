@@ -2,6 +2,7 @@ import { compassWord, foldAngle } from '../channels/audio';
 import { mulberry32 } from '../level';
 import { rankOf } from '../run';
 import { createScanner, type ScanOption, type Scanner } from '../scanning';
+import { SIMPLE_STOP_GAP_MS } from '../simple';
 import type { SemanticEvent, Speed } from '../types';
 import { rollRoomEvent } from './events';
 import { perkNoise, type PerkId } from './perks';
@@ -112,6 +113,12 @@ export interface WalkSettings {
   freeListenLabel: string;
   freeHintLabel: string;
   comeOutLabel: string;
+  /** "Say that again" and "Where am I? What next?", offered at every stop when the game gives `help` (Requirement 4). */
+  againLabel: string;
+  whereLabel: string;
+  /** Keep it simple: the one entry that opens the other choices (listen, search, hide, hint) so a stop asks one thing, and the one that closes them. */
+  moreLabel: string;
+  lessLabel: string;
   /** The phantom's steps are sounded from where it is when it moves within this many rooms. */
   ghostStepsHeard: number;
   /**
@@ -149,6 +156,10 @@ export const DEFAULT_WALK_SETTINGS: WalkSettings = {
   freeListenLabel: 'Listen: free this once, no noise, the phantom does not move',
   freeHintLabel: 'Ask for a hint: free this once, the phantom does not move',
   comeOutLabel: 'Come out',
+  againLabel: 'Say that again',
+  whereLabel: 'Where am I? What next?',
+  moreLabel: 'More choices: listen, hide, ask Mabel',
+  lessLabel: 'Back to the ways',
   ghostStepsHeard: 4,
 };
 
@@ -181,6 +192,19 @@ export interface WalkOptions {
   speechMs?: (event: SemanticEvent) => number;
   /** Speech already under way when the walk begins (an introduction), in ms. Options wait for it. */
   quietMs?: number;
+  /**
+   * Say that again, and where am I (Requirement 4). Give it and every stop offers both, as the last
+   * options, at any time and at no cost: the phantom does not move and nothing is counted. It is called
+   * with `help:again` or `help:where` and says its line; return how long that takes, in ms, so the options
+   * wait until it is heard.
+   */
+  help?: (id: 'help:again' | 'help:where', nowMs: number) => number;
+  /**
+   * Keep it simple (Requirement 1): a stop offers one thing, which way to go (the other choices wait behind
+   * "More choices"); the phantom moves one step in two; a stop gives no choice sooner than 2.5 s after the
+   * one before; a free hint comes after one catch, not two. The house is the same for everyone.
+   */
+  simple?: boolean;
   /** How long each option stays lit, in ms. Long labels are given longer. */
   dwellMs: number;
   /**
@@ -270,6 +294,14 @@ export function createWalk(options: WalkOptions): Walk {
   /** A noise as the perk (soft steps) leaves it. */
   const quiet = (level: number): number => perkNoise(perk, level);
   const perkUsed = { listen: false, hint: false, catch: false };
+  const simple = options.simple === true;
+  /** Keep it simple: the phantom moves on one ordinary turn in two. */
+  let ordinaryTurns = 0;
+  /** Keep it simple: when the player last chose something, so the next stop waits 2.5 s from then. */
+  let lastChoiceAt = -Infinity;
+  /** Keep it simple: the other choices (listen, search, hide, hint) are showing. */
+  let moreOpen = false;
+  const freeHintAfter = simple && settings.freeHintAfterCatches > 0 ? Math.min(1, settings.freeHintAfterCatches) : settings.freeHintAfterCatches;
 
   const initial = openings(maze, maze.start)[0]!;
   let cell = maze.start;
@@ -363,6 +395,8 @@ export function createWalk(options: WalkOptions): Walk {
   };
 
   const offer = (choices: ScanOption[], nowMs: number): void => {
+    // Keep it simple: no choice is asked for sooner than 2.5 s after the last one (Requirement 1.2).
+    if (simple) busyUntil = Math.max(busyUntil, lastChoiceAt + SIMPLE_STOP_GAP_MS);
     optionsNow = choices;
     scanner = createScanner({ options: choices, dwellMs: options.dwellMs });
     beginScan(nowMs);
@@ -430,6 +464,8 @@ export function createWalk(options: WalkOptions): Walk {
 
   /** One turn of the phantom. Returns true if it caught the player. */
   const phantomMoves = (nowMs: number, how: { hidden?: boolean; force?: boolean; noise?: number } = {}): boolean => {
+    // Keep it simple: the phantom is slower. A turn it pays for (listen, search, a hint) still moves it.
+    if (simple && !how.force && ++ordinaryTurns % 2 === 0) return false;
     const before = phantom.at;
     const turn = phantomTurn(maze, phantom, cell, {
       hidden: how.hidden === true,
@@ -528,6 +564,15 @@ export function createWalk(options: WalkOptions): Walk {
     phantomMoves(nowMs, { force: true, noise: NOISE.search });
   };
 
+  /** Say that again, and where am I: the last options of every stop, when the game gives `help`. */
+  const helpChoices = (): ScanOption[] =>
+    options.help
+      ? [
+          { id: 'help:again', label: settings.againLabel },
+          { id: 'help:where', label: settings.whereLabel },
+        ]
+      : [];
+
   /** The choices where the player stands: each way, Listen, and in a ritual house Hide and a hint. */
   const choicesHere = (): ScanOption[] => {
     const ways = openings(maze, cell);
@@ -535,18 +580,23 @@ export function createWalk(options: WalkOptions): Walk {
       const d = ((facing + rel) % 4) as Dir;
       return ways.includes(d) ? [{ id: `dir:${d}`, label, angle }] : [];
     });
+    // Keep it simple: one thing is asked at a stop, which way. The rest are behind one entry.
+    if (simple && !moreOpen) return [...choices, { id: 'more', label: settings.moreLabel }, ...helpChoices().reverse()];
+    if (simple) choices.length = 0;
     const freeLook = perk === 'free-ask';
     choices.push({ id: 'listen', label: freeLook && !perkUsed.listen ? settings.freeListenLabel : settings.listenLabel });
     if (ritualHouse && !chasing && !searched.has(indexOf(maze, cell))) choices.push({ id: 'search', label: settings.searchLabel });
     if (hideAt.has(indexOf(maze, cell)) && !chasing) choices.push({ id: 'hide', label: settings.hideLabel });
     if (ritualHouse) choices.push({ id: 'hint', label: freeLook && !perkUsed.hint ? settings.freeHintLabel : settings.hintLabel });
-    return choices;
+    if (simple) choices.push({ id: 'less', label: settings.lessLabel });
+    return [...choices, ...helpChoices()];
   };
 
   /** Stop here and offer the choices. */
   const stopHere = (nowMs: number, ring = true): void => {
     junction = { cell, facing };
     phase = 'choosing';
+    moreOpen = false;
     const choices = choicesHere();
     if (ring) send(NAV_EVENTS.crossing, { count: choices.filter((c) => c.id.startsWith('dir:')).length }, nowMs);
     // The one line of the leg: where the phantom is now. If the player already listened on the way, that was it.
@@ -644,7 +694,7 @@ export function createWalk(options: WalkOptions): Walk {
     spokeThisLeg = false;
     if (junction === null) steps = 0; // caught before the first choice: begin the house again
     // A player caught again and again is lost: point the way, for free, before the choices.
-    const n = settings.freeHintAfterCatches;
+    const n = freeHintAfter;
     if (ritualHouse && n > 0 && catches >= n && !sameCell(cell, maze.exit)) hint(nowMs, true);
     arrive(nowMs);
   };
@@ -702,11 +752,26 @@ export function createWalk(options: WalkOptions): Walk {
       if ((phase !== 'choosing' && phase !== 'hidden') || !scanner || scanStartAt !== null) return; // nothing to choose until the options are being read
       const chosen = scanner.press();
       if (!chosen) return;
+      lastChoiceAt = nowMs;
+      // Say that again, and where am I: said at once, free, and the same options are read again after it.
+      if (chosen.id === 'help:again' || chosen.id === 'help:where') {
+        const ms = options.help?.(chosen.id, nowMs) ?? 0;
+        busyUntil = Math.max(busyUntil, nowMs + ms);
+        offer(phase === 'choosing' ? choicesHere() : [...optionsNow], nowMs);
+        return;
+      }
+      // Keep it simple: open or close the other choices.
+      if (chosen.id === 'more' || chosen.id === 'less') {
+        moreOpen = chosen.id === 'more';
+        offer(choicesHere(), nowMs);
+        return;
+      }
       if (chosen.id === 'listen' || chosen.id === 'hint' || chosen.id === 'search') {
         if (chosen.id === 'listen') listen(nowMs, phase === 'choosing');
         else if (chosen.id === 'search') search(nowMs);
         else hint(nowMs);
         if (phase === 'choosing' || phase === 'hidden') {
+          moreOpen = false; // Keep it simple: back to the ways after an answer
           // Hear the whole answer first, then read the options again from the top (a searched room no longer offers Search).
           // A searched room no longer offers Search, and a free Listen or hint that was used is priced again.
           offer(phase === 'choosing' ? choicesHere() : [...optionsNow], nowMs);
@@ -723,6 +788,7 @@ export function createWalk(options: WalkOptions): Walk {
           [
             { id: 'come-out', label: settings.comeOutLabel },
             { id: 'listen', label: settings.listenLabel },
+            ...helpChoices(),
           ],
           nowMs,
         );

@@ -18,6 +18,8 @@ export interface LineStyle {
   voices?: readonly string[] | undefined;
   /** -1 (left) to 1 (right). Only a recorded clip can use it; the browser voice cannot be placed. */
   pan?: number | undefined;
+  /** The player's voice speed, 0.5 to 2. The browser voice's rate and a clip's playbackRate follow it. Leave out for 1. */
+  speed?: number | undefined;
 }
 
 export interface RegionLike {
@@ -33,7 +35,7 @@ export interface SynthLike {
 /** Your own voice: an AI voice service, a recorded-voice engine, anything that can say a line. */
 export interface VoiceProvider {
   /** Say the line. Return a promise if it takes time; if it rejects, the next voice speaks instead. */
-  speak(text: string, how: { volume: number; tone?: SpeechTone | undefined; voices?: readonly string[] | undefined; pan?: number | undefined }): void | Promise<void>;
+  speak(text: string, how: { volume: number; tone?: SpeechTone | undefined; voices?: readonly string[] | undefined; pan?: number | undefined; speed?: number | undefined }): void | Promise<void>;
   /** Stop speaking now. Called when a newer line arrives and on Escape. */
   cancel(): void;
 }
@@ -43,7 +45,8 @@ export interface ClipHandle {
   stop(): void;
   done: Promise<void>;
 }
-export type PlayClip = (url: string, volume: number, pan?: number) => ClipHandle;
+/** Plays a recording. `speed` is the player's voice speed: play it at that `playbackRate`, keeping the pitch. */
+export type PlayClip = (url: string, volume: number, pan?: number, speed?: number) => ClipHandle;
 
 /** Recordings by the exact spoken text, or a function that finds one for a line. */
 export type Clips = Readonly<Record<string, string>> | ((text: string) => string | undefined);
@@ -89,7 +92,7 @@ export interface SpeakerOptions {
   region: RegionLike;
   /** Absent when the Web Speech API is unavailable: the text still goes to the region. */
   synth?: SynthLike | undefined;
-  makeUtterance?: (text: string, volume: number, tone?: SpeechTone, voices?: readonly string[]) => unknown;
+  makeUtterance?: (text: string, volume: number, tone?: SpeechTone, voices?: readonly string[], speed?: number) => unknown;
   provider?: VoiceProvider | undefined;
   clips?: Clips | undefined;
   playClip?: PlayClip | undefined;
@@ -119,6 +122,10 @@ export interface SayHow {
   voices?: readonly string[] | undefined;
   /** Where a recorded clip of this line sits, -1 to 1. */
   pan?: number | undefined;
+  /** The player's voice speed, 0.5 to 2 (default 1). */
+  speed?: number | undefined;
+  /** False for a line that must not become the one `repeat` says again (a help line). Scanning labels (mode 'latest') never do. */
+  recall?: boolean | undefined;
   /** Who says it. The live region gets "Name: line"; the voice says only the line. */
   name?: string | undefined;
   /**
@@ -135,6 +142,11 @@ export interface Speaker {
   silence(): void;
   /** True while a line is being said or waiting to be said. */
   busy(): boolean;
+  /**
+   * Say the last spoken line again, with its speaker (signature, voice and name), cutting in on whatever
+   * is being said. Returns what was repeated, or null when nothing has been said yet.
+   */
+  repeat(): { text: string; name?: string | undefined } | null;
 }
 
 interface Line {
@@ -148,6 +160,8 @@ interface Line {
 /** A line is given up on after this much longer than its guess, in case the voice never reports the end. */
 const GUARD_FACTOR = 2;
 const GUARD_EXTRA_MS = 1500;
+
+const speedOf = (v: number | undefined): number => (v !== undefined && Number.isFinite(v) && v >= 0.5 && v <= 2 ? v : 1);
 
 export function createSpeaker(options: SpeakerOptions): Speaker {
   const { region, synth, makeUtterance, provider, clips, playClip } = options;
@@ -183,7 +197,14 @@ export function createSpeaker(options: SpeakerOptions): Speaker {
   const browserVoice = (text: string, volume: number, done: () => void, style?: LineStyle): void => {
     if (!synth || !makeUtterance) return done();
     try {
-      const utterance = style?.voices ? makeUtterance(text, volume, style.tone, style.voices) : style?.tone ? makeUtterance(text, volume, style.tone) : makeUtterance(text, volume);
+      const utterance =
+        style?.speed !== undefined && style.speed !== 1
+          ? makeUtterance(text, volume, style.tone, style.voices, style.speed)
+          : style?.voices
+            ? makeUtterance(text, volume, style.tone, style.voices)
+            : style?.tone
+              ? makeUtterance(text, volume, style.tone)
+              : makeUtterance(text, volume);
       const events = utterance as { addEventListener?: (type: string, fn: () => void) => void } | null;
       if (events && typeof events.addEventListener === 'function') {
         events.addEventListener('end', done);
@@ -200,7 +221,12 @@ export function createSpeaker(options: SpeakerOptions): Speaker {
     const url = clipFor(text);
     if (!url || !playClip) return false;
     try {
-      const handle = style?.pan !== undefined ? playClip(url, volume, style.pan) : playClip(url, volume);
+      const handle =
+        style?.speed !== undefined && style.speed !== 1
+          ? playClip(url, volume, style.pan, style.speed)
+          : style?.pan !== undefined
+            ? playClip(url, volume, style.pan)
+            : playClip(url, volume);
       clip = handle;
       // A file that will not load falls back to the next voice instead of silence.
       handle.done.then(done, () => {
@@ -216,7 +242,7 @@ export function createSpeaker(options: SpeakerOptions): Speaker {
   const voice = (text: string, v: number, done: () => void, style?: LineStyle): void => {
     if (provider) {
       try {
-        const result = provider.speak(text, { volume: v, ...(style?.tone ? { tone: style.tone } : {}), ...(style?.voices ? { voices: style.voices } : {}), ...(style?.pan !== undefined ? { pan: style.pan } : {}) });
+        const result = provider.speak(text, { volume: v, ...(style?.tone ? { tone: style.tone } : {}), ...(style?.voices ? { voices: style.voices } : {}), ...(style?.pan !== undefined ? { pan: style.pan } : {}), ...(style?.speed !== undefined && style.speed !== 1 ? { speed: style.speed } : {}) });
         if (result && typeof (result as Promise<void>).then === 'function') {
           (result as Promise<void>).then(done, () => {
             if (!recorded(text, v, done, style)) browserVoice(text, v, done, style);
@@ -269,7 +295,7 @@ export function createSpeaker(options: SpeakerOptions): Speaker {
     } else say();
     // Some voices never report the end: give up on the line a while after its guess.
     if (queue && current === my) {
-      guards.set(my, timers.set(() => finished(my), lead + estimate(line.text) * GUARD_FACTOR + GUARD_EXTRA_MS));
+      guards.set(my, timers.set(() => finished(my), lead + (estimate(line.text) / speedOf(line.style?.speed)) * GUARD_FACTOR + GUARD_EXTRA_MS));
     }
   };
 
@@ -287,8 +313,13 @@ export function createSpeaker(options: SpeakerOptions): Speaker {
     stopEverything();
   };
 
-  return {
+  /** The last line that can be said again: not a scanning label, not a help line. */
+  let last: { text: string; how: SayHow } | null = null;
+
+  const speaker: Speaker = {
     say(text, how) {
+      // Lines that scan past (mode 'latest') and help lines are not "that" the player wants again.
+      if (how.mode !== 'latest' && how.recall !== false) last = { text, how };
       // The live text says who speaks, so a screen-reader user with the voice off still knows.
       region.append(how.name ? `${how.name}: ${text}` : text);
       if (how.volume <= 0) return;
@@ -301,8 +332,9 @@ export function createSpeaker(options: SpeakerOptions): Speaker {
         }
         return;
       }
+      const speed = speedOf(how.speed);
       const style: LineStyle | undefined =
-        how.tone || how.voices || how.pan !== undefined ? { tone: how.tone, voices: how.voices, pan: how.pan } : undefined;
+        how.tone || how.voices || how.pan !== undefined || speed !== 1 ? { tone: how.tone, voices: how.voices, pan: how.pan, ...(speed !== 1 ? { speed } : {}) } : undefined;
       const line: Line = { text, volume: Math.max(0, Math.min(1, how.volume)), key: how.key, style, before: how.before };
       const mode: SpeechMode = queue ? (how.mode ?? 'wait') : 'cut-in';
       if (mode === 'cut-in') {
@@ -324,7 +356,15 @@ export function createSpeaker(options: SpeakerOptions): Speaker {
       stopNow();
     },
     busy: () => current !== 0 || waiting.length > 0,
+    repeat() {
+      if (!last) return null;
+      const { text, how } = last;
+      // It is asked for, so it is said now: it cuts in on whatever is being said.
+      speaker.say(text, { ...how, mode: 'cut-in' });
+      return { text, name: how.name };
+    },
   };
+  return speaker;
 }
 
 // ---- choosing a better browser voice ---------------------------------------

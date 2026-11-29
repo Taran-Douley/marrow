@@ -49,3 +49,33 @@ export function lessonPools(lesson: Lesson): LessonPools {
   }
   return { targets, distractors };
 }
+
+// ---- Keep it simple: numbers matched to the player (Requirement 1.5) --------------------------
+
+/** The share of a lesson's range (from its low end) each ease uses: 0 is all of it, 2 the easiest part. */
+export const EASE_SHARES = [1, 0.7, 0.45] as const;
+/** Where Keep it simple starts: a little easier than the whole range. */
+export const EASE_START = 1;
+
+/**
+ * The easier end of a pool of numbers, lowest first, for an ease of 0, 1 or 2. Never empty, and always
+ * from the pool it was given, so the numbers still follow the lesson's rule and stay in the stage's own range.
+ */
+export function easePool(pool: readonly number[], ease: number): number[] {
+  const share = EASE_SHARES[Math.max(0, Math.min(EASE_SHARES.length - 1, Math.round(ease)))]!;
+  const sorted = [...pool].sort((a, b) => a - b);
+  const keep = Math.min(sorted.length, Math.max(Math.min(2, sorted.length), Math.ceil(sorted.length * share)));
+  return sorted.slice(0, keep);
+}
+
+/**
+ * The ease for the next level, from how the last one went (`true` for each right decision, in order):
+ * easier after misses, harder after a clean run, never past the stage's own range (ease 0).
+ */
+export function adaptEase(ease: number, results: readonly boolean[]): number {
+  const misses = results.filter((r) => !r).length;
+  const at = Math.max(0, Math.min(EASE_SHARES.length - 1, Math.round(ease)));
+  if (misses >= 3 || (results.length > 0 && misses / results.length >= 0.25)) return Math.min(EASE_SHARES.length - 1, at + 1);
+  if (results.length >= 6 && misses === 0) return Math.max(0, at - 1);
+  return at;
+}

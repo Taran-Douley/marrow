@@ -181,6 +181,13 @@ owReal, so a line
    * waits; it never brings a countdown sooner.
    */
   holdForWords(nowReal: number, ms: number): void;
+  /**
+   * How long, in real ms from `nowReal`, nothing in the run will be heard or ask for a press: no countdown,
+   * no line from the run (the coach, a portal), including the time a rest or a hold still has to run.
+   * Infinity when the level is done. A game uses it to offer something in the quiet (Say that again,
+   * Where am I?) without ever touching a countdown. It reads the run and changes nothing.
+   */
+  calmMs(nowReal: number): number;
   snapshot(): RunSnapshot;
 }
 
@@ -500,6 +507,28 @@ export function createRun(options: RunOptions): Run {
       if (t >= plan.cue1) return; // the countdown has begun: it cannot be held
       const soon = ((plan.cue1 - t) / rate) * 1000;
       heldUntil = Math.max(heldUntil, nowReal + ms - soon);
+    },
+    calmMs(nowReal) {
+      if (phase === 'done' || i >= plans.length) return Number.POSITIVE_INFINITY;
+      const plan = plans[i]!;
+      const hold = Math.max(0, heldUntil - nowReal);
+      /** The first thing the run will say or sound from level time `from` on: the coach, a portal, or the countdown. */
+      const firstFrom = (from: number): number => {
+        let first = plan.cue1;
+        const line = coach.get(i);
+        if (line && !coachSaid.has(i)) first = Math.min(first, Math.max(from, line.at));
+        else if (line && phase === 'recover') first = Math.min(first, Math.max(from, line.at));
+        for (const p of level.portals ?? []) if (p.at >= from - 1e-9) first = Math.min(first, p.at);
+        return Math.max(from, first);
+      };
+      if (phase === 'recover') {
+        const previousClear = i > 0 ? plans[i - 1]!.clearAt + 0.05 : 0;
+        const from = Math.max(0, previousClear, plan.cue1 - settings.restartLead);
+        return Math.max(recoverAt - nowReal, hold, 0) + ((firstFrom(from) - from) / rate) * 1000;
+      }
+      // Playing: a countdown already running (or a portal or coach line just now) leaves no calm at all.
+      const first = firstFrom(t);
+      return hold + Math.max(0, ((first - t - settings.lookahead) / rate) * 1000);
     },
     snapshot: () => ({
       phase,

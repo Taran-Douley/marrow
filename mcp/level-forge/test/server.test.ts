@@ -246,6 +246,19 @@ describe('the advisor tools', () => {
     const again = call('advise_game', { brief: brief.replace('- a boss\n', ''), plan: r.data.markdown.replace(/- \[ \] `boss-warning`/, '- [x] `boss-warning`') });
     expect(again.text).toMatch(/No longer fit \(kept\): boss-warning/);
   });
+  it('advise_game: every item carries a checked guideline (title, level, link) or "none", and the plan prints it', () => {
+    const r = call('advise_game', { brief });
+    expect(r.data.items.length).toBeGreaterThan(20);
+    for (const i of r.data.items) {
+      if (i.guideline === 'none') continue;
+      expect(i.guideline.title, i.id).toMatch(/\S/);
+      expect(['basic', 'intermediate', 'advanced'], i.id).toContain(i.guideline.level);
+      expect(i.guideline.url, i.id).toMatch(/^https:\/\/gameaccessibilityguidelines\.com\/[a-z0-9-]+\/$/);
+    }
+    expect(r.data.items.find((i: { id: string }) => i.id === 'keep-it-simple')).toBeDefined();
+    expect(r.data.markdown).toMatch(/- Guideline: Game Accessibility Guidelines: Allow controls to be remapped \/ reconfigured \(basic, motor\), https:\/\/gameaccessibilityguidelines\.com\/allow-controls-to-be-remapped-reconfigured\//);
+    expect(r.data.markdown).toMatch(/- Guideline: none \(no matching guideline item\)/);
+  });
   it('advise_game: a brief with no name is refused in plain words', () => {
     const r = call('advise_game', { brief: 'Genre: runner' });
     expect(r.isError).toBe(true);

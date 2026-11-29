@@ -1,4 +1,4 @@
-import { DEFAULT_TARGET_SHARE, lessonPools, type Lesson } from '../lesson';
+import { DEFAULT_TARGET_SHARE, easePool, lessonPools, type Lesson } from '../lesson';
 import {
   mulberry32,
   resolveTiming,
@@ -71,12 +71,20 @@ export interface SongOptions {
   kinds: readonly ObstacleKind[];
   timing?: Partial<Timing>;
   lesson?: Lesson;
+  /**
+   * Keep it simple: the least time, in running seconds, between one press and the next (a jump or a
+   * gate). Leave it out and the level is the same for everyone.
+   */
+  minPressGap?: number;
+  /** Keep it simple: 0 uses the lesson's whole range, 1 and 2 its lower end. Default 0. */
+  ease?: number;
 }
 
 /** Same seed and song always give the same level. */
 export function generateSong(seed: number, song: Song, options: SongOptions): Level {
   const timing = resolveTiming(options.timing);
   const { kinds, lesson } = options;
+  const minPress = options.minPressGap;
   validateSong(song, kinds, lesson);
   const rand = mulberry32(seed);
   const beat = timing.beat;
@@ -120,10 +128,12 @@ export function generateSong(seed: number, song: Song, options: SongOptions): Le
       let lo = from + lead + 3 * beat - half(width);
       if (prevEnd !== null) lo = Math.max(lo, prevEnd + timing.gap[0]);
       if (prevPress !== null) lo = Math.max(lo, prevPress + timing.airtime + timing.landingMargin + 3 * beat - half(width));
+      if (minPress !== undefined && prevPress !== null) lo = Math.max(lo, prevPress + minPress - half(width));
       // Calm parts may breathe up to half a bar longer than the usual gap; busy parts keep to the gap.
       const slack = part.feel === 'calm' ? bar / 2 : 0;
       const fromPrev = prevEnd === null ? -Infinity : prevEnd + timing.gap[1] + slack;
-      const hi = Math.max(lo, fromPrev >= lo ? fromPrev : lo + (timing.gap[1] - timing.gap[0]) + slack);
+      let hi = Math.max(lo, fromPrev >= lo ? fromPrev : lo + (timing.gap[1] - timing.gap[0]) + slack);
+      if (minPress !== undefined) hi = Math.max(hi, lo + beat); // room for a press on the beat
       const draw = rand();
       const lean = part.feel === 'busy' ? draw * 0.35 : 0.6 + draw * 0.4;
       // Every press on the beat of the music.
@@ -143,7 +153,9 @@ export function generateSong(seed: number, song: Song, options: SongOptions): Le
   // shuffled, so every level has real decisions in it.
   const obstacles: Obstacle[] = placed.map((o, index) => ({ ...o, index }));
   if (lesson) {
-    const pools = lessonPools(lesson);
+    const raw = lessonPools(lesson);
+    const ease = options.ease ?? 0;
+    const pools = { targets: easePool(raw.targets, ease), distractors: easePool(raw.distractors, ease) };
     const share = lesson.targetShare ?? DEFAULT_TARGET_SHARE;
     const count = obstacles.length;
     const targets = count >= 4 ? Math.min(count - 2, Math.max(2, Math.round(count * share))) : Math.round(count * share);

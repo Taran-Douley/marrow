@@ -1,6 +1,7 @@
 import {
   EVENT_TYPES,
   createChannels,
+  createSimpleStrings,
   createStrings,
   phrase,
   renderEvent,
@@ -9,7 +10,8 @@ import {
 } from '../channels';
 import { createEventRegistry, type EventRegistry } from '../events';
 import { generateLevel, resolveTiming, type Level, type Timing } from '../level';
-import { lessonPools, type Lesson } from '../lesson';
+import { EASE_START, lessonPools, type Lesson } from '../lesson';
+import { simpleLevelOptions } from '../simple';
 import {
   LevelRefused,
   eventsReachTwoSenses,
@@ -60,6 +62,12 @@ export interface KitConfig {
   timing?: Partial<Timing>;
   /** Your wording or a translation, by line name. */
   strings?: Partial<Record<PhraseKey, string>>;
+  /**
+   * Your wording in plain words, by line name, for a player with Keep it simple on. The skeleton's own
+   * plain-words column is the starting point; your `strings` win over it for the lines you changed, and
+   * these win over both. Events give theirs with `simple` in their presentation.
+   */
+  simpleStrings?: Partial<Record<PhraseKey, string>>;
   /** Your own sounds for objects that do not set one. */
   voices?: readonly Voice[];
   /** Your own vibration patterns, in the same order as the voices. */
@@ -148,13 +156,19 @@ export interface Kit {
    * a profile (proof property 8). Works for any genre.
    */
   proveEvents(profile?: Profile): ProofResult;
-  /** A level from your obstacles. Define at least one first. */
-  generate(seed: number, options?: { count?: number }): Level;
+  /**
+   * A level from your obstacles. Define at least one first. With `simple`, the level is spaced for a Keep
+   * it simple player at their speed: no two presses within 2.5 s of real time, and numbers from the
+   * lower end of the lesson's range by `ease` (0 the whole range, 1 or 2 easier). The same seed gives
+   * everyone else the same level as before.
+   */
+  generate(seed: number, options?: { count?: number; simple?: { speed: Speed; ease?: number } }): Level;
   /** The countdown events for a level, on level time. */
   levelEvents(level: Level): SemanticEvent[];
   /** What the player should perceive for one event, under a profile. */
   render(event: SemanticEvent, profile?: Profile): OutputCommand[];
-  prove(level: Level, label?: string): ProofResult[];
+  /** The proof of a level. `voiceSpeed` (0.5 to 2, default 1) is the voice speed its speech estimates use. */
+  prove(level: Level, label?: string, voiceSpeed?: number): ProofResult[];
   /** The level if it passes, otherwise throws LevelRefused. */
   refuseIfFailing(level: Level, label?: string): Level;
   /** Play a level: one press jumps, a fall is explained, play restarts just before the obstacle. */
@@ -176,6 +190,7 @@ export interface Kit {
 export function createKit(config: KitConfig = {}): Kit {
   const timing = resolveTiming(config.timing);
   const strings = createStrings(config.strings);
+  const simpleStrings = createSimpleStrings(config.strings, config.simpleStrings);
   const registry = createRegistry({
     ...(config.voices ? { voices: config.voices } : {}),
     ...(config.haptics ? { haptics: config.haptics } : {}),
@@ -196,6 +211,7 @@ export function createKit(config: KitConfig = {}): Kit {
 
   const channels = createChannels(registry, {
     strings,
+    simpleStrings,
     events,
     characters,
     ...(config.channels?.omit ? { omit: config.channels.omit } : {}),
@@ -220,9 +236,10 @@ export function createKit(config: KitConfig = {}): Kit {
     ...(runSettings.explainOnce ? [retryInTime(runSettings, retryWordsMs)] : []),
     ...(config.properties ?? []),
   ];
-  const proofInput = (label?: string) => ({
+  const proofInput = (label?: string, voiceSpeed?: number) => ({
     objects: registry,
     timing,
+    ...(voiceSpeed !== undefined ? { voiceSpeed } : {}),
     ...(label !== undefined ? { label } : {}),
     ...(config.floorsMs ? { floorsMs: config.floorsMs } : {}),
     ...(extra.length > 0 ? { extra } : {}),
@@ -270,18 +287,20 @@ export function createKit(config: KitConfig = {}): Kit {
     generate(seed, options = {}) {
       const kinds = registry.kinds();
       if (kinds.length === 0) throw new Error('Define at least one obstacle before generating a level.');
+      const keep = options.simple ? simpleLevelOptions(timing, options.simple.speed, options.simple.ease ?? EASE_START) : {};
       // A song decides how many obstacles there are and where: it fills the song.
-      if (song) return generateSong(seed, song, { kinds, timing, ...(lesson ? { lesson } : {}) });
+      if (song) return generateSong(seed, song, { kinds, timing, ...(lesson ? { lesson } : {}), ...keep });
       return generateLevel(seed, {
         kinds,
         timing,
         ...(options.count !== undefined ? { count: options.count } : {}),
         ...(lesson ? { lesson } : {}),
+        ...keep,
       });
     },
     levelEvents: (level) => levelEvents(level, timing),
     render: (event, profile = newProfile()) => renderEvent(event, profile, channels),
-    prove: (level, label) => prove(level, proofInput(label)),
+    prove: (level, label, voiceSpeed) => prove(level, proofInput(label, voiceSpeed)),
     refuseIfFailing(level, label) {
       const failures = prove(level, proofInput(label)).filter((r) => !r.pass);
       if (failures.length > 0) throw new LevelRefused(failures);
@@ -328,7 +347,10 @@ export function createKit(config: KitConfig = {}): Kit {
       // A song gives the picture a beat to pulse on: gently, once a beat, never when motion is reduced.
       if (song) results.push(pulsesGentle([timing.beat], timing, `Tempo ${timing.beat} s`));
       results.push(this.proveEvents(profile), themesHaveContrast(), noHoldOrChord());
-      const spoken = (sample ? this.renderLevel(sample, profile) : []).flatMap((c) => (c.channel === 'speech' ? [c.text] : []));
+      // Both ways of speaking: the usual words and the plain words of Keep it simple (R1.7).
+      const spoken = (sample ? [...this.renderLevel(sample, profile), ...this.renderLevel(sample, { ...profile, simple: true })] : []).flatMap((c) =>
+        c.channel === 'speech' ? [c.text] : [],
+      );
       results.push(linesInScript(spoken, this.lineScript()));
       return results;
     },
@@ -337,38 +359,45 @@ export function createKit(config: KitConfig = {}): Kit {
       const add = (text: string, from: string): void => {
         if (!lines.has(text)) lines.set(text, { text, template: /\{\w+\}/.test(text), from });
       };
-      // "Grave ahead." is said only for obstacles; other objects are spoken through your own events.
-      for (const kind of registry.kinds()) {
-        add(phrase('approaching', { name: registry.get(kind.name)!.say }, strings), `${kind.name}, the first time it appears`);
-      }
-      for (const key of ['fallEarly', 'fallLate', 'fallNone', 'hurt', 'levelComplete', 'perfect'] as const) {
-        add(phrase(key, {}, strings), key);
-      }
-      if (runSettings.explainOnce) {
-        // A repeat fall: the short reason, then the try number.
-        for (const key of ['fallEarly', 'fallLate', 'fallNone', 'fallWrong'] as const) {
-          add(`${phrase(key, {}, strings)} ${strings.fallAttempt}`, 'a repeat fall at the same obstacle');
+      // The same lines twice: in the usual words, and in plain words for Keep it simple (R1.7).
+      for (const [strs, how] of [[strings, ''], [simpleStrings, ' (plain words)']] as const) {
+        // "Grave ahead." is said only for obstacles; other objects are spoken through your own events.
+        for (const kind of registry.kinds()) {
+          add(phrase('approaching', { name: registry.get(kind.name)!.say }, strs), `${kind.name}, the first time it appears${how}`);
         }
-      }
-      if (lesson) {
-        // The number, the wrong-press line and the streak call-out are said while playing a lesson.
-        add(phrase('fallWrong', {}, strings), 'fallWrong');
-        add(strings.number, 'the number on each obstacle');
-        add(strings.streak, 'a streak of five or ten');
-      }
-      if (config.coach) add(strings.coach, 'the coach, before each countdown');
-      if (song) {
-        const moves = new Set(song.sections.map((s) => s.move).filter((m) => m !== undefined));
-        if (moves.has('jump') || moves.size > 0) add(phrase('portalJump', {}, strings), 'a portal back to jump mode');
-        if (moves.has('flip')) add(phrase('portalFlip', {}, strings), 'a portal to flip mode');
-        if (moves.has('switch')) {
-          add(phrase('portalSwitch', {}, strings), 'a portal to gate mode');
-          add(strings.gate, 'each number gate');
+        for (const key of ['fallEarly', 'fallLate', 'fallNone', 'hurt', 'levelComplete', 'perfect'] as const) {
+          add(phrase(key, {}, strs), `${key}${how}`);
+        }
+        if (runSettings.explainOnce) {
+          // A repeat fall: the short reason, then the try number.
+          for (const key of ['fallEarly', 'fallLate', 'fallNone', 'fallWrong'] as const) {
+            add(`${phrase(key, {}, strs)} ${strs.fallAttempt}`, `a repeat fall at the same obstacle${how}`);
+          }
+        }
+        if (lesson) {
+          // The number, the wrong-press line and the streak call-out are said while playing a lesson.
+          add(phrase('fallWrong', {}, strs), `fallWrong${how}`);
+          add(strs.number, `the number on each obstacle${how}`);
+          add(strs.streak, `a streak of five or ten${how}`);
+        }
+        if (config.coach) add(strs.coach, `the coach, before each countdown${how}`);
+        if (song) {
+          const moves = new Set(song.sections.map((s) => s.move).filter((m) => m !== undefined));
+          if (moves.has('jump') || moves.size > 0) add(phrase('portalJump', {}, strs), `a portal back to jump mode${how}`);
+          if (moves.has('flip')) add(phrase('portalFlip', {}, strs), `a portal to flip mode${how}`);
+          if (moves.has('switch')) {
+            add(phrase('portalSwitch', {}, strs), `a portal to gate mode${how}`);
+            add(strs.gate, `each number gate${how}`);
+          }
         }
       }
       for (const [type, presentation] of Object.entries(config.events ?? {})) {
         if (presentation.say) add(presentation.say.charAt(0).toUpperCase() + presentation.say.slice(1), `event '${type}'`);
         for (const part of presentation.also ?? []) add(part.say.charAt(0).toUpperCase() + part.say.slice(1), `event '${type}', said by ${part.speaker ?? 'the narrator'}`);
+        // Plain words for Keep it simple (R1.7).
+        const plain = presentation.simple;
+        if (plain?.say) add(plain.say.charAt(0).toUpperCase() + plain.say.slice(1), `event '${type}' (plain words)`);
+        for (const part of plain?.also ?? []) add(part.say.charAt(0).toUpperCase() + part.say.slice(1), `event '${type}', later part (plain words)`);
       }
       return [...lines.values()];
     },

@@ -114,7 +114,7 @@ export interface SoundPlayer {
    */
   muffle(on: boolean): void;
   /** Duck the music under speech: it drops by 6 dB (to half) while `on`, and comes back over a moment. */
-  duck(on: boolean): void;
+  duck(on: boolean, to?: number): void;
 }
 
 /** Which sounds give way first when too many play at once. A cue is never dropped. */
@@ -163,6 +163,7 @@ export function createSoundPlayer(ctx: AudioContextLike, options: SoundOptions =
   let musicFilter: FilterLike | undefined;
   let muffled = false;
   let ducked = false;
+  let duckTo = MUSIC_DUCK;
   const OPEN_HZ = 20000;
   const MUFFLED_HZ = 450;
   const musicBus = (): unknown => {
@@ -172,7 +173,7 @@ export function createSoundPlayer(ctx: AudioContextLike, options: SoundOptions =
     musicFilter = ctx.createBiquadFilter();
     musicFilter.type = 'lowpass';
     musicFilter.frequency.value = muffled ? MUFFLED_HZ : OPEN_HZ;
-    musicIn.gain.value = (ducked ? MUSIC_DUCK : 1) * MUSIC_BUS_GAIN;
+    musicIn.gain.value = (ducked ? duckTo : 1) * MUSIC_BUS_GAIN;
     musicIn.connect(musicFilter);
     // The bus is louder than the notes alone, so a limiter catches the peaks where many layers land together.
     if (ctx.createDynamicsCompressor) {
@@ -726,13 +727,14 @@ export function createSoundPlayer(ctx: AudioContextLike, options: SoundOptions =
       const steps = 8;
       for (let i = 1; i <= steps; i++) f.frequency.linearRampToValueAtTime?.(MUFFLED_HZ * (OPEN_HZ / MUFFLED_HZ) ** (i / steps), now + (i / steps) * 0.9);
     },
-    duck(on) {
+    duck(on, to = MUSIC_DUCK) {
       ducked = on;
+      duckTo = to;
       const g = musicIn?.gain;
       if (!g) return;
       const now = ctx.currentTime;
       g.setValueAtTime?.(g.value, now);
-      g.linearRampToValueAtTime?.((on ? MUSIC_DUCK : 1) * MUSIC_BUS_GAIN, now + (on ? 0.06 : 0.4));
+      g.linearRampToValueAtTime?.((on ? duckTo : 1) * MUSIC_BUS_GAIN, now + (on ? 0.06 : 0.4));
     },
     unlock() {
       if (ctx.state === 'suspended') void ctx.resume?.();

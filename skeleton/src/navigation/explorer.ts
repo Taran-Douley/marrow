@@ -45,6 +45,8 @@ export interface RunProfile {
   speed: Speed;
   /** The scanning dwell, in ms: how long each option is lit, at least. */
   dwellMs: number;
+  /** The player's voice speed, 0.5 to 2 (default 1: a proof never leans on a player's own setting). Spoken lines and the reading of options scale with it. */
+  voiceSpeed?: number;
 }
 
 export interface ExploreOptions extends RunProfile {
@@ -91,8 +93,11 @@ export function exploreHouse(maze: ExplorerMaze, options: ExploreOptions): Explo
   const roomAt = new Set(maze.rooms.map((r) => indexOf(maze, r)));
   const ritual = maze.relics.length > 0;
   const hearRange = DEFAULT_WALK_SETTINGS.exitRange;
+  const vs = options.voiceSpeed !== undefined && options.voiceSpeed >= 0.5 && options.voiceSpeed <= 2 ? options.voiceSpeed : 1;
+  /** A spoken line's time at the voice speed (the lines are written for speed 1). */
+  const said = (ms: number): number => ms / vs;
 
-  const parts = { walking: 0, speaking: lines.intro, choosing: 0 };
+  const parts = { walking: 0, speaking: said(lines.intro), choosing: 0 };
   let steps = 0;
   let stops = 0;
   let cell: Cell = maze.start;
@@ -116,7 +121,7 @@ export function exploreHouse(maze: ExplorerMaze, options: ExploreOptions): Explo
   /** What the player pays to choose option `index` of `labels`: each earlier option is lit its full time. */
   const choose = (labels: readonly string[], index: number): number => {
     let ms = 0;
-    for (let i = 0; i < index; i++) ms += dwellFor({ id: String(i), label: labels[i]! }, options.dwellMs);
+    for (let i = 0; i < index; i++) ms += dwellFor({ id: String(i), label: labels[i]! }, options.dwellMs, vs);
     return ms + reaction;
   };
   const optionLabels = (): string[] => {
@@ -133,15 +138,15 @@ export function exploreHouse(maze: ExplorerMaze, options: ExploreOptions): Explo
     stops += 1;
     const firstTime = !seen.has(indexOf(maze, cell));
     seen.add(indexOf(maze, cell));
-    parts.speaking += firstTime ? lines.roomFirst : lines.roomAgain;
+    parts.speaking += said(firstTime ? lines.roomFirst : lines.roomAgain);
     const relic = maze.relics.findIndex((r) => sameCell(r, cell));
     if (relic >= 0 && !taken.has(indexOf(maze, cell))) {
       taken.add(indexOf(maze, cell));
       const last = relicsLeft().length === 0;
-      parts.speaking += last ? lines.relic + lines.ritual : lines.relic;
+      parts.speaking += said(last ? lines.relic + lines.ritual : lines.relic);
     }
-    if (ritual && sameCell(cell, maze.exit) && relicsLeft().length > 0) parts.speaking += lines.sealed;
-    parts.speaking += lines.ghostCall;
+    if (ritual && sameCell(cell, maze.exit) && relicsLeft().length > 0) parts.speaking += said(lines.sealed);
+    parts.speaking += said(lines.ghostCall);
   };
 
   /** Choose a way out of this room. */
@@ -223,7 +228,7 @@ export const estimateRunMs = (maze: ExplorerMaze, profile: RunProfile, lines?: P
   exploreHouse(maze, lines ? { ...profile, lines } : profile).ms;
 
 /** A fair guess at how long a spoken line takes: the same rule the scanner uses, a little slower for different voices. */
-export const lineMs = (text: string): number => Math.round(speechMs(text) * 1.2);
+export const lineMs = (text: string, speed?: number): number => Math.round((speed === undefined ? speechMs(text) : speechMs(text, speed)) * 1.2);
 
 /** `{ minutes, seconds }` in words, for captions and reports. */
 export function runLengthWords(ms: number): string {

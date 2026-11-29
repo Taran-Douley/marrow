@@ -34,8 +34,38 @@ export interface Scanner {
   resume(nowMs: number): void;
 }
 
-/** A fair guess at how long a line takes to say, in ms. */
-export const speechMs = (label: string): number => Math.max(400 + 65 * label.length, clipMs.get(label) ?? 0);
+// The voice speed (Requirement 3). Every estimate of how long a line takes is for the player's voice
+// speed. The page tells the skeleton once when the profile changes (the web adapter does it); a proof
+// names the speed it wants (`withVoiceSpeed`, or the `speed` argument) and never leans on this default.
+let currentVoiceSpeed = 1;
+const validSpeed = (v: number): number => (Number.isFinite(v) && v >= 0.5 && v <= 2 ? v : 1);
+
+/** Tell every estimate which voice speed the player has chosen (0.5 to 2; anything else is 1). */
+export function setVoiceSpeed(speed: number): void {
+  currentVoiceSpeed = validSpeed(speed);
+}
+
+/** The voice speed estimates use now. */
+export const voiceSpeedNow = (): number => currentVoiceSpeed;
+
+/** Run `fn` with the estimates at another voice speed, then put the player's back. For proofs. */
+export function withVoiceSpeed<T>(speed: number, fn: () => T): T {
+  const before = currentVoiceSpeed;
+  currentVoiceSpeed = validSpeed(speed);
+  try {
+    return fn();
+  } finally {
+    currentVoiceSpeed = before;
+  }
+}
+
+/**
+ * A fair guess at how long a line takes to say, in ms, at a voice speed (default: the player's).
+ * A recorded clip counts for its real length. Both scale with the speed; a signature sound does not
+ * (see `spokenMs`).
+ */
+export const speechMs = (label: string, speed: number = currentVoiceSpeed): number =>
+  Math.max(400 + 65 * label.length, clipMs.get(label) ?? 0) / validSpeed(speed);
 
 /**
  * The real length, in ms, of each recorded line, by its exact text. A game that plays recordings fills this
@@ -48,7 +78,8 @@ export function setClipDurations(durations: Readonly<Record<string, number>>): v
 }
 
 /** How long an option stays lit: the player's dwell, or long enough to hear the label and a beat more. */
-export const dwellFor = (option: ScanOption, dwellMs: number): number => Math.max(dwellMs, speechMs(option.label) + 600);
+export const dwellFor = (option: ScanOption, dwellMs: number, speed: number = currentVoiceSpeed): number =>
+  Math.max(dwellMs, speechMs(option.label, speed) + 600);
 
 export function createScanner(config: ScannerOptions): Scanner {
   const options = [...config.options];

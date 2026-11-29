@@ -1,4 +1,4 @@
-import { DEFAULT_TARGET_SHARE, lessonPools, type Lesson } from '../lesson';
+import { DEFAULT_TARGET_SHARE, easePool, lessonPools, type Lesson } from '../lesson';
 import type { Speed } from '../types';
 
 // Timing model. Defaults come from .kiro/steering/tech.md. All times are in
@@ -217,6 +217,13 @@ export interface GenerateOptions {
   timing?: Partial<Timing>;
   /** Give each obstacle a number, and make it a target or a distractor by the lesson's rule. */
   lesson?: Lesson;
+  /**
+   * Keep it simple: the least time, in running seconds, between one press and the next. The level for a
+   * player who asked for it is spaced out, and the same seed gives the same obstacles for everyone else.
+   */
+  minPressGap?: number;
+  /** Keep it simple: 0 uses the lesson's whole range, 1 and 2 use its lower end (see `easePool`). Default 0. */
+  ease?: number;
 }
 
 /** Same seed and options always give the same level (Requirement 7.2). */
@@ -226,7 +233,10 @@ export function generateLevel(seed: number, options: GenerateOptions = {}): Leve
   const count = options.count ?? timing.obstaclesPerLevel;
   if (kinds.length === 0) throw new Error('A level needs at least one obstacle kind.');
 
-  const pools = options.lesson ? lessonPools(options.lesson) : undefined;
+  const rawPools = options.lesson ? lessonPools(options.lesson) : undefined;
+  const ease = options.ease ?? 0;
+  const pools = rawPools ? { targets: easePool(rawPools.targets, ease), distractors: easePool(rawPools.distractors, ease) } : undefined;
+  const minPress = options.minPressGap;
   const share = options.lesson?.targetShare ?? DEFAULT_TARGET_SHARE;
 
   const rand = mulberry32(seed);
@@ -259,6 +269,7 @@ export function generateLevel(seed: number, options: GenerateOptions = {}): Leve
     return phase + k * timing.beat - half(width);
   };
   let prevEnd: number | null = null;
+  let prevPress: number | null = null;
   // The gap's random draw is taken at the same point as without the pulse, so a seed gives the same
   // obstacles, widths and numbers either way; only the starts move, by less than one beat.
   let draw = 0;
@@ -268,7 +279,18 @@ export function generateLevel(seed: number, options: GenerateOptions = {}): Leve
     const width = kind.width[0] + rand() * (kind.width[1] - kind.width[0]);
     if (timing.onBeat) {
       if (prevEnd === null) phase = (start + half(width)) % timing.beat; // the first press sets the pulse
-      else start = onPulse(prevEnd + timing.gap[0], prevEnd + timing.gap[1], width);
+      else {
+        let lo = prevEnd + timing.gap[0];
+        let hi = prevEnd + timing.gap[1];
+        // Keep it simple: no two presses closer than the player's own margin. Still on the beat.
+        if (minPress !== undefined && prevPress !== null) {
+          lo = Math.max(lo, prevPress + minPress - half(width));
+          hi = Math.max(hi, lo + timing.beat);
+        }
+        start = onPulse(lo, hi, width);
+      }
+    } else if (minPress !== undefined && prevPress !== null) {
+      start = Math.max(start, prevPress + minPress - half(width));
     }
     let numbered: Pick<Obstacle, 'value' | 'solid'> = {};
     if (pools) {
@@ -278,6 +300,7 @@ export function generateLevel(seed: number, options: GenerateOptions = {}): Leve
     }
     obstacles.push({ index, kind: kind.name, start, width, ...numbered });
     prevEnd = start + width;
+    prevPress = start + half(width);
     draw = rand();
     if (!timing.onBeat) start = start + width + (timing.gap[0] + draw * (timing.gap[1] - timing.gap[0]));
   }

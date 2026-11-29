@@ -39,6 +39,8 @@ export function createGhastlyKit(what: number | Stage | Lesson, options: Ghastly
     // time at each obstacle; later falls there say the short reason and the attempt.
     run: { fallPause: 0.4, restartLead: 0.8, explainOnce: true },
     strings: { fallEarly: 'Early.', fallLate: 'Late.', fallNone: 'Missed.', fallWrong: 'Wrong number.' },
+    // Keep it simple: the same reasons in whole short sentences, with no shorthand.
+    simpleStrings: { fallEarly: 'Too early.', fallLate: 'Too late.', fallNone: 'You did not press.', fallWrong: 'Not that one.' },
     characters: GHASTLY_CHARACTERS,
     ...(song ? { song: song.song, timing: { beat: song.beat } } : {}),
     ...(pattern ? { properties: [patternByEar(pattern), tellsClearOfCountdowns(pattern)] } : {}),
@@ -55,6 +57,7 @@ export function createGhastlyKit(what: number | Stage | Lesson, options: Ghastly
       // The numbers at a fall, for the live region and the caption. Not spoken: the reason is.
       'run-stats': {
         say: 'Attempt {attempt}. {percent} percent. Best {best} percent.',
+        simple: { say: 'Try number {attempt}. You got {percent} percent. Your best is {best} percent.' },
         caption: 'Attempt {attempt}: {percent}%. Best {best}%',
         priority: 'information',
       },
@@ -64,14 +67,17 @@ export function createGhastlyKit(what: number | Stage | Lesson, options: Ghastly
       },
       summary: {
         say: 'Rank {rank}. {score} points. {right} of {total} right. Press any key to play again.',
+        simple: { say: 'You got {right} of {total} right. Press any key to play again.' },
         caption: 'Rank {rank}: {score} points',
       },
       menu: {
         say: 'Ghastly Moves. Press any key to start. Escape comes back here.',
+        simple: { say: 'Ghastly Moves. Press any key to start.' },
         caption: 'Press any key to start',
       },
       'story-menu': {
         say: 'Ghastly Moves. {where} Press any key to go. Escape comes back here.',
+        simple: { say: 'Ghastly Moves. {where} Press any key to go.' },
         caption: '{where} Press any key to go.',
       },
       'story-card': {
@@ -80,6 +86,7 @@ export function createGhastlyKit(what: number | Stage | Lesson, options: Ghastly
       },
       'stage-clear': {
         say: '{place} done. {right} of {total} right. Rank {rank}.',
+        simple: { say: '{place} is done. {right} of {total} right.', also: [{ say: '{taunt}' }, { say: 'Press any key to fight {boss}.' }] },
         // The boss taunts in its own voice, then the narrator says what to do. No countdown is running.
         also: [
           { say: '{taunt}', speaker: '{boss}', caption: '{taunt}' },
@@ -91,6 +98,7 @@ export function createGhastlyKit(what: number | Stage | Lesson, options: Ghastly
       },
       'boss-intro': {
         say: '{boss}! {prompt} Hit {need} times to win.',
+        simple: { say: '{boss} is here. {prompt} Get {need} right to win.' },
         caption: '{boss}: hit {need} times',
         sound: { hz: 110, wave: 'square', gain: 0.7, role: 'effect', shape: { hzTo: 65, filterHz: 600, seconds: 0.9 } },
         haptic: [200, 80, 200],
@@ -113,12 +121,14 @@ export function createGhastlyKit(what: number | Stage | Lesson, options: Ghastly
       },
       'boss-won': {
         say: 'You beat {boss}! You win the {item}. {blurb} Press any key to go on.',
+        simple: { say: 'You beat {boss}. You win the {item}. Press any key to go on.' },
         caption: 'You beat {boss}! You won the {item}',
         sound: { hz: 523, wave: 'sine', gain: 0.8, role: 'reward', shape: { hzTo: 1047, seconds: 1.2 } },
         haptic: [60, 60, 60, 60, 240],
       },
       'boss-lost': {
         say: '{boss} laughs. You hit {hits} times. You need {need}. You can do it. Press any key to try again.',
+        simple: { say: 'You got {hits}. You need {need}. Press any key to try again.' },
         caption: '{hits} hits. Need {need}. Try again',
         sound: { hz: 150, wave: 'triangle', gain: 0.5, role: 'effect', shape: { hzTo: 80, seconds: 0.5 } },
         haptic: [120],

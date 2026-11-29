@@ -248,7 +248,7 @@ export function patternByEar(pattern: BossPattern): ProofProperty {
  * words are done (at the fastest speed, where a second of words covers the most level time), there is
  * no countdown and no throw sound, and the first countdown it announces is a whole bar or more away.
  */
-export function tellsClearOfCountdowns(pattern: BossPattern): ProofProperty {
+export function tellsClearOfCountdowns(pattern: BossPattern, voiceSpeed = 1): ProofProperty {
   return (level, input) => {
     const tm = resolveTiming(input.timing);
     const label = input.label ?? `Level ${level.seed}`;
@@ -258,7 +258,7 @@ export function tellsClearOfCountdowns(pattern: BossPattern): ProofProperty {
     for (const tell of bossTells(level)) {
       const kind = pattern.throws.find((t) => t.id === tell.id);
       if (!kind) continue;
-      const speechSeconds = (speechMs(kind.tell.say) * 1.2) / 1000;
+      const speechSeconds = (speechMs(kind.tell.say, input.voiceSpeed ?? voiceSpeed) * 1.2) / 1000;
       const seconds = Math.max(kind.tell.shape.seconds ?? 0, speechSeconds);
       const end = tell.at + seconds * fastest;
       const where = `${label}, the tell for ${kind.label} at ${tell.at.toFixed(2)} s`;

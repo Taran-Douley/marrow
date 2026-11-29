@@ -199,6 +199,8 @@ export type OutputCommand =
       tone?: SpeechTone;
       /** Who speaks, when the kit declares characters. Carries the voice, name and signature. */
       speaker?: SpeakerView;
+      /** False for a line that must not become the one "Say that again" repeats (a help line itself). */
+      recall?: boolean;
     }
   | { channel: 'captions'; senses: ['sight']; at: number; text: string; pip?: 1 | 2 | 3 | 4 }
   | { channel: 'indicator'; senses: ['sight']; at: number; flash: boolean }
@@ -238,6 +240,13 @@ export interface Profile {
   coachLeadMs: number;
   /** How much is announced: minimal (only what you need now), normal, or detailed (every little thing). */
   announce: AnnounceLevel;
+  /** How fast the voice talks, 0.5 to 2.0. 1 is normal. Every estimate of how long a line takes uses it too. */
+  voiceSpeed: number;
+  /**
+   * Keep it simple: one thing to decide at a time, plain words, easier numbers, quieter music. A way to
+   * play, never a condition. It changes nothing a player did not ask for.
+   */
+  simple: boolean;
 }
 
 export type ProfilePatch = Partial<Omit<Profile, 'volume' | 'channels'>> & {
@@ -257,6 +266,11 @@ export interface Channel {
  */
 export interface EventPresentation {
   say?: string;
+  /**
+   * The same event in plain words, used while the player has Keep it simple on: short sentences, no
+   * idioms. Leave a part out to keep the usual words for it. Every line here is in the line script.
+   */
+  simple?: { say?: string; caption?: string; also?: readonly { say: string; caption?: string }[] };
   /** How the spoken line treats one already being said. Default 'wait'. See SpeechMode. */
   speech?: SpeechMode;
   /** Say the line in a character's voice: `{ pitch: 1.3 }` for a small ghost. */

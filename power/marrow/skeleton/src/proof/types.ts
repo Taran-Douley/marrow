@@ -38,6 +38,8 @@ export interface ProofInput {
   timing?: Partial<Timing>;
   /** Your own minimum take-off window per speed, in ms. Defaults: Slow 650, Fast 400. */
   floorsMs?: Partial<Record<Speed, number>>;
+  /** The voice speed the proof judges speech at, 0.5 to 2. Default 1: the proofs never lean on the player's own setting. */
+  voiceSpeed?: number;
   /** Extra properties, run after the built-in ones. */
   extra?: readonly ProofProperty[];
 }
