@@ -4,6 +4,7 @@ import {
   HELP_WHERE,
   HELP_WHERE_LABEL,
   isHelpId,
+  wordsHoldMs,
   speechMs,
   validVoiceSpeed,
   DEFAULT_WALK_SETTINGS,
@@ -15,7 +16,10 @@ import {
   createMenuStack,
   PROFILE_SETTINGS,
   createScanner,
+  pageId,
   profileEntries,
+  settingsPage,
+  settingsRoot,
   setupEntries,
   type MenuEntry,
   createWalk,
@@ -36,7 +40,8 @@ import {
   type Walk,
   type WalkSnapshot,
 } from '@marrow/skeleton';
-import { NARRATOR_BROWSER_VOICES, clipsBySlug, createVoiceClips, createWebAdapter, drawMenu, registerOffline } from '@marrow/skeleton/web';
+import { NARRATOR_BROWSER_VOICES, bindMenuInput, clipsBySlug, createShell, createVoiceClips, createWebAdapter, mirrorSettings, registerOffline, type UiHit } from '@marrow/skeleton/web';
+import { CREDITS, SEANCE_LOOK, drawMenuLayer, drawPauseLayer } from './ui/screens';
 import { MABEL, MABEL_SIMPLE, PASSAGE, RELICS, ROOM_EVENT_STYLES, SEARCH_LINES, WARDROBE, WHISPERS, nameRooms, sideWord, type Floor, type RoomInfo, type RoomKind } from './content';
 import { CLOSE_RANGE, heartRate, heartWords } from './dread';
 import { GUIDE, type GuideItem } from './guide';
@@ -84,6 +89,8 @@ const canvas3d = element<HTMLCanvasElement>('view3d');
 const viewBox = element<HTMLElement>('view');
 const ctx = canvas.getContext('2d');
 if (!ctx) throw new Error('This browser cannot draw the game.');
+// The game fills the window. Everything else on the page stays for screen readers (see the shell).
+const shell = createShell({ canvas, frame: viewBox, look: SEANCE_LOOK });
 
 const VOICE_KEY = 'seance.voice';
 const SIZE_KEY = 'seance.size';
@@ -163,6 +170,13 @@ let startedAt = 0;
 let nextBarAt = 0;
 let bar = 0;
 let lockoutUntil = 0;
+/** The game is held with the pause menu open. The walk's clock stands still (see `skew`). */
+let paused = false;
+let pausedAt = 0;
+/** Real ms spent paused this run: the walk and everything timed with it run on `performance.now() - skew`. */
+let skew = 0;
+/** Where each row of the open menu was drawn last frame, for the pointer. */
+let menuHits: UiHit[] = [];
 let runNumber = 0;
 let runSeed = 0;
 let runEnded = false;
@@ -201,6 +215,15 @@ levelInput.value = String(Number.isFinite(urlLevel) && urlLevel >= 1 ? urlLevel 
 
 // ---- settings --------------------------------------------------------------
 
+// Every setting the menus in the game offer, as a real labelled control for screen readers and keyboards, kept
+// in step with the menus. The form already has its own controls for the settings listed in `skip`.
+const mirror = mirrorSettings(element('settings'), {
+  entries: () => profileEntries(() => profile).filter((e) => e.id !== 'profile:coach'), // the coach is for timed games
+  skip: ['profile:speed', 'profile:voice', 'profile:picture', 'profile:voicespeed', 'profile:simple', 'profile:gentle'],
+  apply: (id, choice) => setProfile(applySetting(profile, id, choice)),
+  say: (text) => say(text),
+});
+
 function syncForm(): void {
   speedSelect.value = profile.speed;
   pictureBox.checked = profile.picture;
@@ -209,6 +232,7 @@ function syncForm(): void {
   simpleBox.checked = profile.simple;
   gentleBox.checked = profile.gentleScares;
   viewBox.hidden = !profile.picture;
+  mirror.sync();
   refreshKits(); // Gentle scares changes the fright in force
 }
 
@@ -271,7 +295,7 @@ function emit(event: SemanticEvent, now: number): void {
     const id = String(event.data?.id);
     shown = { ...event, type: `room-event-${id}` };
     // The lights gutter: the room dims for a moment (never a flash; see risk-view.ts).
-    if (ROOM_EVENT_STYLES[id]?.visual === 'gutter') gutterAt = performance.now();
+    if (ROOM_EVENT_STYLES[id]?.visual === 'gutter') gutterAt = performance.now() - skew;
   } else if (event.type === 'noise-meter') {
     shown = { ...event, type: `noise-meter-${String(event.data?.band).replace(' ', '-')}` };
   }
@@ -621,6 +645,8 @@ function start(): void {
   canvas3d.hidden = !view;
   viewBox.classList.toggle('has3d', view !== null);
   mode = 'playing';
+  paused = false;
+  skew = 0;
   startedAt = performance.now();
   runEnded = false;
   nextBarAt = startedAt;
@@ -659,7 +685,7 @@ function runEndFacts(how: RunEnd['how']): RunEnd | null {
   if (!maze || !walk) return null;
   const s = walk.snapshot();
   const rooms = maze.rooms.filter((r) => s.visited[indexOf(maze!, r)]).length;
-  return { how, relicsFound: s.relicsFound, relicsTotal: maze.relics.length, rooms, ms: Math.round(performance.now() - startedAt), catches: s.catches };
+  return { how, relicsFound: s.relicsFound, relicsTotal: maze.relics.length, rooms, ms: Math.round(performance.now() - skew - startedAt), catches: s.catches };
 }
 
 /** Which perks the relics found in this run give: a relic's number in RELICS is its perk's number in the table. */
@@ -726,6 +752,7 @@ function closeView(): void {
 
 function toMenu(): void {
   closeView();
+  paused = false;
   mode = 'menu';
   walk = null;
   guide = null;
@@ -747,6 +774,8 @@ function toMenu(): void {
  */
 const menus = createMenuStack({
   dwellMs: () => profile.dwellMs,
+  // With scanning off, only the player moves the highlight (arrows, a pointer, the d-pad).
+  scanning: () => profile.scanning,
   // "Say that again" and "Where am I? What next?" are the last entries of every menu.
   help: true,
   // A setting is applied before its new value is said, so a new voice speed is heard at the new speed.
@@ -758,38 +787,93 @@ const menus = createMenuStack({
 let unlocked = false;
 
 const SIZE_NAMES: readonly Size[] = ['small', 'medium', 'large'];
+/** The title menu: into the house, the sound guide, the settings and who made it. */
 function mainEntries(): MenuEntry[] {
   return [
     { kind: 'action', id: 'enter', label: 'Enter the house' },
     { kind: 'action', id: 'guide', label: 'Sound guide' },
-    {
-      kind: 'setting',
-      id: 'size',
-      name: 'House size',
-      choices: [{ label: 'Small: a shorter run' }, { label: 'Medium: 5 to 8 minutes' }, { label: 'Large: a longer run' }],
-      current: () => SIZE_NAMES.indexOf(selectedSize()),
-    },
-    {
-      kind: 'setting',
-      id: 'fright',
-      name: 'Fright',
-      choices: [{ label: 'Full, jump scares' }, { label: 'Gentle, softer scares' }, { label: 'Off, no jump scares' }],
-      current: () => FRIGHTS.indexOf(fright()),
-    },
-    {
-      kind: 'setting',
-      id: 'catches',
-      name: 'Catches end a run',
-      choices: [{ label: 'On: three catches end a run' }, { label: 'Off: no limit' }],
-      current: () => (catchesEnd() ? 0 : 1),
-    },
     { kind: 'action', id: 'settings', label: 'Settings' },
+    { kind: 'action', id: 'credits', label: 'Credits' },
   ];
 }
 
+const sizeEntry = (): MenuEntry => ({
+  kind: 'setting',
+  id: 'size',
+  name: 'House size',
+  choices: [{ label: 'Small: a shorter run' }, { label: 'Medium: 5 to 8 minutes' }, { label: 'Large: a longer run' }],
+  current: () => SIZE_NAMES.indexOf(selectedSize()),
+});
+const frightEntry = (): MenuEntry => ({
+  kind: 'setting',
+  id: 'fright',
+  name: 'Fright',
+  choices: [{ label: 'Full, jump scares' }, { label: 'Gentle, softer scares' }, { label: 'Off, no jump scares' }],
+  current: () => FRIGHTS.indexOf(fright()),
+});
+const catchesEntry = (): MenuEntry => ({
+  kind: 'setting',
+  id: 'catches',
+  name: 'Catches end a run',
+  choices: [{ label: 'On: three catches end a run' }, { label: 'Off: no limit' }],
+  current: () => (catchesEnd() ? 0 : 1),
+});
+/** The voices this browser has. Left out when it has none (a setting needs two choices). */
+function voiceEntries(): MenuEntry[] {
+  const installed = (typeof speechSynthesis !== 'undefined' ? (speechSynthesis.getVoices?.() ?? []) : []).slice(0, 40);
+  if (installed.length === 0) return [];
+  return [
+    {
+      kind: 'setting',
+      id: 'voicepick',
+      name: 'Voice for the lines',
+      choices: [{ label: 'Best natural voice, automatic' }, ...installed.map((v) => ({ label: v.name }))],
+      current: () => Math.max(0, installed.findIndex((v) => v.name === browserVoice.names[0]) + 1),
+    },
+  ];
+}
+/** The house number: 1 to 12 here; any other is typed in the page's number box or the address (?level=). */
+const LEVEL_CHOICES = 12;
+const levelEntry = (): MenuEntry => ({
+  kind: 'setting',
+  id: 'level',
+  name: 'House number',
+  choices: [...Array.from({ length: LEVEL_CHOICES }, (_, i) => ({ label: String(i + 1) })), { label: 'Another, set in the address or the number box' }],
+  current: () => {
+    const n = Math.floor(Number(levelInput.value));
+    return n >= 1 && n <= LEVEL_CHOICES ? n - 1 : LEVEL_CHOICES;
+  },
+});
+
+/** Settings, in pages. The game's own choices sit on the page they belong to. */
+function settingsMenu(id: string): { title: string; entries: MenuEntry[] } {
+  const page = pageId(id);
+  if (!page) return { title: 'Settings', entries: settingsRoot() };
+  return settingsPage(page, {
+    profile: () => profile,
+    without: ['coach'], // the coach is for timed games
+    extras: {
+      gameplay: [sizeEntry(), frightEntry(), catchesEntry()],
+      audio: voiceEntries(),
+      data: [levelEntry()],
+    },
+  });
+}
+function creditsMenu(): { title: string; entries: MenuEntry[] } {
+  return { title: 'Credits', entries: CREDITS.map((line, i) => ({ kind: 'action' as const, id: `credit:${i}`, label: line })) };
+}
+function pauseMenu(): { title: string; entries: MenuEntry[] } {
+  return {
+    title: 'Paused',
+    entries: [
+      { kind: 'action', id: 'resume', label: 'Resume' },
+      { kind: 'action', id: 'settings', label: 'Settings' },
+      { kind: 'action', id: 'quit', label: 'Quit to the title' },
+    ],
+  };
+}
+
 const MAIN_TITLE = 'Séance Escape.';
-/** Every player setting except the coach, which is for timed games. */
-const SEANCE_SETTINGS = PROFILE_SETTINGS.map((s) => s.id).filter((id) => id !== 'coach');
 function openMenus(now: number): void {
   menus.close();
   if (!profile.setupDone) menus.open({ title: 'Welcome. How would you like to play?', entries: setupEntries(() => profile) }, now);
@@ -815,13 +899,26 @@ function menuPress(now: number): void {
       menus.close();
       openGuide(now);
     } else if (r.id === 'settings') {
-      menus.open({ title: 'Settings', entries: profileEntries(() => profile, SEANCE_SETTINGS) }, now);
+      menus.open(settingsMenu(''), now);
+    } else if (pageId(r.id)) {
+      menus.open(settingsMenu(r.id), now);
+    } else if (r.id === 'credits') {
+      menus.open(creditsMenu(), now);
+    } else if (r.id === 'resume') {
+      resume();
+    } else if (r.id === 'quit') {
+      toMenu();
     } else if (r.id.startsWith('setup:')) {
       const done = applySetup(profile, r.id)!;
       setProfile(done.profile);
+      if (menus.depth() > 1) {
+        // Chosen from Settings, Accessibility: stay there, and say what changed.
+        if (done.says) menus.hold(now, sayWords(done.says));
+        return;
+      }
       menus.close();
       menus.open({ title: MAIN_TITLE, entries: mainEntries() }, now, undefined, done.says || undefined);
-      if (done.more) menus.open({ title: 'Settings', entries: profileEntries(() => profile, SEANCE_SETTINGS) }, now);
+      if (done.more) menus.open(settingsMenu(''), now);
     }
     return;
   }
@@ -833,9 +930,51 @@ function menuPress(now: number): void {
     frightSelect.dispatchEvent(new Event('change'));
   } else if (r.id === 'catches') {
     setCatchesEnd(r.choice === 0);
+  } else if (r.id === 'voicepick') {
+    const installed = (typeof speechSynthesis !== 'undefined' ? (speechSynthesis.getVoices?.() ?? []) : []).slice(0, 40);
+    voicePick.value = r.choice === 0 ? '' : (installed[r.choice - 1]?.name ?? '');
+    voicePick.dispatchEvent(new Event('change'));
+  } else if (r.id === 'level') {
+    if (r.choice < LEVEL_CHOICES) levelInput.value = String(r.choice + 1);
   } else {
     setProfile(applySetting(profile, r.id, r.choice));
   }
+}
+
+// ---- pause ---------------------------------------------------------------------------------
+
+/** Say a line and return how long it takes, so a menu can wait for it. */
+function sayWords(text: string): number {
+  say(text);
+  return wordsHoldMs(speechMs(text));
+}
+
+/** Hold the house and open the pause menu. The walk's clock stands still: the phantom does not move. */
+function pause(): void {
+  if (mode !== 'playing' || !walk || paused) return;
+  const now = performance.now();
+  paused = true;
+  pausedAt = now;
+  adapter.cancelPending({ silence: true }); // nothing already on its way is told while the house is held
+  menus.close();
+  menus.open(pauseMenu(), now);
+}
+
+function resume(): void {
+  if (!paused) return;
+  skew += performance.now() - pausedAt; // the walk's clock carries on from where it stopped
+  paused = false;
+  menus.close();
+  say('Back in the house.');
+}
+
+/** Escape: out of a sub-menu, off a pause, into a pause, or back to the title. */
+function escape(): void {
+  const now = performance.now();
+  if (menus.top() && menus.depth() > 1) return menus.back(now);
+  if (paused) return resume();
+  if (mode === 'playing' && walk) return pause();
+  toMenu();
 }
 
 function press(): void {
@@ -843,10 +982,11 @@ function press(): void {
   if (now < lockoutUntil) return;
   adapter.unlock();
   unlocked = true;
-  if (mode === 'menu' && profile.scanning) {
+  // An open menu (the title menu, Settings, or the pause menu) takes the press: it chooses what is lit.
+  if (menus.top()) menuPress(now);
+  else if (mode === 'menu' && profile.scanning) {
     // With scanning (the default), the first press opens the menu and the next ones choose.
-    if (menus.top()) menuPress(now);
-    else openMenus(now);
+    openMenus(now);
   } else if (mode === 'ended') {
     // One press, any key: the next run, in a new house. With relics found, the perk is chosen first.
     guide = null;
@@ -855,7 +995,7 @@ function press(): void {
   } else if (mode === 'perk') perkPress(now);
   else if (mode === 'menu') openGuide(now);
   else if (mode === 'guide') guidePress(now);
-  else walk?.press(now);
+  else walk?.press(now - skew);
 }
 
 // ---- dread ---------------------------------------------------------------------
@@ -990,11 +1130,13 @@ function livingHouse(now: number): void {
 
 function frame(): void {
   adapter.poll();
-  const now = performance.now();
+  const real = performance.now();
+  // The walk and all that is timed with it run on a clock that stops while paused.
+  const now = mode === 'playing' ? real - skew : real;
   if (mode === 'guide') guideTick(now);
   if (mode === 'perk') perkTick(now);
-  if (mode === 'menu') menus.tick(now);
-  if (walk && mode === 'playing') {
+  if (mode === 'menu' || paused) menus.tick(real);
+  if (walk && mode === 'playing' && !paused) {
     walk.advance(now);
     snapshot = walk.snapshot();
     atmosphere(now);
@@ -1007,13 +1149,14 @@ function frame(): void {
     else if (catchesEnd() && snapshot.catches >= CATCH_LIMIT) endRunCaught();
   }
   if (profile.picture) {
+    shell.begin(ctx!); // draw in 960 by 540; the shell scales it to the screen's pixels
     if (view && snapshot) {
       view.update(snapshot, now, { reducedMotion: profile.reducedMotion, stepMs: DEFAULT_WALK_SETTINGS.stepMs[profile.speed] });
       view.render();
     }
     const heart = walk && snapshot && maze ? heartWords(heartRate(phantomRooms(snapshot, maze))) : '';
     const room = snapshot && snapshot.room !== null ? capital(rooms[snapshot.room]?.name ?? '') : '';
-    drawScene(ctx!, profile, { maze, snapshot, nowMs: now, sight: 2, title: 'Séance Escape', heart, room, caughtSinceMs: now - caughtAt }, view !== null);
+    if (mode !== 'menu') drawScene(ctx!, profile, { maze, snapshot, nowMs: now, sight: 2, title: 'Séance Escape', heart, room, caughtSinceMs: now - caughtAt }, view !== null);
     // The noise you are making, in bars and words; and the room dimming when the lights gutter (still when motion is reduced).
     if (walk && snapshot && mode === 'playing') {
       // With Gentle scares the lights only sink and recover, half as far, with no wavering (R5.2).
@@ -1024,14 +1167,18 @@ function frame(): void {
       }
       drawNoiseMeter(ctx!, snapshot.noise, WIDTH - 232 - 40, HEIGHT - 110 - 34 - 8);
     }
-    const menuView = mode === 'menu' ? menus.view() : null;
-    if (menuView) drawMenu(ctx!, profile, { x: WIDTH / 2 - 230, y: 70, width: 460, height: HEIGHT - 200 }, menuView);
+    // The title and its menus have their own scene; the pause menu is laid over the held house.
+    if (mode === 'menu') menuHits = drawMenuLayer(ctx!, profile, menus.view(), real);
+    else if (paused && menus.view()) menuHits = drawPauseLayer(ctx!, profile, menus.view()!, real);
+    else menuHits = [];
     adapter.drawCaptionBox(ctx!, profile, { x: 40, y: HEIGHT - 110, width: WIDTH - 80, height: 90 });
   }
   requestAnimationFrame(frame);
 }
 
-adapter.bind({ onPress: press, onEscape: toMenu, onAgain: () => void helpAgain(), onWhere: () => void helpWhere() });
+// Arrows, the pointer, touch and the d-pad choose from an open menu directly; any key still presses what is lit.
+const menuInput = bindMenuInput({ canvas, menus, hits: () => menuHits, active: () => menus.top() !== null, choose: press, now: () => performance.now() });
+adapter.bind({ onPress: press, onEscape: escape, onAgain: () => void helpAgain(), onWhere: () => void helpWhere(), onNav: (direction) => menuInput.nav(direction) });
 syncForm();
 fillVoices();
 announce('menu', undefined, false);

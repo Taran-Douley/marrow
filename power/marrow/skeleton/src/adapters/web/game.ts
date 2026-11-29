@@ -3,10 +3,13 @@ import { EVENT_TYPES } from '../../channels/events';
 import { createKit, type Kit, type KitConfig } from '../../kit';
 import type { Level } from '../../level';
 import { applySetting, applySetup, createMenuStack, profileEntries, setupEntries } from '../../menu';
+import { SETTING_HELP, pageId, settingsPage, settingsRoot } from '../../menu/pages';
+import { bindMenuInput, createShell, mirrorSettings } from './shell';
+import { DEFAULT_LOOK, drawDefaultBackdrop, drawDim, drawFlourish, drawLogo, drawMenuScreen, drawPrompt, drawVignette, resolveLook, type UiHit, type UiLook } from './ui';
 import { LevelRefused, type ProofResult } from '../../proof';
 import type { Run, RunSnapshot } from '../../run';
 import type { Profile, SemanticEvent } from '../../types';
-import { createWebAdapter, drawMenu, registerOffline, type WebAdapter } from './index';
+import { createWebAdapter, registerOffline, type WebAdapter } from './index';
 
 // A whole accessible game from one call. Give it a title and some objects; it gives you the page,
 // the one-switch menu and first-run setup, every channel (sound, speech, captions, the sound marker,
@@ -30,6 +33,10 @@ export interface GameOptions {
   seed?: number | (() => number);
   /** Timing help on for a new player (they can still switch it off). Default off. */
   assist?: boolean;
+  /** The colours and marks of the title, the menus and the pause screen. Default: a neutral dark look. */
+  look?: Partial<UiLook>;
+  /** Draw the scene behind the title (960 by 540). Default: a quiet night with drifting hills. */
+  backdrop?: (ctx: CanvasRenderingContext2D, nowMs: number, reducedMotion: boolean) => void;
 }
 
 export interface Game {
@@ -47,32 +54,35 @@ const GROUND = 380;
 const PX = 220;
 
 /** Build the page the game needs, inside `mount`, unless it is already there. */
-function page(mount: HTMLElement, title: string): { canvas: HTMLCanvasElement; region: HTMLElement; status: HTMLElement; voice: HTMLInputElement } {
+function page(mount: HTMLElement, title: string): { canvas: HTMLCanvasElement; region: HTMLElement; status: HTMLElement; voice: HTMLInputElement; form: HTMLFormElement } {
   const doc = mount.ownerDocument;
   const make = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}): HTMLElementTagNameMap[K] =>
     Object.assign(doc.createElement(tag), props);
   if (!doc.title) doc.title = title;
-  const heading = make('h1', { textContent: title });
+  // Everything but the canvas is for screen readers: kept in the page, hidden from the eye (the shell's
+  // `marrow-sr`). The settings form opens over the game as a sheet when a keyboard user tabs into it.
+  const heading = make('h1', { textContent: title, className: 'marrow-sr' });
   const help = make('p', {
+    className: 'marrow-sr',
     textContent:
-      'Press any key, click, tap or gamepad button. That is the only control. Each choice is read out in turn: press when you hear the one you want. Escape comes back to the menu.',
+      'Press any key, click, tap or gamepad button. That is the only control. Each choice is read out in turn: press when you hear the one you want. The arrow keys, a mouse and a gamepad stick also choose from a menu. Escape pauses the game.',
   });
   const canvas = make('canvas', { width: WIDTH, height: HEIGHT });
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', 'The game. Everything shown here is also spoken and written.');
-  canvas.style.cssText = 'display:block;width:100%;height:auto;border:2px solid #9d94b5;background:#14101f';
-  const region = make('div');
-  region.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap';
-  const status = make('p');
+  const region = make('div', { className: 'marrow-sr' });
+  const status = make('p', { className: 'marrow-sr' });
   status.setAttribute('aria-live', 'off');
-  const form = make('form');
+  const form = make('form', { className: 'marrow-sheet' });
   form.setAttribute('data-marrow-ignore', '');
+  form.setAttribute('aria-label', 'Settings');
+  form.append(make('h2', { textContent: 'Settings' }));
   const label = make('label');
   const voice = make('input', { type: 'checkbox', id: 'marrow-voice' });
   label.append(voice, ' Built-in voice on (turn off if you use a screen reader: every line is still written for it)');
   form.append(label);
   mount.append(heading, help, canvas, region, status, form);
-  return { canvas, region, status, voice };
+  return { canvas, region, status, voice, form };
 }
 
 export function createGame(options: GameOptions): Game {
@@ -80,6 +90,9 @@ export function createGame(options: GameOptions): Game {
   const mount = options.mount ?? doc.querySelector('main') ?? doc.body;
   if (!doc.body.style.background) doc.body.style.cssText = 'margin:0;background:#14101f;color:#f4efe6;font:1.125rem/1.5 "Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif';
   const el = page(mount, options.title);
+  const look: UiLook = { ...DEFAULT_LOOK, ...options.look };
+  // The game fills the window at 16:9, crisp at any pixel density.
+  const shell = createShell({ canvas: el.canvas, look });
 
   const kit = createKit({
     coach: true,
@@ -115,12 +128,14 @@ export function createGame(options: GameOptions): Game {
     profile = next;
     adapter.saveProfile(profile);
     el.voice.checked = profile.voice;
+    mirror.sync();
   };
   el.voice.checked = profile.voice;
   el.voice.addEventListener('change', () => setProfile({ ...profile, voice: el.voice.checked }));
 
   const menus = createMenuStack({
     dwellMs: () => profile.dwellMs,
+    scanning: () => profile.scanning,
     say: (lit, opening) => announce(EVENT_TYPES.menuOption, { label: opening ? `${opening} ${lit.label}` : lit.label }),
   });
   // Timing help: a press anywhere in the countdown counts. The player's choice is saved; the game sets the start.
@@ -133,15 +148,35 @@ export function createGame(options: GameOptions): Game {
     }
   })();
   let assist = storedAssist === null ? options.assist === true : storedAssist === 'on';
+  const assistEntry = { kind: 'setting' as const, id: 'assist', name: 'Timing help', choices: [{ label: 'Off' }, { label: 'On, press any time in the countdown' }], current: () => (assist ? 1 : 0) };
   const main = {
     title: options.title,
     entries: [
       { kind: 'action' as const, id: 'play', label: 'Play' },
-      { kind: 'setting' as const, id: 'assist', name: 'Timing help', choices: [{ label: 'Off' }, { label: 'On, press any time in the countdown' }], current: () => (assist ? 1 : 0) },
       { kind: 'action' as const, id: 'settings', label: 'Settings' },
     ],
   };
-  const settings = (): { title: string; entries: ReturnType<typeof profileEntries> } => ({ title: 'Settings', entries: profileEntries(() => profile) });
+  /** Settings, in pages: Gameplay, Audio, Display, Accessibility and Data. */
+  const settings = (id = ''): { title: string; entries: ReturnType<typeof profileEntries> } => {
+    const which = pageId(id);
+    return which ? settingsPage(which, { profile: () => profile, extras: { gameplay: [assistEntry] } }) : { title: 'Settings', entries: settingsRoot() };
+  };
+  const pauseMenu = {
+    title: 'Paused',
+    entries: [
+      { kind: 'action' as const, id: 'resume', label: 'Resume' },
+      { kind: 'action' as const, id: 'settings', label: 'Settings' },
+      { kind: 'action' as const, id: 'quit', label: 'Quit to the title' },
+    ],
+  };
+  let paused = false;
+  let hits: UiHit[] = [];
+  const mirror = mirrorSettings(el.form, {
+    entries: () => profileEntries(() => profile),
+    skip: ['profile:voice'],
+    apply: (id, choice) => setProfile(applySetting(profile, id, choice)),
+    say: (text) => adapter.perform([{ channel: 'captions', senses: ['sight'], at: 0, text }, { channel: 'speech', senses: ['hearing'], at: 0, text }], { now: 0, rate: 1 }, profile),
+  });
 
   /** Make a level and prove it. A level that fails is refused, and the reason is said and shown. */
   function play(): void {
@@ -172,8 +207,8 @@ export function createGame(options: GameOptions): Game {
     const now = performance.now();
     adapter.unlock();
     unlocked = true;
-    if (mode === 'playing') return run?.press(now);
-    if (!profile.scanning) return play();
+    if (mode === 'playing' && !paused) return run?.press(now);
+    if (!profile.scanning && !menus.top()) return play();
     if (!menus.top()) {
       if (profile.setupDone) menus.open(main, now);
       else menus.open({ title: 'Welcome. How would you like to play?', entries: setupEntries() }, now);
@@ -196,16 +231,47 @@ export function createGame(options: GameOptions): Game {
       play();
     } else if (r.id === 'settings') {
       menus.open(settings(), now);
+    } else if (pageId(r.id)) {
+      menus.open(settings(r.id), now);
+    } else if (r.id === 'resume') {
+      resume();
+    } else if (r.id === 'quit') {
+      toMenu();
     } else if (r.id.startsWith('setup:')) {
       const done = applySetup(profile, r.id)!;
       setProfile(done.profile);
+      if (menus.depth() > 1) return; // chosen from Settings, Accessibility: stay there
       menus.close();
       menus.open(main, now, undefined, done.says || undefined);
       if (done.more) menus.open(settings(), now);
     }
   }
 
+  function pause(): void {
+    if (mode !== 'playing' || !run || paused) return;
+    paused = true;
+    run.holdUntil(performance.now() + 300);
+    menus.close();
+    menus.open(pauseMenu, performance.now());
+  }
+  function resume(): void {
+    if (!paused) return;
+    paused = false;
+    menus.close();
+    run?.holdUntil(performance.now() + 600);
+  }
+  /** Escape: out of a sub-menu, off a pause, into a pause (in the quiet only, never inside a countdown), or back to the title. */
+  function escape(): void {
+    const now = performance.now();
+    if (menus.top() && menus.depth() > 1) return menus.back(now);
+    if (paused) return resume();
+    if (mode === 'playing' && run && run.calmMs(now) >= 800) return pause();
+    if (mode === 'playing') return; // inside a countdown: never held there
+    toMenu();
+  }
+
   function toMenu(): void {
+    paused = false;
     mode = 'menu';
     run = null;
     adapter.cancelPending({ silence: true });
@@ -214,8 +280,38 @@ export function createGame(options: GameOptions): Game {
     else announce('menu');
   }
 
+  /** The title: the backdrop, the lettering, and "Press any key to begin" or the menu under it. */
+  function drawTitle(c: CanvasRenderingContext2D, now: number): void {
+    const lk = resolveLook(look, profile);
+    if (options.backdrop) options.backdrop(c, now, profile.reducedMotion);
+    else drawDefaultBackdrop(c, lk, now, profile.reducedMotion);
+    const view = menus.view();
+    const titleMenu = view && view.depth === 0 && !/^Welcome/.test(view.title);
+    if (view && !titleMenu) {
+      drawDim(c, lk, 0.62);
+      hits = drawMenuScreen(c, profile, lk, view, { mode: 'panel', nowMs: now, rect: { x: 190, y: 14, width: 580, height: 414 }, crumb: view.depth > 0 ? 'Settings' : 'Welcome', help: SETTING_HELP[view.rows[view.lit]?.id ?? ''] ?? '' });
+      return;
+    }
+    drawVignette(c, lk, 0.78);
+    const base = view ? 118 : 188;
+    drawLogo(c, lk, options.title, WIDTH / 2, base, view ? 76 : 96, now, profile.reducedMotion);
+    drawFlourish(c, lk, WIDTH / 2, base + (view ? 24 : 32), view ? 250 : 300);
+    if (view) hits = drawMenuScreen(c, profile, lk, view, { mode: 'title', nowMs: now, rect: { x: 280, y: 170, width: 400, height: 236 } });
+    else {
+      hits = [];
+      drawPrompt(c, profile, lk, 'Press any key to begin', 290, now);
+    }
+  }
+
   function draw(): void {
     if (!ctx) return;
+    shell.begin(ctx);
+    const now = performance.now();
+    if (mode === 'menu') {
+      drawTitle(ctx, now);
+      adapter.drawCaptionBox(ctx, profile, { x: 40, y: HEIGHT - 110, width: WIDTH - 80, height: 90 });
+      return;
+    }
     ctx.fillStyle = '#14101f';
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     ctx.fillStyle = '#9d94b5';
@@ -240,8 +336,12 @@ export function createGame(options: GameOptions): Game {
       ctx.arc(160, GROUND - 26 - lift, 24, 0, Math.PI * 2);
       ctx.fill();
     }
-    const view = mode === 'menu' ? menus.view() : null;
-    if (view) drawMenu(ctx, profile, { x: 260, y: 30, width: 440, height: 300 }, view);
+    const view = paused ? menus.view() : null;
+    if (view) {
+      const lk = resolveLook(look, profile);
+      drawDim(ctx, lk, 0.66);
+      hits = drawMenuScreen(ctx, profile, lk, view, { mode: 'panel', nowMs: now, rect: { x: 190, y: 14, width: 580, height: 414 }, crumb: 'Paused', help: SETTING_HELP[view.rows[view.lit]?.id ?? ''] ?? '' });
+    } else hits = [];
     adapter.drawCaptionBox(ctx, profile, { x: 40, y: HEIGHT - 110, width: WIDTH - 80, height: 90 });
   }
 
@@ -249,8 +349,9 @@ export function createGame(options: GameOptions): Game {
     if (stopped) return;
     adapter.poll();
     const now = performance.now();
-    if (mode === 'menu') menus.tick(now);
+    if (mode === 'menu' || paused) menus.tick(now);
     if (run && mode === 'playing') {
+      if (paused) run.holdUntil(now + 300); // the level's clock stands still while paused
       run.advance(now);
       snap = run.snapshot();
       if (snap.phase === 'done') {
@@ -264,7 +365,8 @@ export function createGame(options: GameOptions): Game {
     requestAnimationFrame(frame);
   }
 
-  const unbind = adapter.bind({ onPress: press, onEscape: toMenu });
+  const menuInput = bindMenuInput({ canvas: el.canvas, menus, hits: () => hits, active: () => menus.top() !== null, choose: press, now: () => performance.now() });
+  const unbind = adapter.bind({ onPress: press, onEscape: escape, onNav: (d) => menuInput.nav(d) });
   announce('menu');
   requestAnimationFrame(frame);
   // Offline after the first visit, when the build made a service worker (the offline Vite plugin).
@@ -277,6 +379,8 @@ export function createGame(options: GameOptions): Game {
     stop() {
       stopped = true;
       unbind();
+      menuInput.dispose();
+      shell.dispose();
       adapter.dispose();
     },
   };

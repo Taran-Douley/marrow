@@ -40,6 +40,25 @@ export { createProfileStore } from './storage';
 export { bindInput, createGamepadPoller, isControl } from './input';
 export { createHaptics } from './haptics';
 export { createVisual, drawCaptionBox, drawMenu, DEFAULT_FONT } from './visual';
+export {
+  DEFAULT_LOOK,
+  SERIF,
+  clamp,
+  drawDefaultBackdrop,
+  drawDim,
+  drawFlourish,
+  drawFrame,
+  drawGlyph,
+  drawLogo,
+  drawMenuScreen,
+  drawPrompt,
+  drawVignette,
+  resolveLook,
+  rgba,
+} from './ui';
+export type { MenuDrawOptions, UiHit, UiLook } from './ui';
+export { bindMenuInput, createShell, mirrorSettings } from './shell';
+export type { MenuInput, MenuInputOptions, MirrorOptions, Shell, ShellOptions } from './shell';
 export type { AudioContextLike, SoundOptions } from './sound';
 export type { RegionLike, SynthLike } from './speech';
 export type { StorageLike } from './storage';
@@ -230,6 +249,7 @@ export function createWebAdapter(options: WebAdapterOptions): WebAdapter {
   const poller = createGamepadPoller(getPads, machine, {
     onPress: () => handlers?.onPress(),
     onEscape: () => handlers?.onEscape(),
+    onNav: (direction) => handlers?.onNav?.(direction) ?? false,
   });
 
   const pending = new Set<unknown>();

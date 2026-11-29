@@ -137,7 +137,10 @@ async function boot(search = '', voices: { name: string; lang: string; default?:
 
 beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
 afterEach(() => {
-  for (const [type, fn] of added.splice(0)) window.removeEventListener(type, fn);
+  for (const [type, fn] of added.splice(0)) {
+    window.removeEventListener(type, fn);
+    window.removeEventListener(type, fn, true); // the menu's key listener is a capture listener
+  }
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -200,12 +203,51 @@ describe('Séance Escape page', () => {
     expect(said).not.toMatch(/You escaped/);
   });
 
-  it('Escape comes back to the menu', async () => {
+  it('Escape pauses the house; Quit to the title comes back to the menu', async () => {
     const page = await boot('?level=3');
     enterHouse(page);
     page.frames(2000);
     page.key('Escape', 'Escape');
+    expect(page.region().at(-1)).toBe('Paused. Resume');
+    page.key('ArrowDown', 'ArrowDown');
+    page.key('ArrowDown', 'ArrowDown');
+    expect(page.region().at(-1)).toBe('Quit to the title');
+    page.key('Enter', 'Enter');
     expect(page.region().at(-1)).toBe(MENU);
+  });
+
+  it('while paused the house is held: nothing is read out, and Escape resumes', async () => {
+    const page = await boot('?level=3');
+    enterHouse(page);
+    page.frames(3000);
+    page.key('Escape', 'Escape');
+    const before = page.region().length;
+    page.frames(20_000);
+    expect(page.region().slice(before)).toEqual([]); // no options read, no phantom, no house sounds told
+    page.key('Escape', 'Escape');
+    expect(page.region().at(-1)).toBe('Back in the house.');
+  });
+
+  it('every setting is reachable in the game, from the Settings pages', async () => {
+    const { PROFILE_SETTINGS } = await import('@marrow/skeleton');
+    const page = await boot('', [], JSON.stringify({ ...defaultProfile(), setupDone: true }));
+    page.key('Space', ' '); // opens the title menu
+    for (let i = 0; i < 40 && page.region().at(-1) !== 'Settings'; i++) page.key('ArrowDown', 'ArrowDown');
+    expect(page.region().at(-1)).toBe('Settings');
+    page.key('Enter', 'Enter');
+    const seen = new Set<string>();
+    for (const name of ['Gameplay', 'Audio', 'Display', 'Accessibility', 'Data']) {
+      page.key('ArrowDown', 'ArrowDown');
+      expect(page.region().at(-1)).toBe(name);
+      page.key('Enter', 'Enter');
+      for (let k = 0; k < 20; k++) {
+        page.key('ArrowDown', 'ArrowDown');
+        seen.add(page.region().at(-1) ?? '');
+      }
+      page.key('Escape', 'Escape');
+    }
+    for (const s of PROFILE_SETTINGS.filter((x) => x.id !== 'coach')) expect([...seen].some((l) => l.startsWith(`${s.name}: `)), s.name).toBe(true);
+    for (const own of ['House size: ', 'Fright: ', 'Catches end a run: ', 'House number: ']) expect([...seen].some((l) => l.startsWith(own)), own).toBe(true);
   });
 
   it('one switch does everything: setup, a house setting, then into the house', async () => {
@@ -221,11 +263,19 @@ describe('Séance Escape page', () => {
     page.key('Space', ' ');
     page.frames(100);
     expect(page.region().at(-1)).toBe('Play by sound. The voice says everything. Headphones help. Séance Escape. Enter the house');
+    waitFor(/^Settings$/);
+    page.key('Space', ' ');
+    page.frames(100);
+    waitFor(/^Gameplay$/);
+    page.key('Space', ' ');
+    page.frames(100);
     waitFor(/^Fright: Full, jump scares$/);
     page.key('Space', ' ');
     page.frames(100);
     expect(page.region().at(-1)).toBe('Fright: Gentle, softer scares');
     expect(localStorage.getItem('seance.fright')).toBe('gentle');
+    page.key('Escape', 'Escape'); // back to Settings
+    page.key('Escape', 'Escape'); // back to the title menu
     waitFor(/^Enter the house$/);
     page.key('Space', ' ');
     page.frames(15_000);
@@ -317,6 +367,12 @@ describe('the run loop', () => {
     page.key('Space', ' ');
     page.frames(100);
     waitFor(/^Play by sound$/);
+    page.key('Space', ' ');
+    page.frames(100);
+    waitFor(/^Settings$/);
+    page.key('Space', ' ');
+    page.frames(100);
+    waitFor(/^Gameplay$/);
     page.key('Space', ' ');
     page.frames(100);
     waitFor(/^Catches end a run: On: three catches end a run$/);

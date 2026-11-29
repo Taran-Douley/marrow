@@ -22,7 +22,21 @@ Open the address Vite prints. Press any key. You are playing **Bat Dash**, a com
 - gentle falls that say why ("Pressed a little early") and retry just before the obstacle;
 - an optional coach that says what is coming before each countdown;
 - Keep it simple (one thing at a time, plain words), a voice speed, "Say that again" and "Where am I?", and Gentle scares (no sudden loud sounds), all in the scanned settings;
-- levels proved finishable with one switch before they are served, and offline play after the first visit.
+- levels proved finishable with one switch before they are served, and offline play after the first visit;
+- a full-window game: the canvas fills the browser at 16:9, crisp on high-DPI screens, with a title screen (your game's name in engraved serif lettering over a slow backdrop, "Press any key to begin"), settings in pages (Gameplay, Audio, Display, Accessibility, Data) and a pause menu (Escape, in the quiet only), all drawn inside the game. Arrows, a mouse, a tap and a gamepad's d-pad choose from those menus directly; any key still presses what is lit. Every setting is also a real labelled control kept for screen readers, which opens over the game when tabbed to.
+
+Give the screens your own colours and scene with two optional fields:
+
+```ts
+createGame({
+  title: 'Bat Dash',
+  objects: [bat, rock],
+  look: { accent: '#ffc15a', glyph: 'lantern' }, // also deep, mid, ink, dim, glow, line, display
+  backdrop: (ctx, nowMs, reducedMotion) => drawMyScene(ctx, reducedMotion ? 0 : nowMs), // 960 by 540
+});
+```
+
+A game that builds its own page uses the same pieces from `@marrow/skeleton/web`: `createShell`, `bindMenuInput`, `mirrorSettings`, `drawMenuScreen` and `drawLogo`, with `settingsPage` and `settingsRoot` from `@marrow/skeleton`.
 
 Using Kiro? Add `--kiro` to `new-game` to copy the proof hooks and three agents (level designer, accessibility reviewer, playtester) into the game's `.kiro/` folder.
 
