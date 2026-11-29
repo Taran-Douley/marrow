@@ -13,8 +13,11 @@ import {
   createScanner,
   isHelpId,
   moveAt,
+  pageId,
   profileEntries,
   sectionAt,
+  settingsPage,
+  settingsRoot,
   setupEntries,
   speechMs,
   validVoiceSpeed,
@@ -34,10 +37,11 @@ import {
   type RunSnapshot,
   type SemanticEvent,
 } from '@marrow/skeleton';
-import { NARRATOR_BROWSER_VOICES, clipsBySlug, createVoiceClips, createWebAdapter, drawMenu, registerOffline } from '@marrow/skeleton/web';
+import { NARRATOR_BROWSER_VOICES, bindMenuInput, clipsBySlug, createShell, createVoiceClips, createWebAdapter, mirrorSettings, registerOffline, type UiHit } from '@marrow/skeleton/web';
 import { createGhastlyKit } from './kit';
+import { CREDITS, GHASTLY_LOOK, drawMenuLayer, drawPauseLayer } from './ui/screens';
 import { TABLES } from './lessons';
-import { drawMap } from './map';
+import { MAP_MENU_AREA, drawMap, hitMap } from './map';
 import { bossTells, throwByName, THROW_LEAD, type Tell } from './pattern';
 import {
   describeNext,
@@ -67,6 +71,8 @@ function element<T extends HTMLElement>(id: string): T {
 const canvas = element<HTMLCanvasElement>('game');
 const ctx = canvas.getContext('2d');
 if (!ctx) throw new Error('This browser cannot draw the game.');
+// The game fills the window. Everything else on the page stays for screen readers (see the shell).
+const shell = createShell({ canvas, look: GHASTLY_LOOK });
 
 const DEFAULT_TABLE = 3;
 const VOICE_KEY = 'ghastly.voice';
@@ -173,6 +179,16 @@ let lastSnapshot: RunSnapshot | null = null;
 let falling = false;
 let lockoutUntil = 0;
 let attemptsAtStart = 0;
+/** The game is held with the pause menu open. The level's clock stands still; never begun inside a countdown. */
+let paused = false;
+/** Escape was pressed inside a countdown: the pause comes at the next quiet moment. */
+let pauseQueued = false;
+/** Where each row of the open menu was drawn last frame, for the pointer. */
+let menuHits: UiHit[] = [];
+// The story map: what the mouse is over, whether the items view is open, and whose item is on its card.
+let mapHover: string | null = null;
+let mapView: 'map' | 'items' = 'map';
+let mapItem = 1;
 
 // How the run is going: progress, attempt and best, for the canvas, the live region and the new-best sound.
 let farNow = 't3';
@@ -231,6 +247,15 @@ const stats = element<HTMLElement>('stats');
 
 // ---- settings --------------------------------------------------------------
 
+// Every setting the menus in the game offer, as a real labelled control for screen readers and keyboards, kept
+// in step with the menus. The form already has its own controls for the settings listed in `skip`.
+const mirror = mirrorSettings(element('settings'), {
+  entries: () => profileEntries(() => profile),
+  skip: ['profile:speed', 'profile:voice', 'profile:picture', 'profile:voicespeed', 'profile:simple', 'profile:gentle'],
+  apply: (id, choice) => setProfile(applySetting(profile, id, choice)),
+  say: (text) => say(text),
+});
+
 function syncForm(): void {
   speedSelect.value = profile.speed;
   pictureBox.checked = profile.picture;
@@ -239,6 +264,7 @@ function syncForm(): void {
   simpleBox.checked = profile.simple;
   gentleBox.checked = profile.gentleScares;
   canvas.hidden = !profile.picture;
+  mirror.sync();
 }
 
 function change(patch: Partial<Profile>): void {
@@ -465,6 +491,8 @@ function start(what: Kind): void {
   adapter.cancelPending({ silence: true });
   adapter.muffleMusic(false);
   adapter.visual.reset();
+  paused = false;
+  pauseQueued = false;
   musicKit = null; // the level brings its own music; the map's tune starts again afterwards
   falling = false;
   farNow = farKey(stage?.id, kind === 'boss', selectedTable());
@@ -586,9 +614,11 @@ function finish(): void {
   }
 }
 
-/** Escape: stop everything and come back to the start. */
+/** Stop everything and come back to the start. */
 function toMenu(): void {
   helpScan = null;
+  paused = false;
+  pauseQueued = false;
   mode = 'menu';
   run = null;
   lastSnapshot = null;
@@ -610,6 +640,8 @@ function toMenu(): void {
  */
 const menus = createMenuStack({
   dwellMs: () => profile.dwellMs,
+  // With scanning off, only the player moves the highlight (arrows, a pointer, the d-pad).
+  scanning: () => profile.scanning,
   // "Say that again" and "Where am I? What next?" are the last entries of every menu.
   help: true,
   // A setting is applied before its new value is said, so a new voice speed is heard at the new speed.
@@ -619,26 +651,104 @@ const menus = createMenuStack({
   say: (lit, opening) => announce(EVENT_TYPES.menuOption, { label: opening ? `${opening} ${lit.label}` : lit.label, index: lit.index, count: lit.count }),
 });
 
+/** The title menu: where the story goes on, the map, free practice, the settings and who made it. */
 function mainEntries(): MenuEntry[] {
   return [
     { kind: 'action', id: 'play', label: 'Play' },
-    {
-      kind: 'setting',
-      id: 'stage',
-      name: 'Stage',
-      choices: [{ label: 'Free practice' }, ...STAGES.map((st) => ({ label: `${st.id}, ${st.name}, ${st.rule}${bestWords(far, st.id) ? `. ${bestWords(far, st.id)}` : ''}` }))],
-      current: () => (selectedStage() ? STAGES.indexOf(selectedStage()!) + 1 : 0),
-    },
-    {
-      kind: 'setting',
-      id: 'table',
-      name: 'Practice table',
-      choices: TABLES.map((t) => ({ label: `${t} times` })),
-      current: () => Math.max(0, (TABLES as readonly number[]).indexOf(selectedTable())),
-    },
-    { kind: 'setting', id: 'assist', name: 'Timing help', choices: [{ label: 'Off' }, { label: 'On, press any time in the countdown' }], current: () => (assistBox.checked ? 1 : 0) },
+    { kind: 'action', id: 'map', label: 'Story map' },
+    { kind: 'action', id: 'practice', label: 'Free practice' },
     { kind: 'action', id: 'settings', label: 'Settings' },
+    { kind: 'action', id: 'credits', label: 'Credits' },
   ];
+}
+
+const stageEntry = (): MenuEntry => ({
+  kind: 'setting',
+  id: 'stage',
+  name: 'Stage',
+  choices: [{ label: 'Free practice' }, ...STAGES.map((st) => ({ label: `${st.id}, ${st.name}, ${st.rule}${bestWords(far, st.id) ? `. ${bestWords(far, st.id)}` : ''}` }))],
+  current: () => (selectedStage() ? STAGES.indexOf(selectedStage()!) + 1 : 0),
+});
+const tableEntry = (): MenuEntry => ({
+  kind: 'setting',
+  id: 'table',
+  name: 'Practice table',
+  choices: TABLES.map((t) => ({ label: `${t} times` })),
+  current: () => Math.max(0, (TABLES as readonly number[]).indexOf(selectedTable())),
+});
+const assistEntry = (): MenuEntry => ({
+  kind: 'setting',
+  id: 'assist',
+  name: 'Timing help',
+  choices: [{ label: 'Off' }, { label: 'On, press any time in the countdown' }],
+  current: () => (assistBox.checked ? 1 : 0),
+});
+/** The voices this browser has. Left out when it has none (a setting needs two choices). */
+function voiceEntries(): MenuEntry[] {
+  const installed = (typeof speechSynthesis !== 'undefined' ? (speechSynthesis.getVoices?.() ?? []) : []).slice(0, 40);
+  if (installed.length === 0) return [];
+  return [
+    {
+      kind: 'setting',
+      id: 'voicepick',
+      name: 'Voice for the numbers',
+      choices: [{ label: 'Best natural voice, automatic' }, ...installed.map((v) => ({ label: v.name }))],
+      current: () => Math.max(0, installed.findIndex((v) => v.name === browserVoice.names[0]) + 1),
+    },
+  ];
+}
+/** The level number: 1 to 12 here; any other is typed in the page's number box or the address (?level=). */
+const LEVEL_CHOICES = 12;
+const levelEntry = (): MenuEntry => ({
+  kind: 'setting',
+  id: 'level',
+  name: 'Level number',
+  choices: [...Array.from({ length: LEVEL_CHOICES }, (_, i) => ({ label: String(i + 1) })), { label: 'Another, set in the address or the number box' }],
+  current: () => (readSeed() <= LEVEL_CHOICES ? readSeed() - 1 : LEVEL_CHOICES),
+});
+
+/** Settings, in pages. The game's own choices sit on the page they belong to. */
+function settingsMenu(id: string): { title: string; entries: MenuEntry[] } {
+  const page = pageId(id);
+  if (!page) return { title: 'Settings', entries: settingsRoot() };
+  return settingsPage(page, {
+    profile: () => profile,
+    extras: {
+      gameplay: [assistEntry(), stageEntry(), tableEntry()],
+      audio: voiceEntries(),
+      data: [{ kind: 'action', id: 'download', label: 'Download results (CSV)' }, levelEntry()],
+    },
+  });
+}
+
+function storyMapMenu(): { title: string; entries: MenuEntry[] } {
+  return { title: 'Story map', entries: [{ kind: 'action', id: 'play', label: 'Play this stage' }, stageEntry(), itemEntry()] };
+}
+/** The items, one per boss. While this entry is lit, the map shows the items view with this one on its card. */
+const itemEntry = (): MenuEntry => ({
+  kind: 'setting',
+  id: 'item',
+  name: 'Items',
+  choices: STAGES.map((st) => ({
+    label: progress.cleared.includes(st.id) ? `${st.boss.item.name}, won from ${st.boss.name}` : `${st.boss.item.name}, not won yet. Beat ${st.boss.name} to win it`,
+  })),
+  current: () => Math.max(0, mapItem - 1),
+});
+function practiceMenu(): { title: string; entries: MenuEntry[] } {
+  return { title: 'Free practice', entries: [{ kind: 'action', id: 'practice-go', label: 'Begin practice' }, tableEntry()] };
+}
+function creditsMenu(): { title: string; entries: MenuEntry[] } {
+  return { title: 'Credits', entries: CREDITS.map((line, i) => ({ kind: 'action' as const, id: `credit:${i}`, label: line })) };
+}
+function pauseMenu(): { title: string; entries: MenuEntry[] } {
+  return {
+    title: 'Paused',
+    entries: [
+      { kind: 'action', id: 'resume', label: 'Resume' },
+      { kind: 'action', id: 'settings', label: 'Settings' },
+      { kind: 'action', id: 'quit', label: 'Quit to the title' },
+    ],
+  };
 }
 
 /** The main menu's title: where the story is. Said once, as the menu opens. */
@@ -660,15 +770,40 @@ function menuPress(now: number): void {
     } else if (r.id === 'play') {
       menus.close();
       play();
+    } else if (r.id === 'map') {
+      menus.open(storyMapMenu(), now);
+    } else if (r.id === 'practice') {
+      menus.open(practiceMenu(), now);
+    } else if (r.id === 'practice-go') {
+      stageSelect.value = '';
+      save(STAGE_KEY, '');
+      menus.close();
+      play();
+    } else if (r.id === 'credits') {
+      menus.open(creditsMenu(), now);
     } else if (r.id === 'settings') {
-      menus.open({ title: 'Settings', entries: profileEntries(() => profile) }, now);
+      menus.open(settingsMenu(''), now);
+    } else if (pageId(r.id)) {
+      menus.open(settingsMenu(r.id), now);
+    } else if (r.id === 'resume') {
+      resume();
+    } else if (r.id === 'quit') {
+      toMenu();
+    } else if (r.id === 'download') {
+      downloadCsv();
+      say(log.entries().length > 0 ? 'Results saved as a file.' : 'There are no results to save yet.');
     } else if (r.id.startsWith('setup:')) {
       const done = applySetup(profile, r.id)!;
       setProfile(done.profile);
+      if (menus.depth() > 1) {
+        // Chosen from Settings, Accessibility: stay there, and say what changed.
+        if (done.says) menus.hold(now, sayHelp(done.says));
+        return;
+      }
       menus.close();
       // What the choice did is said first, in the same line as the menu, so nothing cuts it off.
       menus.open({ title: mainTitle(), entries: mainEntries() }, now, undefined, done.says || undefined);
-      if (done.more) menus.open({ title: 'Settings', entries: profileEntries(() => profile) }, now);
+      if (done.more) menus.open(settingsMenu(''), now);
     }
     return;
   }
@@ -682,9 +817,58 @@ function menuPress(now: number): void {
   } else if (r.id === 'assist') {
     assistBox.checked = r.choice === 1;
     save(ASSIST_KEY, assistBox.checked ? 'on' : 'off');
+  } else if (r.id === 'voicepick') {
+    const installed = (typeof speechSynthesis !== 'undefined' ? (speechSynthesis.getVoices?.() ?? []) : []).slice(0, 40);
+    voicePick.value = r.choice === 0 ? '' : (installed[r.choice - 1]?.name ?? '');
+    voicePick.dispatchEvent(new Event('change'));
+  } else if (r.id === 'level') {
+    if (r.choice < LEVEL_CHOICES) levelInput.value = String(r.choice + 1);
+  } else if (r.id === 'item') {
+    mapItem = r.choice + 1;
   } else {
     setProfile(applySetting(profile, r.id, r.choice));
   }
+}
+
+// ---- pause ---------------------------------------------------------------------------------
+
+/** Hold the game and open the pause menu. The level's clock stands still; sound that is already playing rings out. */
+function pause(): void {
+  if (mode !== 'playing' || !run || paused || bossDown) return;
+  const now = performance.now();
+  helpScan = null;
+  pauseQueued = false;
+  paused = true;
+  run.holdUntil(now + 300); // from this very frame
+  menus.close();
+  menus.open(pauseMenu(), now);
+}
+
+function resume(): void {
+  if (!paused) return;
+  paused = false;
+  menus.close();
+  // A short breath before level time runs again, so the first thing back is never a surprise.
+  run?.holdUntil(performance.now() + 600);
+  say('Back in the game.');
+}
+
+/** A pause may begin when no countdown or line is due for this long (real ms): the hold and the lookahead fit inside it. */
+const PAUSE_KEEP_MS = 800;
+
+/** Escape: out of a sub-menu, off a pause, into a pause, or back to the title. */
+function escape(): void {
+  const now = performance.now();
+  if (menus.top() && menus.depth() > 1) return menus.back(now);
+  if (paused) return resume();
+  if (mode === 'playing' && run) {
+    // Held at once in the quiet; inside a countdown it waits for the next quiet moment and says so.
+    if (calmNow(now) >= PAUSE_KEEP_MS) return pause();
+    pauseQueued = true;
+    say('Pausing at the next quiet moment.');
+    return;
+  }
+  toMenu();
 }
 
 function setProfile(next: Profile): void {
@@ -764,6 +948,7 @@ const HELP_KEEP_MS = 1800;
 const HELP_OPTIONS: ScanOption[] = [
   { id: HELP_AGAIN, label: HELP_AGAIN_LABEL },
   { id: HELP_WHERE, label: HELP_WHERE_LABEL },
+  { id: 'help:pause', label: 'Pause' },
   { id: 'help:carry-on', label: 'Carry on' },
 ];
 let helpScan: Scanner | null = null;
@@ -798,6 +983,7 @@ function chooseHelp(): void {
   helpScan = null;
   if (chosen?.id === HELP_AGAIN) helpAgain();
   else if (chosen?.id === HELP_WHERE) helpWhere();
+  else if (chosen?.id === 'help:pause') pause();
 }
 
 /** The keys R and W: any time except inside a countdown. They are not the switch. */
@@ -826,6 +1012,8 @@ function press(): void {
   if (now < lockoutUntil) return;
   adapter.unlock();
   soundUnlocked = true;
+  // An open menu (the title menu, Settings, or the pause menu) takes the press: it chooses what is lit.
+  if (menus.top()) return menuPress(now);
   if (mode === 'playing') {
     if (helpScan) {
       // A press chooses what is lit. It is never a jump: the scan closes before any countdown.
@@ -951,6 +1139,10 @@ function frame(): void {
   adapter.duckMusic(adapter.speaking()); // the music steps back while a line is spoken
   const now = performance.now();
   if (run && mode === 'playing') {
+    if (paused) {
+      run.holdUntil(now + 300); // the level's clock stands still while the pause menu is open
+      menus.tick(now);
+    } else if (pauseQueued && calmNow(now) >= PAUSE_KEEP_MS) pause();
     run.advance(now);
     lastSnapshot = run.snapshot();
     holdMusic(now, lastSnapshot.held);
@@ -967,6 +1159,7 @@ function frame(): void {
   }
   helpTick(now);
   if (profile.picture) {
+    shell.begin(ctx!); // draw in 960 by 540; the shell scales it to the screen's pixels
     if (mode === 'playing') {
       drawScene(ctx!, kit, profile, {
         snapshot: lastSnapshot,
@@ -982,17 +1175,95 @@ function frame(): void {
         pattern: boss ? stage?.boss.pattern : undefined,
         stats: lastSnapshot ? { percent: percentNow(lastSnapshot), attempt: lastSnapshot.falls + 1, best: Math.max(bestNow(), percentNow(lastSnapshot)) } : null,
       });
+      const pauseView = paused ? menus.view() : null;
+      menuHits = pauseView ? drawPauseLayer(ctx!, profile, pauseView, now) : [];
     } else {
-      drawMap(ctx!, profile, { progress, selected: selectedStage()?.id ?? 0, nowMs: now, far });
-      const view = mode === 'menu' ? menus.view() : null;
-      if (view) drawMenu(ctx!, profile, { x: WIDTH - 440, y: 20, width: 420, height: HEIGHT - 150 }, view);
+      const theMap = (): void => {
+        const v = onStoryMap() ? menus.view() : null;
+        if (!v) mapView = 'map';
+        const items = mapView === 'items' || v?.rows[v.lit]?.id === 'item';
+        drawMap(ctx!, profile, { progress, selected: selectedStage()?.id ?? 0, nowMs: now, far, hover: v ? mapHover : null, view: items ? 'items' : 'map', itemFocus: mapItem, menu: v ? MAP_MENU_AREA : null, hint: mode === 'card' ? 'Press any key to begin.' : undefined });
+      };
+      // The title and its menus have their own scene; the map shows for the story card and under the map menu.
+      if (mode === 'menu') menuHits = drawMenuLayer(ctx!, profile, { nowMs: now, view: menus.view(), map: theMap, scanning: profile.scanning });
+      else {
+        theMap();
+        menuHits = [];
+      }
     }
-    adapter.drawCaptionBox(ctx!, profile, { x: 40, y: HEIGHT - 110, width: WIDTH - 80, height: 90 });
+    // The full caption box with its countdown pips is for play; the title, menus, map and pause have a slim subtitle line.
+    adapter.drawCaptionBox(ctx!, profile, { x: 40, y: HEIGHT - 110, width: WIDTH - 80, height: 90 }, mode === 'playing' && !paused ? 'box' : 'line');
   }
   requestAnimationFrame(frame);
 }
 
-adapter.bind({ onPress: press, onEscape: toMenu, onAgain: () => helpKey('again'), onWhere: () => helpKey('where') });
+// ---- the story map under the pointer -------------------------------------------------------------
+
+/** The story map menu is open, so the map is on screen and its places can be pointed at. */
+const onStoryMap = (): boolean => mode === 'menu' && menus.view()?.title === 'Story map';
+const mapPoint = (e: PointerEvent): { x: number; y: number } => {
+  const r = canvas.getBoundingClientRect();
+  return r.width < 2 ? { x: e.clientX, y: e.clientY } : { x: ((e.clientX - r.left) / r.width) * WIDTH, y: ((e.clientY - r.top) / r.height) * HEIGHT };
+};
+const mapTarget = (e: PointerEvent): string | null => {
+  if (!onStoryMap()) return null;
+  const { x, y } = mapPoint(e);
+  return hitMap({ menu: MAP_MENU_AREA, view: mapView === 'items' || menus.view()?.rows[menus.view()!.lit]?.id === 'item' ? 'items' : 'map' }, x, y);
+};
+canvas.addEventListener('pointermove', (e) => {
+  mapHover = mapTarget(e);
+  canvas.style.cursor = mapHover ? 'pointer' : '';
+});
+canvas.addEventListener('pointerleave', () => {
+  mapHover = null;
+  canvas.style.cursor = '';
+});
+// A click or tap on a place chooses it and says it; on the chosen place again, it plays. The items tab opens
+// the items view; a socket puts its item on the card. Such a click is not also the switch.
+canvas.addEventListener('pointerdown', (e) => {
+  const hit = mapTarget(e);
+  if (!hit) return;
+  e.stopPropagation();
+  adapter.unlock();
+  soundUnlocked = true;
+  const now = performance.now();
+  if (hit.startsWith('stage:')) {
+    const id = Number(hit.slice(6));
+    if (selectedStage()?.id === id) {
+      menus.close();
+      play();
+      return;
+    }
+    stageSelect.value = String(id);
+    save(STAGE_KEY, stageSelect.value);
+    bossTries = 0;
+    menus.hold(now, sayHelp(`${mapLines(progress, far)[id - 1]} Chosen. Click it again to play.`));
+  } else if (hit === 'items') {
+    mapView = 'items';
+    const won = itemsWon(progress).length;
+    menus.hold(now, sayHelp(`Items. ${won} of ${STAGES.length} won.`));
+  } else if (hit === 'back') {
+    mapView = 'map';
+    if (menus.view()?.rows[menus.view()!.lit]?.id === 'item') menus.select(now, 0);
+    menus.hold(now, sayHelp('The story map.'));
+  } else if (hit.startsWith('socket:')) {
+    mapItem = Number(hit.slice(7));
+    const st = STAGES[mapItem - 1]!;
+    const owned = progress.cleared.includes(st.id);
+    menus.hold(now, sayHelp(`${st.boss.item.name}. ${st.boss.item.blurb} ${owned ? `Won from ${st.boss.name}.` : `Not won yet. Beat ${st.boss.name} at ${st.name} to win it.`}`));
+  }
+});
+
+// Arrows, the pointer, touch and the d-pad choose from an open menu directly; any key still presses what is lit.
+const menuInput = bindMenuInput({
+  canvas,
+  menus,
+  hits: () => menuHits,
+  active: () => menus.top() !== null,
+  choose: press,
+  now: () => performance.now(),
+});
+adapter.bind({ onPress: press, onEscape: escape, onAgain: () => helpKey('again'), onWhere: () => helpKey('where'), onNav: (direction) => menuInput.nav(direction) });
 syncForm();
 fillVoices();
 announceMenu(false); // written, not spoken: browsers allow speech only after a press

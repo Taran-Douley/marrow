@@ -50,6 +50,10 @@ export interface Menu {
   setDwell(ms: number): void;
   /** Keep the lit entry lit for `ms` more, so a line said now (a help line) is heard before the highlight moves on. */
   hold(nowMs: number, ms: number): void;
+  /** Light entry `index` (0-based) now, as a pointer or an arrow key does. Returns it, or null when it already is lit. */
+  select(nowMs: number, index: number): MenuLit | null;
+  /** Move a lit setting `dir` values on (-1 or 1), wrapping round, as the left and right arrows do. Null on an action. */
+  adjust(nowMs: number, dir: -1 | 1): MenuResult | null;
   pause(): void;
   resume(nowMs: number): void;
 }
@@ -85,6 +89,14 @@ export function createMenu(options: MenuOptions): Menu {
     return { id: e.id, label: entryLabel(e), index: index + 1, count: entries.length, kind: e.kind };
   };
 
+  const step = (e: Extract<MenuEntry, { kind: 'setting' }>, dir: -1 | 1, nowMs: number): MenuResult => {
+    const n = e.choices.length;
+    const choice = (((e.current() + dir) % n) + n) % n;
+    litAt = nowMs; // the new value gets its full time, so it is heard and can be changed again
+    const lit = { ...litNow()!, label: `${e.name}: ${e.choices[choice]!.label}` };
+    return { kind: 'changed', id: e.id, choice, lit };
+  };
+
   return {
     title: options.title,
     entries: () => entries,
@@ -107,10 +119,18 @@ export function createMenu(options: MenuOptions): Menu {
       if (!started) return null;
       const e = entries[index]!;
       if (e.kind === 'action') return { kind: 'action', id: e.id };
-      const choice = (e.current() + 1) % e.choices.length;
-      litAt = nowMs; // the new value gets its full time, so it is heard and can be changed again
-      const lit = { ...litNow()!, label: `${e.name}: ${e.choices[choice]!.label}` };
-      return { kind: 'changed', id: e.id, choice, lit };
+      return step(e, 1, nowMs);
+    },
+    select(nowMs, at) {
+      if (!started || at < 0 || at >= entries.length || at === index) return null;
+      index = at;
+      litAt = nowMs;
+      return litNow();
+    },
+    adjust(nowMs, dir) {
+      if (!started) return null;
+      const e = entries[index]!;
+      return e.kind === 'setting' ? step(e, dir, nowMs) : null;
     },
     lit: litNow,
     setDwell(ms) {
@@ -185,6 +205,26 @@ export const PROFILE_SETTINGS: readonly ProfileSetting[] = [
       { label: 'Normal', patch: { volume: { music: 0.85 } }, is: (p: Profile) => near(p.volume.music, 0.85) },
       { label: 'Quiet', patch: { volume: { music: 0.6 } }, is: (p: Profile) => near(p.volume.music, 0.6) },
       { label: 'Off', patch: { volume: { music: 0 } }, is: (p: Profile) => near(p.volume.music, 0) },
+    ],
+  },
+  {
+    id: 'cues',
+    name: 'Cue volume',
+    choices: [
+      { label: 'Full', patch: { volume: { cues: 1 } }, is: (p: Profile) => near(p.volume.cues, 1) },
+      { label: 'Normal', patch: { volume: { cues: 0.85 } }, is: (p: Profile) => near(p.volume.cues, 0.85) },
+      { label: 'Quiet', patch: { volume: { cues: 0.6 } }, is: (p: Profile) => near(p.volume.cues, 0.6) },
+      { label: 'Off', patch: { volume: { cues: 0 } }, is: (p: Profile) => near(p.volume.cues, 0) },
+    ],
+  },
+  {
+    id: 'speechvol',
+    name: 'Speech volume',
+    choices: [
+      { label: 'Full', patch: { volume: { speech: 1 } }, is: (p: Profile) => near(p.volume.speech, 1) },
+      { label: 'Normal', patch: { volume: { speech: 0.85 } }, is: (p: Profile) => near(p.volume.speech, 0.85) },
+      { label: 'Quiet', patch: { volume: { speech: 0.6 } }, is: (p: Profile) => near(p.volume.speech, 0.6) },
+      { label: 'Off', patch: { volume: { speech: 0 } }, is: (p: Profile) => near(p.volume.speech, 0) },
     ],
   },
   {
@@ -366,6 +406,11 @@ export interface MenuStackOptions {
    */
   help?: boolean;
   /**
+   * Is the highlight to move by itself (one-switch scanning)? Default yes. When it says no, only the player
+   * moves it, with arrows, a pointer or a stick, and the menu still opens and still works.
+   */
+  scanning?(): boolean;
+  /**
    * A setting changed. Called before its new value is said, so the game can apply it first: the new
    * value is then said in the new voice speed, with the new words.
    */
@@ -390,9 +435,41 @@ export interface MenuStack {
   /** A press. "Back" is handled here; anything else is the game's to act on. */
   press(nowMs: number): MenuResult | null;
   top(): Menu | null;
+  /** How many menus are open (1 is the first, 2 a sub-menu). */
+  depth(): number;
+  /**
+   * Direct choosing, for a keyboard, a mouse, a touch or a gamepad stick. Each takes the scan out of the
+   * player's way for a while (`MANUAL_IDLE_MS` of quiet), then the scan carries on. The lit entry is said.
+   */
+  select(nowMs: number, index: number): void;
+  /** Light the entry `delta` rows on (1 or -1), wrapping round. */
+  move(nowMs: number, delta: number): void;
+  /** Change the lit setting a value back or forward. An action does nothing. Same results as `press`. */
+  adjust(nowMs: number, dir: -1 | 1): MenuResult | null;
   /** For drawing: the top menu's title, its entries' words now, and which is lit (0-based). */
-  view(): { title: string; labels: string[]; lit: number } | null;
+  view(): MenuView | null;
 }
+
+/** One row of an open menu, for drawing: a setting has a name and a value, an action just words. */
+export interface MenuRow {
+  id: string;
+  kind: MenuEntry['kind'];
+  label: string;
+  name?: string;
+  value?: string;
+}
+
+export interface MenuView {
+  title: string;
+  labels: string[];
+  lit: number;
+  rows: MenuRow[];
+  /** 0 for the first menu, 1 for a sub-menu. */
+  depth: number;
+}
+
+/** After a direct choice (arrow key, pointer), the scan waits this long before it carries on by itself. */
+export const MANUAL_IDLE_MS = 12000;
 
 /** End a title with a full stop, so "Settings" and "Back" are said as "Settings. Back". */
 const sentence = (text: string | undefined): string | undefined =>
@@ -400,6 +477,12 @@ const sentence = (text: string | undefined): string | undefined =>
 
 export function createMenuStack(options: MenuStackOptions): MenuStack {
   const stack: { menu: Menu; from?: string | undefined }[] = [];
+  let manualUntil = 0;
+  /** A direct choice: stop the scan for a while. */
+  const manual = (nowMs: number): void => {
+    manualUntil = nowMs + MANUAL_IDLE_MS;
+    stack.at(-1)?.menu.pause();
+  };
   const titleMs = (title: string): number => 400 + 65 * title.length;
 
   const show = (menu: Menu, nowMs: number, at?: string, intro?: string): void => {
@@ -428,17 +511,53 @@ export function createMenuStack(options: MenuStackOptions): MenuStack {
     },
     close() {
       stack.length = 0;
+      manualUntil = 0;
     },
     tick(nowMs) {
       const top = stack.at(-1)?.menu;
       if (!top) return;
+      if (options.scanning && !options.scanning()) return; // scanning is off: only the player moves the highlight
+      if (manualUntil > 0) {
+        if (nowMs < manualUntil) return;
+        manualUntil = 0;
+        top.resume(nowMs);
+      }
       top.setDwell(options.dwellMs());
       const lit = top.tick(nowMs);
       if (lit) options.say(lit);
     },
+    depth: () => stack.length,
+    select(nowMs, index) {
+      const top = stack.at(-1)?.menu;
+      if (!top) return;
+      manual(nowMs);
+      const lit = top.select(nowMs, index);
+      if (lit) options.say(lit);
+    },
+    move(nowMs, delta) {
+      const top = stack.at(-1)?.menu;
+      const now = top?.lit();
+      if (!top || !now) return;
+      manual(nowMs);
+      const n = top.entries().length;
+      const lit = top.select(nowMs, (((now.index - 1 + delta) % n) + n) % n);
+      if (lit) options.say(lit);
+    },
+    adjust(nowMs, dir) {
+      const top = stack.at(-1)?.menu;
+      if (!top) return null;
+      manual(nowMs);
+      const result = top.adjust(nowMs, dir);
+      if (result?.kind === 'changed') {
+        options.apply?.(result);
+        options.say(result.lit);
+      }
+      return result;
+    },
     press(nowMs) {
       const top = stack.at(-1)?.menu;
       if (!top) return null;
+      if (manualUntil > 0) manualUntil = nowMs + MANUAL_IDLE_MS; // a choice made by hand keeps the scan away a little longer
       const result = top.press(nowMs);
       if (!result) return null;
       if (result.kind === 'action' && result.id === BACK_ID) {
@@ -457,7 +576,12 @@ export function createMenuStack(options: MenuStackOptions): MenuStack {
       const top = stack.at(-1)?.menu;
       if (!top) return null;
       const lit = top.lit();
-      return { title: top.title, labels: top.entries().map(entryLabel), lit: lit ? lit.index - 1 : -1 };
+      const rows = top.entries().map((e): MenuRow => {
+        if (e.kind === 'action') return { id: e.id, kind: 'action', label: e.label };
+        const n = e.choices.length;
+        return { id: e.id, kind: 'setting', label: entryLabel(e), name: e.name, value: e.choices[((e.current() % n) + n) % n]?.label ?? '' };
+      });
+      return { title: top.title, labels: rows.map((r) => r.label), lit: lit ? lit.index - 1 : -1, rows, depth: stack.length - 1 };
     },
   };
 }

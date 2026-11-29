@@ -147,7 +147,10 @@ async function boot(
 
 beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
 afterEach(() => {
-  for (const [type, fn] of added.splice(0)) window.removeEventListener(type, fn);
+  for (const [type, fn] of added.splice(0)) {
+    window.removeEventListener(type, fn);
+    window.removeEventListener(type, fn, true); // the menu's key listener is a capture listener
+  }
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -279,11 +282,17 @@ describe('the page', () => {
     expect(page.spoken.filter((t) => t === String(first.value)).length).toBeGreaterThanOrEqual(2);
   });
 
-  it('Escape comes back to the start and silences everything', async () => {
+  it('Escape pauses; quitting from the pause menu comes back to the start and silences everything', async () => {
     const page = await boot();
     page.key('Space', ' ');
     page.frames(200);
     page.key('Escape');
+    expect(page.region().at(-1)).toBe('Paused. Resume');
+    // The arrow keys move the highlight; Space chooses what is lit.
+    page.key('ArrowDown', 'ArrowDown');
+    page.key('ArrowDown', 'ArrowDown');
+    expect(page.region().at(-1)).toBe('Quit to the title');
+    page.key('Space', ' ');
     expect(page.region().at(-1)).toBe(MENU);
     page.key('Space', ' ');
     page.frames(100);
@@ -531,6 +540,10 @@ describe('the story', () => {
     page.key('Space', ' ');
     page.frames(100);
     expect(page.region().at(-1)).toBe('Settings. Back');
+    waitFor(/^Gameplay$/);
+    page.key('Space', ' ');
+    page.frames(100);
+    expect(page.region().at(-1)).toBe('Gameplay. Back');
     waitFor(/^Game speed: Slow$/);
     page.key('Space', ' ');
     page.frames(100);
@@ -538,6 +551,10 @@ describe('the story', () => {
     expect(JSON.parse(localStorage.getItem('marrow.profile')!)).toMatchObject({ speed: 'medium' });
     expect((document.getElementById('speed') as HTMLSelectElement).value).toBe('medium');
 
+    waitFor(/^Back$/);
+    page.key('Space', ' ');
+    page.frames(100);
+    expect(page.region().at(-1)).toBe('Settings. Gameplay'); // back to the page list, at the page you left
     waitFor(/^Back$/);
     page.key('Space', ' ');
     page.frames(100);
@@ -555,5 +572,136 @@ describe('the story', () => {
     box.checked = false;
     box.dispatchEvent(new Event('change'));
     expect(localStorage.getItem('ghastly.assist')).toBe('off');
+  });
+});
+
+// ---- the game's own screens: title, menus, settings and pause --------------------------------
+
+describe('the in-game screens', () => {
+  const lastLine = (page: Booted): string => page.region().at(-1) ?? '';
+
+  it('the page is the game: the canvas fills a 16:9 frame, and the form, heading and map list are kept for screen readers only', async () => {
+    await boot();
+    const canvas = document.getElementById('game') as HTMLCanvasElement;
+    expect(canvas.parentElement!.className).toBe('marrow-frame');
+    expect(document.querySelector('h1')!.classList.contains('marrow-sr')).toBe(true);
+    expect(document.getElementById('settings')!.classList.contains('marrow-sheet')).toBe(true);
+    expect(document.getElementById('map')!.classList.contains('marrow-sr')).toBe(true);
+    // Nothing visible is left on the page but the game.
+    const visible = [...document.body.children].filter((el) => !el.classList.contains('marrow-sr') && !el.classList.contains('marrow-stage') && el.tagName !== 'SCRIPT' && el.tagName !== 'MAIN');
+    expect(visible).toEqual([]);
+  });
+
+  it('Escape pauses and holds the game: the clock stands still, and nothing is counted down until Resume', async () => {
+    const page = await boot();
+    page.key('Space', ' ');
+    page.frames(200);
+    page.key('Escape');
+    expect(lastLine(page)).toBe('Paused. Resume');
+    const heard = (): string[] => page.spoken.filter((t) => /^\d+$/.test(t));
+    expect(heard()).toEqual([]);
+    page.frames(12000); // far longer than the first countdown takes to arrive
+    expect(heard()).toEqual([]);
+    page.key('Escape'); // Escape again resumes
+    expect(lastLine(page)).toBe('Back in the game.');
+    page.frames(12000);
+    expect(heard().length).toBeGreaterThan(0);
+  });
+
+  it('Escape inside a countdown waits for the next quiet moment, and says so', async () => {
+    const page = await boot();
+    page.key('Space', ' ');
+    for (let i = 0; i < 400 && !page.spoken.some((t) => /^\d+$/.test(t)); i++) page.frames(50);
+    page.key('Escape');
+    expect(lastLine(page)).toBe('Pausing at the next quiet moment.');
+    for (let i = 0; i < 400 && !page.region().includes('Paused. Resume'); i++) page.frames(50);
+    expect(page.region()).toContain('Paused. Resume');
+  });
+
+  it('every setting is reachable inside the game, on the page it belongs to', async () => {
+    const { PROFILE_SETTINGS } = await import('@marrow/skeleton');
+    const page = await boot();
+    page.key('Space', ' ');
+    page.frames(200);
+    page.key('Escape');
+    page.key('ArrowDown', 'ArrowDown'); // Settings
+    expect(lastLine(page)).toBe('Settings');
+    page.key('Space', ' ');
+    expect(lastLine(page)).toBe('Settings. Back');
+    const seen = new Set<string>();
+    for (const name of ['Gameplay', 'Audio', 'Display', 'Accessibility', 'Data']) {
+      page.key('ArrowDown', 'ArrowDown'); // the next page in the list (the first comes after Back)
+      expect(lastLine(page)).toBe(name);
+      page.key('Space', ' ');
+      expect(lastLine(page)).toBe(`${name}. Back`);
+      for (let k = 0; k < 20; k++) {
+        page.key('ArrowDown', 'ArrowDown');
+        seen.add(lastLine(page));
+      }
+      page.key('Escape'); // back to the list of pages, at the page you left
+    }
+    for (const s of PROFILE_SETTINGS) expect([...seen].some((l) => l.startsWith(`${s.name}: `)), s.name).toBe(true);
+    for (const own of ['Timing help: ', 'Stage: ', 'Practice table: ', 'Level number: ', 'Download results (CSV)']) expect([...seen].some((l) => l.startsWith(own)), own).toBe(true);
+  });
+
+  it('left and right change a setting and say its new value', async () => {
+    const page = await boot();
+    page.key('Space', ' ');
+    page.frames(200);
+    page.key('Escape');
+    page.key('ArrowDown', 'ArrowDown');
+    page.key('Space', ' '); // Settings
+    page.key('ArrowDown', 'ArrowDown'); // Gameplay
+    page.key('Space', ' ');
+    page.key('ArrowDown', 'ArrowDown'); // Game speed
+    expect(lastLine(page)).toBe('Game speed: Slow');
+    page.key('ArrowRight', 'ArrowRight');
+    expect(lastLine(page)).toBe('Game speed: Medium');
+    expect((document.getElementById('speed') as HTMLSelectElement).value).toBe('medium');
+    page.key('ArrowLeft', 'ArrowLeft');
+    page.key('ArrowLeft', 'ArrowLeft');
+    expect(lastLine(page)).toBe('Game speed: Fast');
+  });
+
+  it('a mouse lights a row by moving over it, and chooses it with a click', async () => {
+    const page = await boot();
+    page.key('Space', ' ');
+    page.frames(200);
+    page.key('Escape');
+    page.frames(50);
+    const canvas = document.getElementById('game') as HTMLCanvasElement;
+    const at = (type: string, x: number, y: number): void => void canvas.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, bubbles: true }));
+    at('pointermove', 400, 210); // the second row, Settings (the short pause panel is centred)
+    expect(lastLine(page)).toBe('Settings');
+    at('pointerdown', 400, 210);
+    expect(lastLine(page)).toBe('Settings. Back');
+  });
+
+  it('every setting the menus offer is also a real, labelled control, in step with the menus', async () => {
+    const { PROFILE_SETTINGS, mergeProfile } = await import('@marrow/skeleton');
+    const page = await boot();
+    const ids = PROFILE_SETTINGS.map((s) => s.id);
+    const own = new Set(['speed', 'voice', 'picture', 'voicespeed', 'simple', 'gentle']);
+    for (const id of ids.filter((i) => !own.has(i))) {
+      const select = document.querySelector(`[data-setting="profile:${id}"]`) as HTMLSelectElement | null;
+      expect(select, id).not.toBeNull();
+      expect(select!.closest('label')!.textContent).toMatch(/\w/);
+    }
+    const music = document.querySelector('[data-setting="profile:music"]') as HTMLSelectElement;
+    music.value = '3'; // Off
+    music.dispatchEvent(new Event('change'));
+    expect(JSON.parse(localStorage.getItem('marrow.profile')!).volume.music).toBe(0);
+    expect(page.region().at(-1)).toBe('Music: Off.');
+    void mergeProfile;
+  });
+
+  it('with picture off, the menus are still driven by the keyboard', async () => {
+    const page = await boot();
+    (document.getElementById('picture') as HTMLInputElement).checked = false;
+    (document.getElementById('picture') as HTMLInputElement).dispatchEvent(new Event('change'));
+    page.key('Space', ' ');
+    page.frames(200);
+    page.key('Escape');
+    expect(lastLine(page)).toBe('Paused. Resume');
   });
 });

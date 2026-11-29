@@ -50,3 +50,5 @@ Stage 1 has no portals by design: it teaches the beat. Portals already exist per
 - [x] 27. A doom layer for each of the 7 bosses (drone, brass or organ pad, war drums, cluster, toll, riser into phase 2), silent under every countdown, each differing from the others. Not tried by ear.
 - [x] 28. `npm run voice` (scripts/voice-clips.mjs): ElevenLabs clips and manifest for both games, narrator Elowen, `--mabel`, `--boss` with grunt/hurt/laugh; the games load the manifest by themselves and the offline copy keeps the clips. Tests mock the network.
 - [ ] 29. Record the clips with the user's ElevenLabs key, fill in `apps/<game>/public/voice/LICENCE.md`, and listen.
+
+- [x] 30. The story map redrawn as an ink map of Grimsby Hollow (places, lantern markers, boss crests, padlocks, road travelled and ahead, compass, cartouche, parchment card) and the seven items as medallions with an items view; pointer, menu and one-switch paths. Not tried by a player.

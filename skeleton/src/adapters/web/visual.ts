@@ -63,7 +63,20 @@ export interface Rect {
 
 const PIP_LABELS = ['1', '2', '3', 'NOW'] as const;
 
-/** Draw the caption box, the four pips and the sound marker. */
+/**
+ * How the caption is shown. `box`: the full panel with the four countdown pips and the sound marker, for
+ * play. `line`: a slim subtitle line at the foot of `rect` (the title, menus, settings, the map and pause),
+ * with the speaker's name, no pips, and the sound marker only while a sound is playing.
+ */
+export type CaptionMode = 'box' | 'line';
+
+/** "Name: words" when a caption is labelled with its speaker (`labelled` in speech), else no name. */
+export function splitSpeaker(text: string): { name: string; words: string } {
+  const m = /^([A-Z\u00C0-\u00DE][\w\u00C0-\u017F'’.-]*(?: [\w\u00C0-\u017F'’.-]+){0,2}): (\S[\s\S]*)$/.exec(text);
+  return m ? { name: m[1]!, words: m[2]! } : { name: '', words: text };
+}
+
+/** Draw the caption box, the four pips and the sound marker; or, as a `line`, the subtitle only. */
 export function drawCaptionBox(
   ctx: CanvasRenderingContext2D,
   state: VisualState,
@@ -71,7 +84,12 @@ export function drawCaptionBox(
   rect: Rect,
   nowMs: number,
   style: Partial<WebStyle> = {},
+  mode: CaptionMode = 'box',
 ): void {
+  if (mode === 'line') {
+    drawCaptionLine(ctx, state, profile, rect, nowMs, style);
+    return;
+  }
   const t: ThemeTokens = { ...themeFor(profile.theme, profile.palette), ...style.tokens };
   const font = style.fontFamily ?? DEFAULT_FONT;
   const scale = Math.max(1, Math.min(3, profile.textScale));
@@ -157,6 +175,140 @@ export function drawCaptionBox(
   if (lines.length > most) lines = [...lines.slice(0, most - 1), lines.slice(most - 1).join(' ')];
   const top = cy - 4 - ((lines.length - 1) * lineH) / 2;
   lines.forEach((line, i) => ctx.fillText(line, left, top + i * lineH, room));
+  ctx.restore();
+}
+
+/** `#rrggbb` at an alpha, for the canvas. */
+function withAlpha(hex: string, alpha: number): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1]!, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+}
+
+/**
+ * The subtitle line: the words centred near the foot of `rect` on a soft dark strip, the speaker's name in the
+ * accent colour, and the sound marker beside them only while a sound is playing. Nothing is drawn above
+ * `rect.y`, so a menu kept clear of the rect is never covered. The strip is dark enough (at least 84% of the
+ * background colour) that the words are well over 4.5 to 1 against any scene behind it.
+ */
+function drawCaptionLine(
+  ctx: CanvasRenderingContext2D,
+  state: VisualState,
+  profile: Profile,
+  rect: Rect,
+  nowMs: number,
+  style: Partial<WebStyle>,
+): void {
+  const lit = nowMs < state.indicatorUntil;
+  if (!state.caption.trim() && !lit) return;
+  const t: ThemeTokens = { ...themeFor(profile.theme, profile.palette), ...style.tokens };
+  const font = style.fontFamily ?? DEFAULT_FONT;
+  const scale = Math.max(1, Math.min(3, profile.textScale));
+  const flat = profile.theme === 'high-contrast';
+  const cx = rect.x + rect.width / 2;
+  const room = rect.width - 120; // clear of the sound marker on either side
+  const most = 3;
+
+  ctx.save();
+  let size = Math.round(22 * scale);
+  let lines: string[] = [state.caption];
+  for (; size > 12; size -= 1) {
+    ctx.font = `${size}px ${font}`;
+    const fit = Math.min(most, Math.max(1, Math.floor((rect.height - 10) / (size * 1.25))));
+    lines = wrapWords(state.caption, (s) => ctx.measureText(s).width, room);
+    if (lines.length <= fit && lines.every((l) => ctx.measureText(l).width <= room)) break;
+  }
+  const lineH = size * 1.25;
+  const fit = Math.min(most, Math.max(1, Math.floor((rect.height - 10) / lineH)));
+  if (lines.length > fit) lines = [...lines.slice(0, fit - 1), lines.slice(fit - 1).join(' ')];
+  ctx.font = `${size}px ${font}`;
+  const widths = lines.map((l) => Math.min(room, ctx.measureText(l).width));
+  const widest = Math.max(0, ...widths);
+  const bottom = rect.y + rect.height - 4;
+  const top = bottom - lines.length * lineH;
+
+  // Never draw above the rect: whatever is over it (a menu, its lit row) stays uncovered.
+  ctx.beginPath();
+  ctx.rect(rect.x - 40, rect.y, rect.width + 80, rect.height + 40);
+  ctx.clip();
+
+  // The strip: a soft-edged dark band, made as the blurred shadow of a rectangle drawn off to one side.
+  const half = Math.max(200, widest / 2 + 70);
+  const off = 4000;
+  const shade = withAlpha(t.background, flat ? 1 : 0.84);
+  ctx.fillStyle = t.background; // opaque: the shadow's own colour sets how dark the strip is
+  ctx.shadowColor = shade;
+  ctx.shadowBlur = flat ? 0 : 28;
+  ctx.shadowOffsetX = off;
+  ctx.fillRect(cx - half - off, top - 6, half * 2, bottom - top + 30);
+  ctx.shadowColor = 'rgba(0,0,0,0)';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetX = 0;
+
+  // A fine rule over the words that fades out at both ends.
+  const ruleY = Math.max(rect.y + 1, top - 8);
+  const rule = (ctx.createLinearGradient as ((...a: number[]) => CanvasGradient) | undefined)?.call(ctx, cx - half, 0, cx + half, 0);
+  if (rule && typeof rule.addColorStop === 'function') {
+    rule.addColorStop(0, withAlpha(t.line, 0));
+    rule.addColorStop(0.5, withAlpha(t.line, flat ? 1 : 0.55));
+    rule.addColorStop(1, withAlpha(t.line, 0));
+    ctx.strokeStyle = rule;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx - half, ruleY);
+    ctx.lineTo(cx + half, ruleY);
+    ctx.stroke();
+  }
+
+  // The words, centred, the speaker's name (if any) in the accent colour.
+  const { name } = splitSpeaker(state.caption);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = flat ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,0.85)';
+  ctx.shadowBlur = flat ? 0 : 4;
+  lines.forEach((line, i) => {
+    const y = top + lineH * (i + 0.5);
+    let x = cx - widths[i]! / 2;
+    if (i === 0 && name && line.startsWith(`${name}:`)) {
+      const label = `${name}:`;
+      ctx.fillStyle = t.amber;
+      ctx.font = `bold ${size}px ${font}`;
+      ctx.fillText(label, x, y);
+      const labelW = ctx.measureText(`${label} `).width;
+      ctx.font = `${size}px ${font}`;
+      const rest = line.slice(label.length).trimStart();
+      x += labelW;
+      ctx.fillStyle = t.text;
+      ctx.fillText(rest, x, y, Math.max(1, room - labelW));
+      return;
+    }
+    ctx.fillStyle = t.text;
+    ctx.fillText(line, x, y, room);
+  });
+  ctx.shadowColor = 'rgba(0,0,0,0)';
+  ctx.shadowBlur = 0;
+
+  // The sound marker, only while a sound plays: a dot (a steady ring when motion is reduced) and its word.
+  if (lit) {
+    const mx = cx - Math.max(widest / 2, 40) - 30;
+    const my = top + lineH * 0.5 - 4;
+    ctx.beginPath();
+    ctx.arc(mx, my, 7, 0, Math.PI * 2);
+    if (state.indicatorFlash) {
+      ctx.fillStyle = t.amber;
+      ctx.fill();
+    } else {
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = t.amber;
+      ctx.stroke();
+    }
+    ctx.fillStyle = t.mutedText;
+    ctx.font = `${Math.round(11 * Math.min(scale, 1.5))}px ${font}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText('sound', mx, my + 10);
+  }
   ctx.restore();
 }
 

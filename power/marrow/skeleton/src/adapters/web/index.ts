@@ -25,7 +25,7 @@ import {
   type VoiceProvider,
 } from './speech';
 import { createProfileStore, type ProfileStore, type StorageLike } from './storage';
-import { createVisual, drawCaptionBox, type Rect, type Visual, type WebStyle } from './visual';
+import { createVisual, drawCaptionBox, type CaptionMode, type Rect, type Visual, type WebStyle } from './visual';
 
 export { createSoundPlayer } from './sound';
 export { createGame } from './game';
@@ -40,10 +40,29 @@ export { createProfileStore } from './storage';
 export { bindInput, createGamepadPoller, isControl } from './input';
 export { createHaptics } from './haptics';
 export { createVisual, drawCaptionBox, drawMenu, DEFAULT_FONT } from './visual';
+export {
+  DEFAULT_LOOK,
+  SERIF,
+  clamp,
+  drawDefaultBackdrop,
+  drawDim,
+  drawFlourish,
+  drawFrame,
+  drawGlyph,
+  drawLogo,
+  drawMenuScreen,
+  drawPrompt,
+  drawVignette,
+  resolveLook,
+  rgba,
+} from './ui';
+export type { MenuDrawOptions, UiHit, UiLook } from './ui';
+export { bindMenuInput, createShell, mirrorSettings } from './shell';
+export type { MenuInput, MenuInputOptions, MirrorOptions, Shell, ShellOptions } from './shell';
 export type { AudioContextLike, SoundOptions } from './sound';
 export type { RegionLike, SynthLike } from './speech';
 export type { StorageLike } from './storage';
-export type { WebStyle, Rect, VisualState } from './visual';
+export type { CaptionMode, WebStyle, Rect, VisualState } from './visual';
 
 interface Timers {
   set(fn: () => void, ms: number): unknown;
@@ -153,7 +172,8 @@ export interface WebAdapter {
   /** Merge OS preferences (reduced motion, contrast) into a profile. */
   withOsPreferences(profile: Profile): Profile;
   readonly visual: Visual;
-  drawCaptionBox(ctx: CanvasRenderingContext2D, profile: Profile, rect: Rect): void;
+  /** The caption: the full `box` with countdown pips (play, the default), or a slim subtitle `line` (title, menus, map, pause). */
+  drawCaptionBox(ctx: CanvasRenderingContext2D, profile: Profile, rect: Rect, mode?: CaptionMode): void;
   now(): number;
   dispose(): void;
 }
@@ -230,6 +250,7 @@ export function createWebAdapter(options: WebAdapterOptions): WebAdapter {
   const poller = createGamepadPoller(getPads, machine, {
     onPress: () => handlers?.onPress(),
     onEscape: () => handlers?.onEscape(),
+    onNav: (direction) => handlers?.onNav?.(direction) ?? false,
   });
 
   const pending = new Set<unknown>();
@@ -389,7 +410,7 @@ export function createWebAdapter(options: WebAdapterOptions): WebAdapter {
       return follow(withOsPreferences(profile, this.osPreferences()));
     },
     visual,
-    drawCaptionBox: (ctx, profile, rect) => drawCaptionBox(ctx, visual.state, profile, rect, now(), options.style),
+    drawCaptionBox: (ctx, profile, rect, mode) => drawCaptionBox(ctx, visual.state, profile, rect, now(), options.style, mode),
     now,
     dispose() {
       for (const handle of pending) timers.clear(handle);

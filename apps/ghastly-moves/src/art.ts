@@ -197,6 +197,8 @@ export interface ArtState {
   groundY: number;
   /** The boss's arena: a bigger moon and a ring of dead cornstalks (the Pumpkin Patch only). */
   arena?: boolean;
+  /** Where the Pumpkin Patch moon sits, when not its usual place (the title keeps it clear of the lettering). */
+  moon?: { x: number; y: number };
 }
 
 /** The night sky: a gradient, a few still stars, and the moon with its glow. */

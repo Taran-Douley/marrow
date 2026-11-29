@@ -140,7 +140,10 @@ export { RETRY_LIMIT_MS, lockedToTheSong, pulsesGentle, retryDelays, retryInTime
 export type { CoachLine } from './run';
 export { HELP_AGAIN, HELP_AGAIN_LABEL, HELP_WHERE, HELP_WHERE_LABEL, helpEntries, isHelpId } from './menu';
 export { BACK_ID, PROFILE_SETTINGS, SETUP_CHOICES, createMenuStack, applySetting, applySetup, createMenu, entryLabel, menuAudible, profileEntries, setupEntries } from './menu';
-export type { Menu, MenuStack, MenuStackOptions, MenuChoice, MenuEntry, MenuLit, MenuOptions, MenuResult } from './menu';
+export type { Menu, MenuStack, MenuStackOptions, MenuChoice, MenuEntry, MenuLit, MenuOptions, MenuResult, MenuRow, MenuView } from './menu';
+export { MANUAL_IDLE_MS } from './menu';
+export { PAGE_PREFIX, SETTINGS_PAGES, SETTING_HELP, pageId, pagedSettingIds, settingsPage, settingsRoot } from './menu/pages';
+export type { SettingsPage, SettingsPagesOptions } from './menu/pages';
 export { barSeconds, generateSong, moveAt, sectionAt, sideBefore, validateSong } from './song';
 export type { Song, SongSection, SongOptions } from './song';
 export { gateWordsInTime, gatesHaveOneRightLane, portalsGiveWarning, restsAreRests, songProperties } from './proof';
