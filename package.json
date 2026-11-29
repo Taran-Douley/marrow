@@ -16,6 +16,7 @@
     "build": "npm run build --workspaces --if-present",
     "setup": "node scripts/setup.mjs",
     "play": "node scripts/setup.mjs --quick",
+    "voice": "node scripts/voice-clips.mjs",
     "advise": "node scripts/advise.mjs",
     "new-game": "node power/marrow/skills/build-an-accessible-game/scripts/new-game.mjs",
     "check-imports": "node scripts/check-imports.mjs",

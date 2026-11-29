@@ -94,6 +94,25 @@ which holds the key, or (better) **generate the clips at build time** from
 `kit.lineScript()` and ship the files. That is faster for the player (no wait),
 cheaper, works offline, and exposes no key.
 
+## ElevenLabs (the games' own recorded voice)
+
+`scripts/voice-clips.mjs` records every fixed line of both games with ElevenLabs. No key is in the repo.
+
+```
+npm run voice -- --dry-run          # count the lines and characters, write private/voice-lines.csv
+$env:ELEVENLABS_API_KEY = "..."     # PowerShell; the key is read from the environment only
+npm run voice                       # record the narrator (Elowen, 3bMMFnv44fDwVPsFtKwZ) for both games
+npm run voice -- --mabel <voice_id> --boss <voice_id>
+```
+
+- `--narrator <id>` changes the narrator; `--mabel <id>` voices Mabel (otherwise she keeps the browser voice); `--boss <id>` voices every boss's taunt and records each boss's short sounds (`grunt`, `hurt`, `laugh`).
+- Files that already exist are skipped, so a run can be repeated after a network error. ElevenLabs bills by character: the dry run prints the total.
+- Output: `apps/<game>/public/voice/<slug>.mp3` and `manifest.json`, which maps each line's exact text to its file and its real length. The games load the manifest by themselves; a line with no clip uses the browser voice (Libby, Sonia, Maisie or Google UK English Female, closest to Elowen). Holds and proofs use the longer of the estimate and the real clip length.
+- A boss's `hurt` or `laugh` clip plays instead of the synthesised sound at the same moment. The caption is unchanged.
+- The built game's offline copy includes everything in `public/voice`.
+
+**Licence.** Before you publish a game or video with these clips, check that your ElevenLabs plan allows use in a public game and video (free plans have limits), and that the voice's own terms allow it. Fill in `apps/<game>/public/voice/LICENCE.md` with the source, the voice ids and the plan.
+
 ## Notes
 
 - The kit ships no voices or recordings. Bring your own, and follow the licence

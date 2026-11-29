@@ -43,3 +43,10 @@ Stage 1 has no portals by design: it teaches the beat. Portals already exist per
 - [x] 23. Stage 5, Haunted Mill and the Spider Miller: art (`src/places/mill.ts`), boss (`src/bosses/spider-miller.ts`), electro-swing track and heavier boss version (`src/music/mill.ts`). Not tried by ear or by a player.
 - [x] 24. Stage 6, The Hollow and the Hollow Wraith: art (`src/places/hollow.ts`), boss (`src/bosses/hollow-wraith.ts`), trip-hop track and heavier boss version (`src/music/hollow.ts`). Not tried by ear or by a player.
 - [x] 25. Stage 7, Midnight Manor and Count Vexar: art (`src/places/manor.ts`), boss (`src/bosses/count-vexar.ts`), gothic-waltz track and heavier boss version (`src/music/manor.ts`). Not tried by ear or by a player.
+
+## Music and voice
+
+- [x] 26. Music plainly heard: default music 0.85 (Quiet 0.6 kept), music bus 1.6 with a limiter, layers 1.5 times louder between countdowns, speech ducks by 6 dB; bed, drums, bass, chords and melody from the first bar, the streak brings them to full and adds the pluck. Properties 13 and 14 pass. Not tried by ear.
+- [x] 27. A doom layer for each of the 7 bosses (drone, brass or organ pad, war drums, cluster, toll, riser into phase 2), silent under every countdown, each differing from the others. Not tried by ear.
+- [x] 28. `npm run voice` (scripts/voice-clips.mjs): ElevenLabs clips and manifest for both games, narrator Elowen, `--mabel`, `--boss` with grunt/hurt/laugh; the games load the manifest by themselves and the offline copy keeps the clips. Tests mock the network.
+- [ ] 29. Record the clips with the user's ElevenLabs key, fill in `apps/<game>/public/voice/LICENCE.md`, and listen.
