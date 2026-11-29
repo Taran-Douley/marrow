@@ -11,6 +11,14 @@ export const CHANNEL_IDS: readonly ChannelId[] = [
   'haptics',
 ];
 
+/**
+ * How the player moves through the game. `direct`: arrows, WASD, the d-pad or a tap choose, like any console
+ * game, and nothing is read out or scanned. `scan`: one switch, every option lit and said in turn (for blind,
+ * deafblind and one-switch players).
+ */
+export type Controls = 'direct' | 'scan';
+export const CONTROLS: readonly Controls[] = ['direct', 'scan'];
+
 export type Speed = 'slow' | 'medium' | 'fast';
 export const SPEEDS: readonly Speed[] = ['slow', 'medium', 'fast'];
 
@@ -201,6 +209,8 @@ export type OutputCommand =
       speaker?: SpeakerView;
       /** False for a line that must not become the one "Say that again" repeats (a help line itself). */
       recall?: boolean;
+      /** False: the line is written to the live text for screen readers but not spoken by the built-in voice (an option label in direct mode). */
+      aloud?: false;
       /**
        * The slowest voice speed this line is read at. A player's voice speed below it is raised to it for
        * this line only. Used for the numbers of a gate, which must fit a countdown (property 104).
@@ -252,6 +262,8 @@ export interface Profile {
    * play, never a condition. It changes nothing a player did not ask for.
    */
   simple: boolean;
+  /** How the player moves: `direct` (arrows, nothing scanned or read out) or `scan` (one switch). See `Controls`. */
+  controls: Controls;
   /**
    * Gentle scares: no jump scare and no sudden loudness. A sound that is a fright is played softer, no
    * sound rises more than 12 dB within 200 ms, and no full-screen change is sudden. Nothing a scare told

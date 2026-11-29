@@ -120,3 +120,21 @@ Rules in `skeleton/src/advisor/suggestions.ts` for the seven features. Each gets
 ## 8. Report and docs (design)
 
 `accessibilityReport` gets the new features and proofs. The docs, README and `docs/kiro-usage-log.md` are updated.
+
+## 9. Play by sight: direct controls (design)
+
+Scan mode is for blind, deafblind and one-switch players. A sighted player, deaf or not, gets a normal-looking game.
+
+**Profile.** `controls: 'direct' | 'scan'`. New profiles are direct. A profile saved before this setting keeps `scan` if the player chose Play by sound (picture off, or music 0.6 with voice on); every other saved profile is direct. Until the first-run setup is done the game runs as `scan` whatever the field says, so a player who cannot see the setup menu is told about it (`controlsOf`). Setup: Just play and Play by sight set direct; Play by sound and a new One button (scanning) set scan. Settings, Accessibility has a Controls setting and the same setup choices, so scanning is always one choice away.
+
+**Direct menus.** The menu stack is not scanned (`scanning()` is false) and does not read entries aloud: a hover tick sound instead. Arrows, WASD, the d-pad or stick move; Enter, Space or A choose; Esc or B go back; a mouse or touch tap chooses. The help entries are keys (R, and E in Séance, W in Ghastly), not list rows.
+
+**What the screen carries (`skeleton/src/direct`).** `forDirect(eventType, commands, profile, rules)` runs on every event in direct mode: an option's spoken line gets `aloud: false` (written to the live text for screen readers, not said by the built-in voice); a caption stays only when a character says it (it starts with the speaker's name) or the game keeps it (a result, a lesson, a note); a countdown caption keeps its pip and loses its words; sound, indicator and touch are never changed. Scan mode returns the commands untouched. The web adapter writes an `aloud: false` line to the live region and does not speak it. A new caption mode `icons` draws the subtitle line with a speaker icon instead of the word "sound"; `pips` adds the four countdown pips with no numbers.
+
+**Séance Escape.** At a stop: Up/W ahead, Left/A left, Right/D right, Down/S turn back, L listen, H hide (come out while hiding), F search, Q hint, E where am I, R say that again. A tap points the way from the middle of the picture; near the middle it listens. The walk takes `direct: true`: options are on offer in `snapshot().options` all the time, `walk.choose(id)` picks one, nothing is lit or read out. Each open way is a lit doorway in the picture (an arch ahead, an arrow at each side, a small one below); a way Mabel or a note points to is gold with a star. The sounds of the house are pulses on a radar at the screen's edge: a ghost for the phantom, a bell, a gem for a relic, a burst for a room event, placed by angle and distance; a heart icon beats with the heartbeat. Mabel's lines are subtitled with her name. The sound guide and the perk choice are menus.
+
+**Ghastly Moves.** Space, a click, a tap or any gamepad button jumps, as now. Menus as above. The caption box becomes the four pips (three rings and a diamond, no numbers) and a subtitle line for characters' lines and the reason for a fall. The help scan in quiet times is not offered (R and W are keys).
+
+**Proofs.** 102 (an option stays lit for its whole spoken name) is strengthened: the highlight also waits for the speech end event, up to twice its estimate, and a signature sound counts. 105: in direct mode the built-in voice says no option, the live text still gets every one, scan mode says all. 106: in direct mode every event that carries information still has a sound, voice or vibration, and a visual form: a subtitle by a character, or an icon, radar pulse, HUD mark or doorway that the game names. The generic sound marker alone does not count. Property 8 is unchanged and still checked in scan mode.
+
+**Limits.** Nothing has been played by a person. The two-senses proof checks that a visual form is named, not that it looks right. The radar and doorways are drawn only in Séance's 3D and flat views; Ghastly's picture is the level itself.

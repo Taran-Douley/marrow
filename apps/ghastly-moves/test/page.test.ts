@@ -71,7 +71,7 @@ async function boot(
   window.history.replaceState({}, '', `/${search}`);
   localStorage.clear();
   // Most tests drive play directly (a press starts). The menu tests pass a profile with scanning on.
-  if (!('marrow.profile' in stored)) localStorage.setItem('marrow.profile', JSON.stringify({ ...defaultProfile(), scanning: false, setupDone: true }));
+  if (!('marrow.profile' in stored)) localStorage.setItem('marrow.profile', JSON.stringify({ ...defaultProfile(), controls: 'scan', scanning: false, setupDone: true }));
   for (const [k, v] of Object.entries(stored)) localStorage.setItem(k, v);
 
   const clock = { ms: 1000 };
@@ -522,7 +522,7 @@ describe('the story', () => {
   });
 
   it('one switch does everything: setup the first time, settings, then play', async () => {
-    const page = await boot('?level=1', [], { 'ghastly.stage': '', 'marrow.profile': JSON.stringify(defaultProfile()) });
+    const page = await boot('?level=1', [], { 'ghastly.stage': '', 'marrow.profile': JSON.stringify({ ...defaultProfile(), controls: 'scan' }) });
     const waitFor = (re: RegExp): void => {
       for (let i = 0; i < 800 && !re.test(page.region().at(-1) ?? ''); i++) page.frames(100);
       expect(page.region().at(-1)).toMatch(re);

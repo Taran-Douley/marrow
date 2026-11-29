@@ -11,6 +11,8 @@ import {
   applySetup,
   createMenuStack,
   createScanner,
+  forDirect,
+  isDirect,
   isHelpId,
   moveAt,
   pageId,
@@ -39,6 +41,7 @@ import {
 } from '@marrow/skeleton';
 import { NARRATOR_BROWSER_VOICES, bindMenuInput, clipsBySlug, createShell, createVoiceClips, createWebAdapter, mirrorSettings, registerOffline, type UiHit } from '@marrow/skeleton/web';
 import { createGhastlyKit } from './kit';
+import { directRules } from './direct';
 import { CREDITS, GHASTLY_LOOK, drawMenuLayer, drawPauseLayer } from './ui/screens';
 import { TABLES } from './lessons';
 import { MAP_MENU_AREA, drawMap, hitMap } from './map';
@@ -172,6 +175,17 @@ const adapter = createWebAdapter({
 });
 
 let profile: Profile = adapter.withOsPreferences(adapter.loadProfile() ?? kit.newProfile());
+
+// ---- direct controls (R9) ---------------------------------------------------------
+// Sighted players play like any game: Space, a click, a tap or any gamepad button jumps, and the menus are lists moved
+// through with the arrows. The words that describe what happens leave the screen: the four countdown pips count, the ghost
+// and the boss show the rest, and only a character's own lines are subtitled. Blind, deafblind and one-switch players
+// choose "Play by sound" or "One button" and get everything said and written, as before.
+const rules = directRules([]);
+/** True while direct controls are in force. Before the first-run setup is done the game is scanned and spoken. */
+const directNow = (): boolean => isDirect(profile);
+/** What an event sends to the player in the controls in force: option labels not said aloud, descriptions not captioned. */
+const toPlayer = (type: string, commands: OutputCommand[]): OutputCommand[] => forDirect(type, commands, profile, rules);
 let mode: 'menu' | 'card' | 'playing' = 'menu';
 let run: Run | null = null;
 let level: Level | null = null;
@@ -321,7 +335,7 @@ const rate = (): number => kit.timing.rates[profile.speed];
 
 /** Send one event through the channels to the player. `now` is level time in running seconds. */
 function emit(event: SemanticEvent, now: number): void {
-  adapter.perform(kit.render(withBand(event), profile), { now, rate: rate() }, profile);
+  adapter.perform(toPlayer(event.type, kit.render(withBand(event), profile)), { now, rate: rate() }, profile);
   if (event.type === EVENT_TYPES.fallReason) {
     falling = true;
     // A fall muffles the music for a moment: it opens up again when play resumes (onRestart).
@@ -389,7 +403,7 @@ function bossReacts(event: SemanticEvent, now: number): void {
   const realNow = performance.now();
   const say = (type: string, at: number, data?: Record<string, unknown>): void => {
     const e: SemanticEvent = data ? { type, at, data } : { type, at };
-    let commands = kit.render(e, profile);
+    let commands = toPlayer(type, kit.render(e, profile));
     // A recorded grunt (after a hit) or laugh (after a fall) replaces the synthesised sound at the same moment.
     // The caption and the rest stay as they are. Both come after a press or a fall, never inside a countdown.
     const kind = type === 'boss-hurt' ? 'hurt' : type === 'boss-laugh' ? 'laugh' : '';
@@ -427,7 +441,7 @@ function wordsMs(event: SemanticEvent): number {
 /** Say something that is not part of a level, such as the menu or a result. */
 function announce(type: string, data?: Record<string, unknown>, aloud = true): void {
   const event: SemanticEvent = data ? { type, at: 0, data } : { type, at: 0 };
-  adapter.perform(kit.render(event, profile), { now: 0, rate: 1 }, aloud ? profile : { ...profile, voice: false });
+  adapter.perform(toPlayer(type, kit.render(event, profile)), { now: 0, rate: 1 }, aloud ? profile : { ...profile, voice: false });
 }
 
 /** The menu line: the story says where you are; free practice just says to start. */
@@ -438,9 +452,10 @@ function announceMenu(aloud = true): void {
 
 /** Plain text to speech, captions and the log, for messages the kit has no event for. */
 function say(text: string): void {
+  // With direct controls a line like "Voice speed: Normal" is said and written to the live text, not captioned on screen.
   const cmds: OutputCommand[] = [
     { channel: 'speech', senses: ['hearing'], at: 0, text },
-    { channel: 'captions', senses: ['sight'], at: 0, text },
+    ...(directNow() ? [] : [{ channel: 'captions', senses: ['sight'], at: 0, text } as OutputCommand]),
   ];
   adapter.perform(cmds, { now: 0, rate: 1 }, profile);
 }
@@ -627,7 +642,7 @@ function toMenu(): void {
   fillStages();
   adapter.cancelPending({ silence: true });
   menus.close();
-  if (profile.scanning && soundUnlocked) openMenus(performance.now());
+  if (directNow() || (profile.scanning && soundUnlocked)) openMenus(performance.now());
   else announceMenu();
 }
 
@@ -641,9 +656,12 @@ function toMenu(): void {
 const menus = createMenuStack({
   dwellMs: () => profile.dwellMs,
   // With scanning off, only the player moves the highlight (arrows, a pointer, the d-pad).
-  scanning: () => profile.scanning,
+  scanning: () => profile.scanning && !directNow(),
+  // The highlight waits for a line still being said (a speech end event), up to twice its estimate.
+  speaking: () => adapter.speaking(),
   // "Say that again" and "Where am I? What next?" are the last entries of every menu.
-  help: true,
+  // With direct controls they are the keys R and W, not entries of a menu.
+  help: () => !directNow(),
   // A setting is applied before its new value is said, so a new voice speed is heard at the new speed.
   apply: (r) => {
     if (r.id.startsWith('profile:')) setProfile(applySetting(profile, r.id, r.choice));
@@ -973,7 +991,7 @@ function announceHelpOption(lit: ScanOption): void {
 }
 
 function openHelp(now: number): void {
-  helpScan = createScanner({ options: HELP_OPTIONS, dwellMs: profile.dwellMs });
+  helpScan = createScanner({ options: HELP_OPTIONS, dwellMs: profile.dwellMs, speaking: () => adapter.speaking() });
   const lit = helpScan.start(now);
   if (lit) announceHelpOption(lit);
 }
@@ -1022,7 +1040,7 @@ function press(): void {
         return;
       }
       helpScan = null;
-    } else if (calmNow(now) >= HELP_OPEN_MS) {
+    } else if (!directNow() && calmNow(now) >= HELP_OPEN_MS) {
       // In a rest, after a fall, or while the introduction is said, a press offers help. Before a
       // countdown a press does nothing anyway (the run treats it as a harmless hop).
       openHelp(now);
@@ -1036,7 +1054,7 @@ function press(): void {
     return;
   }
   // From the menu: with scanning (the default), the first press opens the menu and the next ones choose.
-  if (profile.scanning) {
+  if (profile.scanning || directNow()) {
     if (menus.top()) menuPress(now);
     else openMenus(now);
     return;
@@ -1182,17 +1200,17 @@ function frame(): void {
         const v = onStoryMap() ? menus.view() : null;
         if (!v) mapView = 'map';
         const items = mapView === 'items' || v?.rows[v.lit]?.id === 'item';
-        drawMap(ctx!, profile, { progress, selected: selectedStage()?.id ?? 0, nowMs: now, far, hover: v ? mapHover : null, view: items ? 'items' : 'map', itemFocus: mapItem, menu: v ? MAP_MENU_AREA : null, hint: mode === 'card' ? 'Press any key to begin.' : undefined });
+        drawMap(ctx!, profile, { progress, selected: selectedStage()?.id ?? 0, nowMs: now, far, hover: v ? mapHover : null, view: items ? 'items' : 'map', itemFocus: mapItem, menu: v ? MAP_MENU_AREA : null, hint: mode === 'card' ? (directNow() ? 'Space' : 'Press any key to begin.') : undefined });
       };
       // The title and its menus have their own scene; the map shows for the story card and under the map menu.
-      if (mode === 'menu') menuHits = drawMenuLayer(ctx!, profile, { nowMs: now, view: menus.view(), map: theMap, scanning: profile.scanning });
+      if (mode === 'menu') menuHits = drawMenuLayer(ctx!, profile, { nowMs: now, view: menus.view(), map: theMap, scanning: profile.scanning && !directNow() });
       else {
         theMap();
         menuHits = [];
       }
     }
     // The full caption box with its countdown pips is for play; the title, menus, map and pause have a slim subtitle line.
-    adapter.drawCaptionBox(ctx!, profile, { x: 40, y: HEIGHT - 110, width: WIDTH - 80, height: 90 }, mode === 'playing' && !paused ? 'box' : 'line');
+    adapter.drawCaptionBox(ctx!, profile, { x: 40, y: HEIGHT - 110, width: WIDTH - 80, height: 90 }, directNow() ? (mode === 'playing' && !paused ? 'pips' : 'icons') : mode === 'playing' && !paused ? 'box' : 'line');
   }
   requestAnimationFrame(frame);
 }
@@ -1267,6 +1285,8 @@ adapter.bind({ onPress: press, onEscape: escape, onAgain: () => helpKey('again')
 syncForm();
 fillVoices();
 announceMenu(false); // written, not spoken: browsers allow speech only after a press
+// With direct controls the title menu is simply there, like any game's. One-button play opens it with the first press.
+if (directNow()) openMenus(performance.now());
 requestAnimationFrame(frame);
 
 // Keep the built game in the browser, so it works with no network after the first visit.

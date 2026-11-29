@@ -100,3 +100,15 @@ R8.1 THE accessibility report SHALL list each new feature and proof, and what ea
 R8.2 THE docs and the README "what you get for free" SHALL describe the new features and the limits above.
 R8.3 EACH task SHALL add or update tests, and every test file SHALL pass before the task is ticked.
 R8.4 `docs/kiro-usage-log.md` SHALL get an entry for each task.
+
+## Requirement R9: Play by sight
+
+**User story.** As a player who can see, deaf or not, I want a normal-looking game I move through with the arrow keys, so the atmosphere is not cluttered with words made for players who cannot see.
+
+R9.1 AN option in any scanned list (menus, settings, setup, Séance stops, perk choice, sound guide, Ghastly's quiet-time scan) SHALL stay lit for the longest of the scan dwell and the time to say its label at the current voice speed, including any signature sound, plus a short gap. THE scan SHALL NOT move on while that option is still being said, when the page can tell (a speech end event, a clip ended), and SHALL NOT wait longer than twice the estimate.
+R9.2 THE profile SHALL have `controls`: `direct` or `scan`. Just play and Play by sight SHALL set direct. Play by sound and One button (scanning) SHALL set scan. Settings, Accessibility SHALL let anyone switch. Before the first-run setup is done, THE game SHALL be scanned and spoken.
+R9.3 WHILE controls are direct, THE menus SHALL be moved with arrows, WASD, the d-pad or a stick, chosen with Enter, Space or A, left with Esc or B, and chosen by mouse or tap, with no automatic scanning and no option read out. In Séance, a stop SHALL be chosen with Up/W, Left/A, Right/D, Down/S, L, H, F and Q, and the ways out SHALL be shown in the world. In Ghastly, Space, a click, a tap or any gamepad button SHALL jump.
+R9.4 A profile saved before this setting SHALL keep scan if the player chose Play by sound, and SHALL otherwise be direct.
+R9.5 WHILE controls are direct, THE screen SHALL show no narration that describes an action or an option. IT SHALL show the HUD, short in-world prompts, subtitles of what a character says with the speaker's name, and every gameplay sound as an icon, indicator or HUD mark. Caption text for a sound effect SHALL stay only where no icon can carry it. THE built-in voice SHALL NOT read an option label, and SHALL still say story and character lines. THE live text for screen readers SHALL still get every line.
+R9.6 WHILE controls are scan, EVERYTHING SHALL be said and captioned as before.
+R9.7 PROPERTY 105 SHALL check that no option is read aloud in direct mode and none is lost to the live text. PROPERTY 106 SHALL check that every event keeps a sound or voice and a visual form in direct mode. PROPERTY 8 SHALL still hold, unweakened.

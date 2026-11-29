@@ -22,7 +22,9 @@ export { createSessionLog } from './log';
 export { EVENT_TYPES } from './channels';
 export { themeFor, contrastRatio } from './theme';
 export { mergeProfile } from './profile';
-export { createScanner, scanningAudible, setClipDurations, setVoiceSpeed, speechMs, voiceSpeedNow, withVoiceSpeed, dwellFor } from './scanning';
+export { OPTION_GAP_MS, createScanner, dwellFor, mayMoveOn, scanningAudible, setClipDurations, setVoiceSpeed, speechMs, spokenLabelMs, voiceSpeedNow, waitCapMs, withVoiceSpeed } from './scanning';
+export { controlsOf, directionOfKey, forDirect, isDialogue, isDirect } from './direct';
+export type { ControlsProfile, Direction, DirectRules } from './direct';
 export { VOICE_SPEEDS, VOICE_SPEED_RANGE, validVoiceSpeed } from './profile';
 export {
   NARRATOR,
@@ -127,6 +129,7 @@ export { GATE_MIN_VOICE_SPEED, GATE_SHORT_BELOW_SPEED, gateReading } from './spe
 export { VOICE_PROOF_SPEEDS, charactersApart, oneThingAtATime, timingAtEveryVoiceSpeed } from './proof';
 export type { Lesson } from './lesson';
 export type { AudioOptions } from './channels';
+export { directEventsKeepTwoSenses, noOptionReadAloud } from './proof';
 export { cuesAudible, eventsReachTwoSenses, trackClearOfCues, linesInScript, noHoldOrChord, noUnsafeFlashing, repairsKeepTheLevel, themesHaveContrast } from './proof';
 export { validateTrack, trackCeilingHz, trackNotes, TRACK_SHARE, TRACK_LEVELS } from './channels';
 export type { DoomSpec, TrackSpec } from './channels';
@@ -153,4 +156,4 @@ export type { Attempt, SessionLog } from './log';
 export type { Run, RunSnapshot } from './run';
 export type { ThemeTokens } from './theme';
 export type { Character, Signature, SpeakerView } from './types';
-export type { ChannelId, Profile, ProfilePatch, SemanticEvent, OutputCommand, EventPresentation, Speed, SoundShape, Instrument, SpeechMode, SpeechTone, AnnounceLevel, Priority, Wave } from './types';
+export type { ChannelId, Controls, Profile, ProfilePatch, SemanticEvent, OutputCommand, EventPresentation, Speed, SoundShape, Instrument, SpeechMode, SpeechTone, AnnounceLevel, Priority, Wave } from './types';

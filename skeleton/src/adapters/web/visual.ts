@@ -66,9 +66,12 @@ const PIP_LABELS = ['1', '2', '3', 'NOW'] as const;
 /**
  * How the caption is shown. `box`: the full panel with the four countdown pips and the sound marker, for
  * play. `line`: a slim subtitle line at the foot of `rect` (the title, menus, settings, the map and pause),
- * with the speaker's name, no pips, and the sound marker only while a sound is playing.
+ * with the speaker's name, no pips, and the sound marker only while a sound is playing. For direct controls (R9) there
+ * are two more, with no words of their own: `icons` is the subtitle line with a small speaker icon where `line` has the
+ * word "sound", and `pips` is `icons` with the four countdown pips above it, no numbers or words. Only what a character
+ * says is ever written.
  */
-export type CaptionMode = 'box' | 'line';
+export type CaptionMode = 'box' | 'line' | 'icons' | 'pips';
 
 /** "Name: words" when a caption is labelled with its speaker (`labelled` in speech), else no name. */
 export function splitSpeaker(text: string): { name: string; words: string } {
@@ -86,8 +89,9 @@ export function drawCaptionBox(
   style: Partial<WebStyle> = {},
   mode: CaptionMode = 'box',
 ): void {
-  if (mode === 'line') {
-    drawCaptionLine(ctx, state, profile, rect, nowMs, style);
+  if (mode === 'line' || mode === 'icons' || mode === 'pips') {
+    drawCaptionLine(ctx, state, profile, rect, nowMs, style, mode !== 'line');
+    if (mode === 'pips') drawPips(ctx, state, profile, rect, nowMs, style);
     return;
   }
   const t: ThemeTokens = { ...themeFor(profile.theme, profile.palette), ...style.tokens };
@@ -199,6 +203,7 @@ function drawCaptionLine(
   rect: Rect,
   nowMs: number,
   style: Partial<WebStyle>,
+  wordless = false,
 ): void {
   const lit = nowMs < state.indicatorUntil;
   if (!state.caption.trim() && !lit) return;
@@ -289,8 +294,11 @@ function drawCaptionLine(
   ctx.shadowColor = 'rgba(0,0,0,0)';
   ctx.shadowBlur = 0;
 
-  // The sound marker, only while a sound plays: a dot (a steady ring when motion is reduced) and its word.
-  if (lit) {
+  // The sound marker, only while a sound plays: a dot (a steady ring when motion is reduced) and its word, or, with
+  // direct controls, a small speaker icon and no word.
+  if (lit && wordless) {
+    drawSpeakerIcon(ctx, t, cx - Math.max(widest / 2, 40) - 30, top + lineH * 0.5 - 2, 12, state.indicatorFlash);
+  } else if (lit) {
     const mx = cx - Math.max(widest / 2, 40) - 30;
     const my = top + lineH * 0.5 - 4;
     ctx.beginPath();
@@ -308,6 +316,63 @@ function drawCaptionLine(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     ctx.fillText('sound', mx, my + 10);
+  }
+  ctx.restore();
+}
+
+/** A small speaker with sound waves: the sound marker for players who are not told in words. A steady outline, not a flash, when motion is reduced. */
+export function drawSpeakerIcon(ctx: CanvasRenderingContext2D, t: ThemeTokens, x: number, y: number, size: number, filled: boolean): void {
+  ctx.save();
+  ctx.fillStyle = t.amber;
+  ctx.strokeStyle = t.amber;
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x - size * 0.9, y - size * 0.3);
+  ctx.lineTo(x - size * 0.4, y - size * 0.3);
+  ctx.lineTo(x + size * 0.2, y - size * 0.8);
+  ctx.lineTo(x + size * 0.2, y + size * 0.8);
+  ctx.lineTo(x - size * 0.4, y + size * 0.3);
+  ctx.lineTo(x - size * 0.9, y + size * 0.3);
+  ctx.closePath();
+  if (filled) ctx.fill();
+  else ctx.stroke();
+  for (const r of [0.55, 1]) {
+    ctx.beginPath();
+    ctx.arc(x + size * 0.2, y, size * r, -Math.PI / 3, Math.PI / 3);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/**
+ * The four countdown pips, with no numbers and no words: three rings that fill, then a diamond for the press. The shapes
+ * differ, so it is never colour alone. Drawn at the top of `rect`, over the middle, clear of the subtitle at its foot.
+ */
+function drawPips(ctx: CanvasRenderingContext2D, state: VisualState, profile: Profile, rect: Rect, _nowMs: number, style: Partial<WebStyle>): void {
+  if (state.pip <= 0) return;
+  const t: ThemeTokens = { ...themeFor(profile.theme, profile.palette), ...style.tokens };
+  const slot = 46;
+  const left = rect.x + rect.width / 2 - slot * 2;
+  const py = rect.y + 14;
+  ctx.save();
+  for (let i = 0; i < 4; i++) {
+    const px = left + slot * i + slot / 2;
+    const on = state.pip >= i + 1;
+    ctx.beginPath();
+    if (i < 3) ctx.arc(px, py, 11, 0, Math.PI * 2);
+    else {
+      ctx.moveTo(px, py - 15);
+      ctx.lineTo(px + 15, py);
+      ctx.lineTo(px, py + 15);
+      ctx.lineTo(px - 15, py);
+      ctx.closePath();
+    }
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = on ? (i < 3 ? t.amber : t.green) : t.line;
+    ctx.fillStyle = on ? (i < 3 ? t.amber : t.green) : 'rgba(0,0,0,0.55)';
+    ctx.fill();
+    ctx.stroke();
   }
   ctx.restore();
 }

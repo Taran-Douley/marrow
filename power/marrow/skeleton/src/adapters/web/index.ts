@@ -326,7 +326,8 @@ export function createWebAdapter(options: WebAdapterOptions): WebAdapter {
           case 'speech':
             later(delayMs, () =>
               speaker.say(cmd.text, {
-                aloud: profile.voice,
+                // A line the game marks aloud: false (an option label in direct mode) is only written to the live text.
+                aloud: profile.voice && cmd.aloud !== false,
                 volume: profile.volume.speech,
                 mode: cmd.mode,
                 key: cmd.key,
