@@ -27,6 +27,7 @@ export const profileArb: fc.Arbitrary<Profile> = fc.record({
   announce: fc.constantFrom('minimal' as const, 'normal' as const, 'detailed' as const),
   voiceSpeed: fc.constantFrom(0.5, 0.75, 1, 1.25, 1.5, 2),
   simple: fc.boolean(),
+  controls: fc.constantFrom('direct', 'scan'),
   gentleScares: fc.boolean(),
 });
 

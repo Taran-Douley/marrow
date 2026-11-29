@@ -68,13 +68,23 @@ describe('a one-switch menu', () => {
 });
 
 describe('first-run setup', () => {
-  it('offers five ways to play, none naming a disability, and each one finishes setup', () => {
-    expect(setupEntries().map((e) => (e.kind === 'action' ? e.label : ''))).toEqual(['Just play', 'Play by sound', 'Play by sight', 'More time', 'More settings']);
+  it('offers the ways to play, none naming a disability, and each one finishes setup', () => {
+    expect(setupEntries().map((e) => (e.kind === 'action' ? e.label : ''))).toEqual(['Just play', 'Play by sound', 'Play by sight', 'One button (scanning)', 'More time', 'More settings']);
     const words = SETUP_CHOICES.map((c) => `${c.label} ${c.says}`).join(' ').toLowerCase();
     for (const w of ['blind', 'deaf', 'disab', 'impair']) expect(words).not.toContain(w);
     for (const c of SETUP_CHOICES) expect(applySetup(defaultProfile(), c.id)!.profile.setupDone).toBe(true);
     expect(applySetup(defaultProfile(), 'setup:time')!.profile).toMatchObject({ speed: 'slow', dwellMs: 3000 });
     expect(applySetup(defaultProfile(), 'setup:more')!.more).toBe(true);
+  });
+
+  it('chooses the controls: just play and play by sight are direct, play by sound and one button scan (R9.2)', () => {
+    const controls = (id: string): string => applySetup({ ...defaultProfile(), controls: id === 'setup:just-play' ? 'scan' : 'direct' }, id)!.profile.controls;
+    expect(controls('setup:just-play')).toBe('direct');
+    expect(controls('setup:sight')).toBe('direct');
+    expect(controls('setup:sound')).toBe('scan');
+    expect(controls('setup:one-button')).toBe('scan');
+    // More time and More settings leave the controls as they were.
+    expect(applySetup({ ...defaultProfile(), controls: 'scan' }, 'setup:time')!.profile.controls).toBe('scan');
   });
 
   it('each choice reaches two senses: spoken, shown, ticked and buzzed (property 14)', () => {

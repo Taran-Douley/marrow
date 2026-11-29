@@ -69,7 +69,8 @@ describe('examples/hello', () => {
     key();
     expect(said().at(-1)).toBe('Welcome. How would you like to play? Just play');
     key();
-    expect(said().at(-1)).toBe('Just play. Everything is on. Hello, Marrow. Play');
+    // Just play now means direct controls, and says how to move.
+    expect(said().at(-1)).toBe('Just play. Arrow keys, W A S D, the d-pad or a tap. Everything is on. Hello, Marrow. Play');
     key();
     run(200);
     expect(document.body.textContent).toMatch(/Level \d+: passed all \d+ proof properties, so it can be finished with one switch\./);

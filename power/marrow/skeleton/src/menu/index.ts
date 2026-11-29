@@ -1,5 +1,5 @@
 import { VOICE_SPEEDS, mergeProfile } from '../profile';
-import { dwellFor, scanningAudible } from '../scanning';
+import { mayMoveOn, scanningAudible, speechMs } from '../scanning';
 import type { ProofResult } from '../proof';
 import type { Profile, ProfilePatch } from '../types';
 
@@ -62,6 +62,8 @@ export interface MenuOptions {
   title: string;
   entries: readonly MenuEntry[];
   dwellMs: number;
+  /** Is a line still being said? The highlight waits for it (see `mayMoveOn`), never for ever. */
+  speaking?: () => boolean;
 }
 
 /** The words for an entry as it is now. */
@@ -110,7 +112,7 @@ export function createMenu(options: MenuOptions): Menu {
     },
     tick(nowMs) {
       if (!started || paused || entries.length < 2) return null;
-      if (nowMs - litAt < dwellFor({ id: '', label: entryLabel(entries[index]!) }, dwell)) return null;
+      if (!mayMoveOn({ id: '', label: entryLabel(entries[index]!) }, dwell, nowMs - litAt, options.speaking)) return null;
       index = (index + 1) % entries.length;
       litAt = nowMs;
       return litNow();
@@ -287,6 +289,14 @@ export const PROFILE_SETTINGS: readonly ProfileSetting[] = [
     })),
   },
   {
+    id: 'controls',
+    name: 'Controls',
+    choices: [
+      { label: 'Direct: arrows, WASD, the d-pad or a tap', patch: { controls: 'direct' }, is: (p: Profile) => p.controls === 'direct' },
+      { label: 'One button, scanning: every choice is lit and said in turn', patch: { controls: 'scan' }, is: (p: Profile) => p.controls === 'scan' },
+    ],
+  },
+  {
     id: 'simple',
     name: 'Keep it simple',
     choices: [
@@ -341,14 +351,25 @@ export function applySetting(profile: Profile, id: string, choice: number): Prof
  * a disability. Each one is a change to the profile; "More settings" opens the settings menu.
  */
 export const SETUP_CHOICES = [
-  { id: 'setup:just-play', label: 'Just play', patch: {} as ProfilePatch, says: 'Everything is on.' },
+  { id: 'setup:just-play', label: 'Just play', patch: { controls: 'direct' } as ProfilePatch, says: 'Arrow keys, W A S D, the d-pad or a tap. Everything is on.' },
   {
     id: 'setup:sound',
     label: 'Play by sound',
-    patch: { voice: true, volume: { music: 0.6, speech: 1, cues: 1 } } as ProfilePatch,
-    says: 'The voice says everything. Headphones help.',
+    patch: { controls: 'scan', voice: true, volume: { music: 0.6, speech: 1, cues: 1 } } as ProfilePatch,
+    says: 'One button. The voice says everything. Headphones help.',
   },
-  { id: 'setup:sight', label: 'Play by sight', patch: { textScale: 1.5 } as ProfilePatch, says: 'Large captions, and a marker for every sound.' },
+  {
+    id: 'setup:sight',
+    label: 'Play by sight',
+    patch: { controls: 'direct', textScale: 1.5 } as ProfilePatch,
+    says: 'Arrow keys, and a marker for every sound. Large subtitles.',
+  },
+  {
+    id: 'setup:one-button',
+    label: 'One button (scanning)',
+    patch: { controls: 'scan', speed: 'slow', dwellMs: 3000 } as ProfilePatch,
+    says: 'One button. Every choice is lit and said in turn.',
+  },
   { id: 'setup:time', label: 'More time', patch: { speed: 'slow', dwellMs: 3000 } as ProfilePatch, says: 'Slow speed, and slower scanning.' },
   { id: 'setup:more', label: 'More settings', patch: {} as ProfilePatch, says: '' },
 ] as const;
@@ -404,12 +425,14 @@ export interface MenuStackOptions {
    * press on one comes back from `press` as an action with the id `HELP_AGAIN` or `HELP_WHERE`; the game
    * speaks the line and calls `hold` so the highlight waits for it.
    */
-  help?: boolean;
+  help?: boolean | (() => boolean);
   /**
    * Is the highlight to move by itself (one-switch scanning)? Default yes. When it says no, only the player
    * moves it, with arrows, a pointer or a stick, and the menu still opens and still works.
    */
   scanning?(): boolean;
+  /** Is a line still being said (a speech end event)? The scan keeps the lit entry lit while it is, up to twice its estimate. */
+  speaking?(): boolean;
   /**
    * A setting changed. Called before its new value is said, so the game can apply it first: the new
    * value is then said in the new voice speed, with the new words.
@@ -483,7 +506,7 @@ export function createMenuStack(options: MenuStackOptions): MenuStack {
     manualUntil = nowMs + MANUAL_IDLE_MS;
     stack.at(-1)?.menu.pause();
   };
-  const titleMs = (title: string): number => 400 + 65 * title.length;
+  const titleMs = (title: string): number => speechMs(title);
 
   const show = (menu: Menu, nowMs: number, at?: string, intro?: string): void => {
     // The first entry waits while the title (and any line before it) is said, then gets its full time.
@@ -495,9 +518,10 @@ export function createMenuStack(options: MenuStackOptions): MenuStack {
   return {
     open(o, nowMs, at, intro) {
       const sub = stack.length > 0;
-      const help = (o.help ?? options.help === true) ? helpEntries() : [];
+      const helpOn = typeof options.help === 'function' ? options.help() : options.help === true;
+      const help = (o.help ?? helpOn) ? helpEntries() : [];
       const entries: MenuEntry[] = sub ? [{ kind: 'action', id: BACK_ID, label: 'Back' }, ...o.entries, ...help] : [...o.entries, ...help];
-      const menu = createMenu({ ...o, entries, dwellMs: options.dwellMs() });
+      const menu = createMenu({ ...o, entries, dwellMs: options.dwellMs(), ...(options.speaking ? { speaking: options.speaking } : {}) });
       stack.push({ menu, from: stack.at(-1)?.menu.lit()?.id });
       show(menu, nowMs, at, intro);
     },

@@ -1,4 +1,6 @@
 import {
+  forDirect,
+  isDirect,
   HELP_AGAIN,
   HELP_AGAIN_LABEL,
   HELP_WHERE,
@@ -40,11 +42,13 @@ import {
   type Walk,
   type WalkSnapshot,
 } from '@marrow/skeleton';
-import { NARRATOR_BROWSER_VOICES, bindMenuInput, clipsBySlug, createShell, createVoiceClips, createWebAdapter, mirrorSettings, registerOffline, type UiHit } from '@marrow/skeleton/web';
+import { NARRATOR_BROWSER_VOICES, bindMenuInput, clipsBySlug, createShell, createVoiceClips, createWebAdapter, isControl, mirrorSettings, registerOffline, type UiHit } from '@marrow/skeleton/web';
 import { CREDITS, SEANCE_LOOK, drawMenuLayer, drawPauseLayer } from './ui/screens';
 import { MABEL, MABEL_SIMPLE, PASSAGE, RELICS, ROOM_EVENT_STYLES, SEARCH_LINES, WARDROBE, WHISPERS, nameRooms, sideWord, type Floor, type RoomInfo, type RoomKind } from './content';
 import { CLOSE_RANGE, heartRate, heartWords } from './dread';
 import { GUIDE, type GuideItem } from './guide';
+import { createRadar, directRules, optionFor, pickOfKey, pickOfTap, type KeyPick } from './direct';
+import { drawDoorways, drawHeart, drawKeyPrompts, drawRadar, keyHints, type DirectColours } from './direct-view';
 import { FRIGHTS, createSeanceKit, type Fright } from './kit';
 import {
   NO_PERK_ID,
@@ -152,6 +156,26 @@ const adapter = createWebAdapter({
 });
 
 let profile: Profile = adapter.withOsPreferences(adapter.loadProfile() ?? kit.newProfile());
+
+// ---- direct controls (R9) ---------------------------------------------------------
+// Sighted players play like any game: arrows or WASD to move, a few keys for the rest, no scanning and no option read
+// out. The words that describe actions leave the screen; sound shows as radar pulses, ways out as lit doorways. Blind,
+// deafblind and one-switch players choose "Play by sound" or "One button" and get everything said and written, as before.
+const rules = directRules(kit.events.list());
+/** True while direct controls are in force. Before the first-run setup is done the game is scanned and spoken. */
+const directNow = (): boolean => isDirect(profile);
+/** What an event sends to the player in the controls in force: option labels not said aloud, descriptions not captioned. */
+const toPlayer = (type: string, commands: OutputCommand[]): OutputCommand[] => forDirect(type, commands, profile, rules);
+/** The sounds of the house, as pulses on the radar. */
+const radar = createRadar();
+/** When your heart last beat, in game time, for the heart icon. */
+let heartAt = -Infinity;
+/** The way Mabel or a note pointed to (an angle: 0 ahead, 90 right, -90 left, 180 back), until you choose a way. */
+let markedWay: number | null = null;
+const WAY_ANGLE: Record<string, number> = { ahead: 0, left: -90, right: 90, back: 180 };
+/** True when the walk running now was started with direct controls. */
+let walkDirect = false;
+const DIRECT_COLOURS: DirectColours = { panel: '#1b1428', line: '#a89bc8', text: '#f4efe6', amber: '#ffd27a' };
 /** 'ended' is the moment after a run: one press enters a new house. */
 let mode: 'menu' | 'guide' | 'playing' | 'ended' | 'perk' = 'menu';
 /** The perks the last run's relics give. The player chooses one by scanning before the next house. */
@@ -305,7 +329,15 @@ function emit(event: SemanticEvent, now: number): void {
   // Every sound rings like the place you are in: stone halls echo, carpet hushes, a wardrobe is dead.
   // Sounds inside you (heart, breath) do not echo.
   const inside = shown.type === 'heartbeat' || shown.type === 'heartbeat-dub' || shown.type === 'breath';
-  adapter.perform(inside ? commands : withAcoustics(commands, placeNow().acoustics), { now, rate: 1 }, profile);
+  // What a sighted player sees of a sound: a pulse on the radar where it sounded, a heart that beats, a way that glows.
+  const real = performance.now();
+  radar.ping(shown.type, shown.data, real);
+  if (shown.type === 'heartbeat') heartAt = real;
+  if ((event.type === 'walk-hint' || event.type === 'walk-search' || event.type === 'room-event') && typeof shown.data?.way === 'string' && shown.data.way in WAY_ANGLE) {
+    markedWay = WAY_ANGLE[shown.data.way]!;
+  }
+  const sent = toPlayer(shown.type, commands);
+  adapter.perform(inside ? sent : withAcoustics(sent, placeNow().acoustics), { now, rate: 1 }, profile);
   if (shown.type === 'walk-step' && placeNow().floor === 'wood' && Math.random() < 0.18) {
     adapter.perform(withAcoustics(kit.render({ type: 'board-creak', at: shown.at + 0.05 }, profile), PASSAGE.acoustics), { now, rate: 1 }, profile);
   }
@@ -326,13 +358,14 @@ function stepByFloor(event: SemanticEvent): SemanticEvent {
 
 function announce(type: string, data?: Record<string, unknown>, aloud = true): void {
   const event: SemanticEvent = data ? { type, at: 0, data } : { type, at: 0 };
-  adapter.perform(kit.render(event, profile), { now: 0, rate: 1 }, aloud ? profile : { ...profile, voice: false });
+  adapter.perform(toPlayer(type, kit.render(event, profile)), { now: 0, rate: 1 }, aloud ? profile : { ...profile, voice: false });
 }
 
 function say(text: string): void {
+  // With direct controls a line like "Voice speed: Normal" is said and written to the live text, not captioned on screen.
   const cmds: OutputCommand[] = [
     { channel: 'speech', senses: ['hearing'], at: 0, text },
-    { channel: 'captions', senses: ['sight'], at: 0, text },
+    ...(directNow() ? [] : [{ channel: 'captions', senses: ['sight'], at: 0, text } as OutputCommand]),
   ];
   adapter.perform(cmds, { now: 0, rate: 1 }, profile);
 }
@@ -372,7 +405,9 @@ function decorate(type: string, data: Readonly<Record<string, unknown>>): Record
         parts.push(`Mabel: ${aside}`);
         mabelSaid.add(info.kind);
       }
-      return { name: info.name, line: parts.join(' '), caption: capital(info.name) + (whisper ? `: "${whisper}"` : '') };
+      // With direct controls the room's name is in the HUD, so only a whisper is captioned.
+      const caption = directNow() ? (whisper ? `"${whisper}"` : '') : capital(info.name) + (whisper ? `: "${whisper}"` : '');
+      return { name: info.name, line: parts.join(' '), caption };
     }
     case 'walk-relic': {
       const relic = RELICS[Number(data.relic)]?.name ?? 'A relic';
@@ -484,6 +519,9 @@ function helpWhere(): number {
 // One switch, no time limit: each perk is lit in turn and said with what it does; the list goes round until one is
 // chosen. The last choice is "No perk". Chosen, it is saved for the next run only, and that run starts at once.
 
+/** A scan over some options, at the player's scan speed, that waits for a line still being said. */
+const scan = (options: ScanOption[]): Scanner => createScanner({ options, dwellMs: profile.dwellMs, speaking: () => adapter.speaking() });
+
 let perkScan: Scanner | null = null;
 let perkResumeAt = 0;
 let perkLitAt = -1;
@@ -497,8 +535,21 @@ function openPerkChoice(now: number): void {
     { id: NO_PERK_ID, label: NO_PERK_LABEL },
     ...HELP_OPTIONS,
   ];
-  perkScan = createScanner({ options, dwellMs: profile.dwellMs });
   const line = perkChoiceIntro(perkOptions.length);
+  if (directNow()) {
+    // A list like any game's: arrows and Enter, the choices not read out.
+    perkScan = null;
+    menus.close();
+    menus.open(
+      {
+        title: line,
+        entries: [...perkOptions.map((p) => ({ kind: 'action' as const, id: `perk:${p.id}`, label: perkOptionLabel(p) })), { kind: 'action' as const, id: `perk:${NO_PERK_ID}`, label: NO_PERK_LABEL }],
+      },
+      now,
+    );
+    return;
+  }
+  perkScan = scan(options);
   announce('guide-line', { line });
   perkResumeAt = now + spokenMs({ type: 'guide-line', at: 0, data: { line } });
   perkLitAt = -1;
@@ -521,7 +572,7 @@ function perkPress(now: number): void {
   if (isHelpId(chosen.id)) {
     // Said at once and free; the list is read again from the top once it has been heard.
     const ms = chosen.id === HELP_AGAIN ? helpAgain() : helpWhere();
-    perkScan = createScanner({ options: perkScan.options, dwellMs: profile.dwellMs });
+    perkScan = scan([...perkScan.options]);
     perkResumeAt = now + ms;
     perkLitAt = -1;
     return;
@@ -542,8 +593,14 @@ let guideLitAt = -1;
 
 function openGuide(now: number): void {
   mode = 'guide';
-  guide = createScanner({ options: [...GUIDE.map((g) => ({ id: g.id, label: g.label })), ...HELP_OPTIONS], dwellMs: profile.dwellMs });
   const line = 'The sound guide. Choose a sound to hear it, or choose Enter the house.';
+  if (directNow()) {
+    guide = null;
+    menus.close();
+    menus.open({ title: 'Sound guide', entries: GUIDE.map((g) => ({ kind: 'action' as const, id: `guide:${g.id}`, label: g.label })) }, now);
+    return;
+  }
+  guide = scan([...GUIDE.map((g) => ({ id: g.id, label: g.label })), ...HELP_OPTIONS]);
   announce('guide-line', { line });
   guideResumeAt = now + spokenMs({ type: 'guide-line', at: 0, data: { line } });
   guideLitAt = -1;
@@ -563,7 +620,7 @@ function guidePress(now: number): void {
   const chosen = guide.press();
   if (chosen && isHelpId(chosen.id)) {
     const ms = chosen.id === HELP_AGAIN ? helpAgain() : helpWhere();
-    guide = createScanner({ options: guide.options, dwellMs: profile.dwellMs });
+    guide = scan([...guide.options]);
     guideResumeAt = now + ms;
     guideLitAt = -1;
     return;
@@ -584,13 +641,14 @@ function playGuide(item: GuideItem, now: number): void {
   item.demo.forEach((d, i) => {
     const type = d.type === 'relic-sense' ? 'relic-sense-0' : d.type;
     const event: SemanticEvent = d.data ? { type, at: delay + d.at, data: d.data } : { type, at: delay + d.at };
-    adapter.perform(kit.render(event, profile), { now: 0, rate: 1 }, profile);
+    adapter.perform(toPlayer(type, kit.render(event, profile)), { now: 0, rate: 1 }, profile);
     void i;
   });
   const last = Math.max(0, ...item.demo.map((d) => d.at));
   guideResumeAt = now + (delay + last + 1.5) * 1000;
   guideLitAt = -1; // read the list again from the top
-  guide = createScanner({ options: [...GUIDE.map((g): ScanOption => ({ id: g.id, label: g.label })), ...HELP_OPTIONS], dwellMs: profile.dwellMs });
+  // With direct controls the guide is a menu, which stays as it is while the sound plays.
+  if (!directNow()) guide = scan([...GUIDE.map((g): ScanOption => ({ id: g.id, label: g.label })), ...HELP_OPTIONS]);
 }
 
 // ---- playing ---------------------------------------------------------------
@@ -645,6 +703,10 @@ function start(): void {
   canvas3d.hidden = !view;
   viewBox.classList.toggle('has3d', view !== null);
   mode = 'playing';
+  walkDirect = directNow();
+  radar.clear();
+  markedWay = null;
+  heartAt = -Infinity;
   paused = false;
   skew = 0;
   startedAt = performance.now();
@@ -675,6 +737,9 @@ function start(): void {
     // Say that again, and where am I: the last options of every stop, free, and the phantom does not move.
     help: (id) => (id === HELP_AGAIN ? helpAgain() : helpWhere()),
     simple: profile.simple,
+    // Direct controls: arrows and keys choose, nothing is scanned or read out. Otherwise the scan waits for a line being said.
+    direct: walkDirect,
+    speaking: () => adapter.speaking(),
   });
   snapshot = walk.snapshot();
   announce('intro', intro.data);
@@ -761,7 +826,7 @@ function toMenu(): void {
   snapshot = null;
   adapter.cancelPending({ silence: true });
   menus.close();
-  if (profile.scanning && unlocked) openMenus(performance.now());
+  if (directNow() || (profile.scanning && unlocked)) openMenus(performance.now());
   else announce('menu');
 }
 
@@ -774,10 +839,14 @@ function toMenu(): void {
  */
 const menus = createMenuStack({
   dwellMs: () => profile.dwellMs,
-  // With scanning off, only the player moves the highlight (arrows, a pointer, the d-pad).
-  scanning: () => profile.scanning,
+  // Only one-button play scans. With direct controls, or with scanning off, only the player moves the highlight
+  // (arrows, a pointer, the d-pad), and an option is not read out.
+  scanning: () => profile.scanning && !directNow(),
+  // The highlight waits for a line still being said (a speech end event), up to twice its estimate.
+  speaking: () => adapter.speaking(),
   // "Say that again" and "Where am I? What next?" are the last entries of every menu.
-  help: true,
+  // With direct controls they are the keys R and E, not entries of a menu.
+  help: () => !directNow(),
   // A setting is applied before its new value is said, so a new voice speed is heard at the new speed.
   apply: (r) => {
     if (r.id.startsWith('profile:')) setProfile(applySetting(profile, r.id, r.choice));
@@ -904,6 +973,20 @@ function menuPress(now: number): void {
       menus.open(settingsMenu(r.id), now);
     } else if (r.id === 'credits') {
       menus.open(creditsMenu(), now);
+    } else if (r.id.startsWith('perk:')) {
+      // A perk chosen from the list (direct controls). It is kept for the next house only.
+      const perk = perkOptions.find((p) => `perk:${p.id}` === r.id) ?? null;
+      save(PERK_KEY, perk ? perk.id : '');
+      menus.close();
+      say(perkChosen(perk));
+      start();
+    } else if (r.id.startsWith('guide:')) {
+      // A sound from the guide (direct controls): "Enter the house" goes in, anything else plays.
+      const item = GUIDE.find((g) => `guide:${g.id}` === r.id);
+      if (item?.id === 'enter') {
+        menus.close();
+        start();
+      } else if (item) playGuide(item, now);
     } else if (r.id === 'resume') {
       resume();
     } else if (r.id === 'quit') {
@@ -984,7 +1067,7 @@ function press(): void {
   unlocked = true;
   // An open menu (the title menu, Settings, or the pause menu) takes the press: it chooses what is lit.
   if (menus.top()) menuPress(now);
-  else if (mode === 'menu' && profile.scanning) {
+  else if (mode === 'menu' && (profile.scanning || directNow())) {
     // With scanning (the default), the first press opens the menu and the next ones choose.
     openMenus(now);
   } else if (mode === 'ended') {
@@ -1135,7 +1218,7 @@ function frame(): void {
   const now = mode === 'playing' ? real - skew : real;
   if (mode === 'guide') guideTick(now);
   if (mode === 'perk') perkTick(now);
-  if (mode === 'menu' || paused) menus.tick(real);
+  if (mode === 'menu' || paused || menus.top()) menus.tick(real);
   if (walk && mode === 'playing' && !paused) {
     walk.advance(now);
     snapshot = walk.snapshot();
@@ -1154,9 +1237,12 @@ function frame(): void {
       view.update(snapshot, now, { reducedMotion: profile.reducedMotion, stepMs: DEFAULT_WALK_SETTINGS.stepMs[profile.speed] });
       view.render();
     }
-    const heart = walk && snapshot && maze ? heartWords(heartRate(phantomRooms(snapshot, maze))) : '';
+    // With direct controls the heart is an icon that beats, not words.
+    const heart = walk && snapshot && maze && !walkDirect ? heartWords(heartRate(phantomRooms(snapshot, maze))) : '';
     const room = snapshot && snapshot.room !== null ? capital(rooms[snapshot.room]?.name ?? '') : '';
-    if (mode !== 'menu') drawScene(ctx!, profile, { maze, snapshot, nowMs: now, sight: 2, title: 'Séance Escape', heart, room, caughtSinceMs: now - caughtAt }, view !== null);
+    // A list of the game's own (the title, and with direct controls the guide and the perk choice) has its own screen.
+    const onList = mode === 'menu' || ((mode === 'guide' || mode === 'perk') && menus.top() !== null);
+    if (!onList) drawScene(ctx!, profile, { maze, snapshot, nowMs: now, sight: 2, title: 'Séance Escape', heart, room, caughtSinceMs: now - caughtAt, direct: walkDirect && mode === 'playing' }, view !== null);
     // The noise you are making, in bars and words; and the room dimming when the lights gutter (still when motion is reduced).
     if (walk && snapshot && mode === 'playing') {
       // With Gentle scares the lights only sink and recover, half as far, with no wavering (R5.2).
@@ -1167,12 +1253,22 @@ function frame(): void {
       }
       drawNoiseMeter(ctx!, snapshot.noise, WIDTH - 232 - 40, HEIGHT - 110 - 34 - 8);
     }
+    // With direct controls: the ways out as lit doorways, the sounds of the house on a radar, the heart, and the keys.
+    if (walkDirect && walk && snapshot && mode === 'playing' && !paused) {
+      const choosing = snapshot.phase === 'choosing' || snapshot.phase === 'hidden';
+      const here = choosing ? snapshot.options : [];
+      drawDoorways(ctx!, snapshot.phase === 'choosing' ? here : [], markedWay, real, profile.reducedMotion, DIRECT_COLOURS);
+      drawRadar(ctx!, radar.live(real), 92, HEIGHT - 150, real, profile.reducedMotion, DIRECT_COLOURS);
+      drawHeart(ctx!, 172, HEIGHT - 196, real - heartAt, profile.reducedMotion, DIRECT_COLOURS);
+      drawKeyPrompts(ctx!, keyHints(here, snapshot.phase === 'hidden'), WIDTH - 16 - 196, 190, DIRECT_COLOURS);
+    }
     // The title and its menus have their own scene; the pause menu is laid over the held house.
-    if (mode === 'menu') menuHits = drawMenuLayer(ctx!, profile, menus.view(), real);
+    if (onList) menuHits = drawMenuLayer(ctx!, profile, menus.view(), real);
     else if (paused && menus.view()) menuHits = drawPauseLayer(ctx!, profile, menus.view()!, real);
     else menuHits = [];
     // The full caption box is for play; the title, its menus, pause and the end of a run have a slim subtitle line.
-    const captionMode = mode === 'menu' || mode === 'ended' || paused ? 'line' : 'box';
+    // With direct controls the caption has no words of its own: a subtitle only for what a character says, and an icon for a sound.
+    const captionMode = directNow() ? 'icons' : mode === 'menu' || mode === 'ended' || paused ? 'line' : 'box';
     adapter.drawCaptionBox(ctx!, profile, { x: 40, y: HEIGHT - 110, width: WIDTH - 80, height: 90 }, captionMode);
   }
   requestAnimationFrame(frame);
@@ -1180,10 +1276,57 @@ function frame(): void {
 
 // Arrows, the pointer, touch and the d-pad choose from an open menu directly; any key still presses what is lit.
 const menuInput = bindMenuInput({ canvas, menus, hits: () => menuHits, active: () => menus.top() !== null, choose: press, now: () => performance.now() });
-adapter.bind({ onPress: press, onEscape: escape, onAgain: () => void helpAgain(), onWhere: () => void helpWhere(), onNav: (direction) => menuInput.nav(direction) });
+adapter.bind({ onPress: press, onEscape: escape, onAgain: () => void helpAgain(), onWhere: () => void helpWhere(), onNav: (direction) => menuInput.nav(direction) || directNav(direction) });
+
+// ---- direct controls: the keys, a tap and the d-pad ---------------------------------------------------
+
+/** Take what a key, a tap or the d-pad chose at a stop. Only while a house is being played with direct controls. */
+function chooseDirect(pick: KeyPick): boolean {
+  if (!walkDirect || mode !== 'playing' || !walk || !snapshot || paused || menus.top()) return false;
+  const now = performance.now() - skew;
+  if (pick.kind === 'where') {
+    void helpWhere();
+    return true;
+  }
+  if (pick.kind === 'choice' && pick.id === 'listen' && snapshot.phase === 'walking') return walk.choose('listen', now);
+  const id = optionFor(pick, snapshot.options);
+  if (!id) return false;
+  if (id.startsWith('dir:')) markedWay = null; // you have gone the way that was pointed to, or not
+  return walk.choose(id, now);
+}
+function directNav(direction: 'up' | 'down' | 'left' | 'right'): boolean {
+  return walkDirect && mode === 'playing' && !paused && !menus.top() && (chooseDirect({ kind: 'way', direction }) || true);
+}
+// Capture phase, before the page's one-switch listener, so an arrow or a letter is only ever one thing.
+window.addEventListener(
+  'keydown',
+  (event) => {
+    if (!walkDirect || mode !== 'playing' || paused || menus.top() || event.ctrlKey || event.altKey || event.metaKey || isControl(event.target)) return;
+    const pick = pickOfKey(event.code, event.key);
+    if (!pick) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!event.repeat) chooseDirect(pick);
+  },
+  true,
+);
+// A tap or click on the picture points the way: left, right, ahead or back from the middle; near the middle listens.
+canvas.addEventListener(
+  'pointerdown',
+  (event) => {
+    if (!walkDirect || mode !== 'playing' || paused || menus.top()) return;
+    const box = canvas.getBoundingClientRect();
+    if (box.width < 2 || box.height < 2) return;
+    event.stopPropagation();
+    chooseDirect(pickOfTap(event.clientX - box.left, event.clientY - box.top, box.width, box.height));
+  },
+  true,
+);
 syncForm();
 fillVoices();
 announce('menu', undefined, false);
+// With direct controls the title menu is simply there, like any game's. One-button play opens it with the first press.
+if (directNow()) openMenus(performance.now());
 requestAnimationFrame(frame);
 
 // Keep the built game in the browser, so it works with no network after the first visit.

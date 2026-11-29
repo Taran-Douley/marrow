@@ -11,12 +11,19 @@ export interface ScanOption {
   label: string;
   /** Where the option sounds from, in degrees (0 ahead, 90 right, 180 behind), for placed sound. */
   angle?: number;
+  /** A sound made before the words (a character's signature and its pause), in ms. The option stays lit for it too. */
+  leadMs?: number;
 }
 
 export interface ScannerOptions {
   options: readonly ScanOption[];
   /** How long each option stays lit, in ms. It is lengthened for long labels so every one can be heard in full. */
   dwellMs: number;
+  /**
+   * Is a line still being said (a speech end event, a clip not yet ended)? While it is, the highlight stays where it
+   * is, however long the estimate said it would take, but never longer than `waitCapMs` (it never waits for ever).
+   */
+  speaking?: () => boolean;
 }
 
 export interface Scanner {
@@ -77,9 +84,28 @@ export function setClipDurations(durations: Readonly<Record<string, number>>): v
   for (const [text, ms] of Object.entries(durations)) if (Number.isFinite(ms) && ms > 0) clipMs.set(text, ms);
 }
 
-/** How long an option stays lit: the player's dwell, or long enough to hear the label and a beat more. */
+/** The beat of quiet after an option's words, in ms, before the highlight moves on. */
+export const OPTION_GAP_MS = 600;
+
+/** How long an option takes to say, in ms: its sound before the words, and the words, at a voice speed. */
+export const spokenLabelMs = (option: ScanOption, speed: number = currentVoiceSpeed): number => (option.leadMs ?? 0) + speechMs(option.label, speed);
+
+/** How long an option stays lit: the player's dwell, or long enough to hear it in full (its sound, its words) and a beat more. */
 export const dwellFor = (option: ScanOption, dwellMs: number, speed: number = currentVoiceSpeed): number =>
-  Math.max(dwellMs, speechMs(option.label, speed) + 600);
+  Math.max(dwellMs, spokenLabelMs(option, speed) + OPTION_GAP_MS);
+
+/** The most a lit option waits for real speech to end: twice its estimate, and never less than its normal time. */
+export const waitCapMs = (option: ScanOption, dwellMs: number, speed: number = currentVoiceSpeed): number =>
+  Math.max(dwellFor(option, dwellMs, speed), 2 * spokenLabelMs(option, speed) + OPTION_GAP_MS);
+
+/**
+ * May the highlight move on? Not before the option has been lit for its time, and not while its words are still
+ * being said (when the page can tell), up to the cap.
+ */
+export function mayMoveOn(option: ScanOption, dwellMs: number, litForMs: number, speaking?: () => boolean, speed: number = currentVoiceSpeed): boolean {
+  if (litForMs < dwellFor(option, dwellMs, speed)) return false;
+  return !(speaking?.() === true && litForMs < waitCapMs(option, dwellMs, speed));
+}
 
 export function createScanner(config: ScannerOptions): Scanner {
   const options = [...config.options];
@@ -99,7 +125,7 @@ export function createScanner(config: ScannerOptions): Scanner {
     },
     tick(nowMs) {
       if (!started || paused || options.length < 2) return null;
-      if (nowMs - litAt < dwellFor(options[index]!, config.dwellMs)) return null;
+      if (!mayMoveOn(options[index]!, config.dwellMs, nowMs - litAt, config.speaking)) return null;
       index = (index + 1) % options.length; // wraps: it cycles until pressed
       litAt = nowMs;
       return options[index]!;
@@ -126,7 +152,7 @@ export function scanningAudible(options: readonly ScanOption[], dwellMs: number,
   const problems: string[] = [];
   for (const option of options) {
     const lit = dwellFor(option, dwellMs);
-    const needed = speechMs(option.label) + 600;
+    const needed = spokenLabelMs(option) + OPTION_GAP_MS;
     if (lit < needed) {
       problems.push(
         `${label}: the option '${option.label}' is lit for ${Math.round(lit)} ms but takes about ${Math.round(needed)} ms to say.`,

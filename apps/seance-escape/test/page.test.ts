@@ -62,7 +62,7 @@ async function boot(search = '', voices: { name: string; lang: string; default?:
   window.history.replaceState({}, '', `/${search}`);
   localStorage.clear();
   // Most tests press straight in. The menu test passes a profile with scanning on.
-  localStorage.setItem('marrow.profile', profile ?? JSON.stringify({ ...defaultProfile(), scanning: false, setupDone: true }));
+  localStorage.setItem('marrow.profile', profile ?? JSON.stringify({ ...defaultProfile(), controls: 'scan', scanning: false, setupDone: true }));
 
   const clock = { ms: 1000 };
   vi.spyOn(performance, 'now').mockImplementation(() => clock.ms);
@@ -230,7 +230,7 @@ describe('Séance Escape page', () => {
 
   it('every setting is reachable in the game, from the Settings pages', async () => {
     const { PROFILE_SETTINGS } = await import('@marrow/skeleton');
-    const page = await boot('', [], JSON.stringify({ ...defaultProfile(), setupDone: true }));
+    const page = await boot('', [], JSON.stringify({ ...defaultProfile(), controls: 'scan', setupDone: true }));
     page.key('Space', ' '); // opens the title menu
     for (let i = 0; i < 40 && page.region().at(-1) !== 'Settings'; i++) page.key('ArrowDown', 'ArrowDown');
     expect(page.region().at(-1)).toBe('Settings');
@@ -251,7 +251,7 @@ describe('Séance Escape page', () => {
   });
 
   it('one switch does everything: setup, a house setting, then into the house', async () => {
-    const page = await boot('?level=3', [], JSON.stringify(defaultProfile()));
+    const page = await boot('?level=3', [], JSON.stringify({ ...defaultProfile(), controls: 'scan' }));
     const waitFor = (re: RegExp): void => {
       for (let i = 0; i < 800 && !re.test(page.region().at(-1) ?? ''); i++) page.frames(100);
       expect(page.region().at(-1)).toMatch(re);
@@ -262,7 +262,7 @@ describe('Séance Escape page', () => {
     waitFor(/^Play by sound$/);
     page.key('Space', ' ');
     page.frames(100);
-    expect(page.region().at(-1)).toBe('Play by sound. The voice says everything. Headphones help. Séance Escape. Enter the house');
+    expect(page.region().at(-1)).toBe('Play by sound. One button. The voice says everything. Headphones help. Séance Escape. Enter the house');
     waitFor(/^Settings$/);
     page.key('Space', ' ');
     page.frames(100);
@@ -359,7 +359,7 @@ describe('the run loop', () => {
   });
 
   it('the setting is reached with one switch, and says its new value', async () => {
-    const page = await boot('?level=3', [], JSON.stringify(defaultProfile()));
+    const page = await boot('?level=3', [], JSON.stringify({ ...defaultProfile(), controls: 'scan' }));
     const waitFor = (re: RegExp): void => {
       for (let i = 0; i < 1200 && !re.test(page.region().at(-1) ?? ''); i++) page.frames(100);
       expect(page.region().at(-1)).toMatch(re);

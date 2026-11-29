@@ -23,7 +23,7 @@ async function boot(profile: Record<string, unknown> = {}, stored: Record<string
   document.body.innerHTML = /<body>([\s\S]*)<\/body>/.exec(PAGE)![1]!.replace(/<script[\s\S]*?<\/script>/g, '');
   window.history.replaceState({}, '', '/?level=1');
   localStorage.clear();
-  localStorage.setItem('marrow.profile', JSON.stringify({ ...defaultProfile(), scanning: false, setupDone: true, ...profile }));
+  localStorage.setItem('marrow.profile', JSON.stringify({ ...defaultProfile(), controls: 'scan', scanning: false, setupDone: true, ...profile }));
   for (const [k, v] of Object.entries(stored)) localStorage.setItem(k, v);
   const clock = { ms: 1000 };
   vi.spyOn(performance, 'now').mockImplementation(() => clock.ms);

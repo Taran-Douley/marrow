@@ -26,6 +26,8 @@ export interface SceneState {
   room?: string;
   /** How long ago you were caught, in ms, so the red wash can arrive slowly with Gentle scares on. */
   caughtSinceMs?: number;
+  /** Direct controls: the ways out are lit doorways in the picture, so no list of options is drawn. */
+  direct?: boolean;
 }
 
 /**
@@ -167,7 +169,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, profile: Profile, scene
 
   // The options: a label for each, the lit one marked with an arrow and a box, so it is not colour alone.
   // Over the 3D view they sit under the map; on the flat map, in the middle column.
-  if (s.phase === 'choosing' || s.phase === 'hidden') {
+  if (!scene.direct && (s.phase === 'choosing' || s.phase === 'hidden')) {
     const lines = s.options.map((o): PanelLine => ({ text: o.label, bold: true, lit: o.id === s.lit }));
     const box = overlay
       ? { x: WIDTH - MARGIN - COLUMN, y: oy + cell * maze.height + 18, width: COLUMN }

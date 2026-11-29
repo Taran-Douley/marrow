@@ -17,7 +17,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
   { id: 'gameplay', title: 'Gameplay', help: 'How fast it goes, and how much help you get.' },
   { id: 'audio', title: 'Audio', help: 'Music, cues, the voice, and how loud each is.' },
   { id: 'display', title: 'Display', help: 'The picture, the size of the words, colours and motion.' },
-  { id: 'accessibility', title: 'Accessibility', help: 'Ways to play, set up in one choice. Scanning speed.' },
+  { id: 'accessibility', title: 'Accessibility', help: 'Ways to play, set up in one choice. Controls, and one-button scanning speed.' },
   { id: 'data', title: 'Data', help: 'Your results, and the level you play.' },
 ];
 
@@ -44,6 +44,7 @@ const HOME: Record<string, SettingsPage['id']> = {
   contrast: 'display',
   colours: 'display',
   motion: 'display',
+  controls: 'accessibility',
   dwell: 'accessibility',
   announce: 'accessibility',
 };
@@ -65,11 +66,13 @@ export const SETTING_HELP: Readonly<Record<string, string>> = {
   'profile:contrast': 'High contrast is black and white with a bright outline.',
   'profile:colours': 'Colours that stay apart for every kind of colour sight. Shapes and words carry the meaning too.',
   'profile:motion': 'Reduced stops drifting and pulsing. Nothing ever flashes.',
-  'profile:dwell': 'How long each menu choice is lit before the next.',
+  'profile:controls': 'Direct plays like any game: arrows, WASD, the d-pad, a tap. One button lights each choice in turn and says it, for one switch or playing by sound.',
+  'profile:dwell': 'How long each menu choice is lit before the next. It only applies to one-button play.',
   'profile:announce': 'How much is said while you play.',
   'setup:just-play': 'Everything on, as it comes.',
-  'setup:sound': 'The voice says everything, and music steps back. Headphones help.',
-  'setup:sight': 'Large captions, and a marker for every sound.',
+  'setup:sound': 'One button. The voice says everything, and music steps back. Headphones help.',
+  'setup:sight': 'Arrow keys, a picture of every sound, and large subtitles.',
+  'setup:one-button': 'One button: every choice is lit and said in turn.',
   'setup:time': 'Slow speed, and slower scanning.',
 };
 

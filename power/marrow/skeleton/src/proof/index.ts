@@ -14,6 +14,7 @@ export type { ObjectInfo, ObjectSource, ProofInput, ProofProperty, ProofResult }
 export { WINDOW_FLOOR_MS, proofResult } from './timing';
 export { CUE_MARGIN_DB, cuesAudible, trackClearOfCues } from './audio';
 export { eventsReachTwoSenses } from './senses';
+export { directEventsKeepTwoSenses, noOptionReadAloud } from './direct';
 export { lessonProperty } from './lesson';
 export { coachInTime } from './coach';
 export { MAX_FLASHES_PER_SECOND, linesInScript, noHoldOrChord, noUnsafeFlashing, repairsKeepTheLevel, themesHaveContrast } from './presentation';

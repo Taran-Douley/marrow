@@ -1,5 +1,7 @@
 import {
   CHANNEL_IDS,
+  CONTROLS,
+  type Controls,
   PALETTES,
   SPEEDS,
   THEME_IDS,
@@ -32,8 +34,20 @@ export function defaultProfile(): Profile {
     announce: 'normal',
     voiceSpeed: 1,
     simple: false,
+    controls: 'direct',
     gentleScares: false,
   };
+}
+
+/**
+ * The controls for a profile saved before this setting existed (R9.4). Someone who chose "Play by sound"
+ * (the picture off, or the music turned down to 0.6 with the voice on) keeps scanning; everyone else plays
+ * directly. Switching is one choice away in Settings, Accessibility.
+ */
+function legacyControls(raw: Record<string, unknown>, volume: Record<string, unknown>): Controls {
+  if (raw.setupDone !== true) return 'direct';
+  if (raw.picture === false) return 'scan';
+  return raw.voice !== false && volume.music === 0.6 && volume.speech === 1 && volume.cues === 1 ? 'scan' : 'direct';
 }
 
 /** The slowest and fastest voice a player can ask for (Requirement 3.1). */
@@ -123,6 +137,7 @@ export function parseProfile(input: unknown): Profile {
     announce: pickEnum(raw.announce, ['minimal', 'normal', 'detailed'] as const, base.announce),
     voiceSpeed: validVoiceSpeed(raw.voiceSpeed),
     simple: pickBool(raw.simple, base.simple),
+    controls: pickEnum(raw.controls, CONTROLS, legacyControls(raw, volume)),
     // On by default whenever Keep it simple is on: a profile saved before this setting existed keeps that.
     gentleScares: pickBool(raw.gentleScares, pickBool(raw.simple, base.simple)),
   };
