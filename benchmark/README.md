@@ -19,6 +19,16 @@ The audit is a floor, not a verdict. It counts that sounds start, lines are spok
 
 Report the "without" column as it comes out, even where it passes checks.
 
+## The run (29 November 2026)
+
+All six builds were made with `kiro-cli chat --no-interactive --trust-all-tools` (Kiro CLI 3.0.0), each in a fresh empty folder, one attempt each, nothing fixed by hand. The three "without" builds ran first; then the power was installed with `kiro-cli powers install power/marrow`, the three "with" builds ran, and the power was uninstalled. Results: [results/results.md](results/results.md). The cleaned Kiro transcripts are in [logs/](logs), and the built games in `builds/`.
+
+| Prompt | Without | With |
+|---|---|---|
+| runner | 4 of 14 | 14 of 14 |
+| quiz | 5 of 14 | 14 of 14 |
+| rhythm | 4 of 14 | 14 of 14 |
+
 ## Calibration (already run)
 
 | Build | Score | What it is |

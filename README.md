@@ -2,6 +2,20 @@
 
 **Marrow makes a browser game playable with one switch, by sound, by sight and by touch, and proves every level can be finished before anyone plays it.**
 
+## ▶ Play now
+
+| [**Ghastly Moves**](https://taran-douley.github.io/marrow/ghastly-moves/) | [**Séance Escape**](https://taran-douley.github.io/marrow/seance-escape/) |
+|---|---|
+| A maths rhythm runner. One press jumps on the fourth beat. Seven stages, seven bosses, seven kinds of music. | A haunted house you escape by sound. Choices are read out in turn; one press picks. |
+
+Any key, click, tap or gamepad button is the switch. Try it with your eyes closed. No install, no account, and it works offline after the first visit.
+
+[![Ghastly Moves, Stage 1: the Pumpkin Patch](docs/images/ghastly-moves.png)](https://taran-douley.github.io/marrow/ghastly-moves/)
+
+**How it was built with Kiro:** [docs/kiro.md](docs/kiro.md), one page: 5 specs, 6 steering files, 8 hooks, 4 agents, a 9-tool MCP server, a power with 4 skills, and property-based proofs.
+
+**Does the power work?** The same three game prompts, built by Kiro without and with it: **4, 5 and 4 of 14 checks without; 14 of 14 with**, every time ([benchmark](benchmark/README.md)).
+
 ## Quickstart
 
 ```sh

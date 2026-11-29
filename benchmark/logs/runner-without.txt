@@ -1,0 +1,14 @@
+﻿START 2026-11-29T19:13:01.3213452+00:00
+[ERROR] (node:21892) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+[tool] Run Command
+[tool] Run Command
+[tool] Write File
+[tool] Run Command
+I built the game and the production build is in `dist/`. It type-checks and builds cleanly. I haven't opened it in a browser, so I haven't played it or checked how it looks.
+You control the ghost with one action: **Space**, **Up arrow**, a click or tap on the game, or the on-screen **Jump** button. Gravestones, crosses and fences scroll in at random. They speed up as your score rises, and the gaps always leave room for a jump. The same input starts and restarts the game, and your best score is saved in the browser.
+The scene is a night graveyard with a moon, twinkling stars, hills, dead trees, drifting fog and a glowing ghost. There's dust when it jumps, and a screen shake and a burst of particles when you hit something.
+The build uses relative paths (`base: "./"`), so you can open `dist/index.html` directly or host the folder anywhere. To work on it, run `npm run dev`. `npm run build` rebuilds `dist/`.
+The code is in `src/main.ts`, with styles in `src/style.css`.
+EXIT 0 2026-11-29T19:14:48.0847705+00:00
+DIST True

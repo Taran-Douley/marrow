@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Haunted Times Tables</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; background: #140d1f; color: #f6efe3; font: 1.2rem/1.5 "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif; }
+      main { max-width: 42rem; margin: 0 auto; padding: 1rem; text-align: center; }
+      h1 { color: #ff8a1f; font-size: 2rem; margin: 0.5rem 0; }
+      .help { color: #cfc3e6; font-size: 1rem; }
+      #score { font-weight: bold; color: #b6f36a; }
+      #question { font-size: 3rem; margin: 1rem 0; min-height: 4rem; }
+      #answers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
+      button { font: inherit; font-size: 2rem; padding: 1rem 0.5rem; border-radius: 0.75rem; border: 3px solid #ff8a1f; background: #2a1a40; color: #fff; cursor: pointer; }
+      button:hover:not(:disabled) { background: #3d2760; }
+      button:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+      button.lit { background: #ff8a1f; color: #140d1f; }
+      button.right { background: #2f8f3a; border-color: #b6f36a; }
+      button.wrong { background: #7a1f3d; border-color: #ff9ab5; }
+      button:disabled { cursor: default; }
+      #next, #start { margin-top: 1rem; font-size: 1.4rem; padding: 0.75rem 1.5rem; }
+      #feedback { min-height: 3.5rem; font-size: 1.3rem; margin-top: 1rem; }
+      #captions { width: 100%; max-width: 40rem; height: auto; margin-top: 1rem; }
+      label { display: inline-block; margin-top: 1rem; }
+      [hidden] { display: none !important; }
+      @media (prefers-reduced-motion: no-preference) { #deco { animation: bob 3s ease-in-out infinite; } }
+      @keyframes bob { 50% { transform: translateY(-6px); } }
+    </style>
+    <script type="module" crossorigin src="./assets/index-uKsbeLCs.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1><span id="deco" aria-hidden="true">🎃</span> Haunted Times Tables <span aria-hidden="true">👻</span></h1>
+      <p class="help" id="help">
+        Pick the right answer to wake no ghosts. Click or tap an answer, or press 1, 2 or 3.
+      </p>
+      <p id="score" role="status">Score: 0</p>
+      <section aria-live="off">
+        <div id="question" aria-hidden="true"></div>
+        <div id="answers" role="group" aria-label="Answers"></div>
+        <p id="feedback"></p>
+        <button id="next" hidden>Next question</button>
+        <button id="start">Start</button>
+      </section>
+      <div id="region"></div>
+      <canvas id="captions" width="800" height="110" aria-hidden="true"></canvas>
+      <form data-marrow-ignore>
+        <label><input type="checkbox" id="switch" /> One-switch mode: answers are read out in turn, and any key or tap chooses the one being read</label><br />
+        <label><input type="checkbox" id="voice" checked /> Built-in voice (turn off if you use a screen reader; every line is still written for it)</label>
+      </form>
+    </main>
+  </body>
+</html>
