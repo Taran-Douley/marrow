@@ -144,6 +144,7 @@ export function patternEvents(pattern: BossPattern): Record<string, EventPresent
   const events: Record<string, EventPresentation> = {};
   for (const t of pattern.throws) {
     events[`boss-tell-${t.id}`] = {
+      minSpeed: TELL_MIN_VOICE_SPEED,
       say: t.tell.say,
       caption: t.tell.caption,
       sound: { hz: t.tell.hz, wave: t.tell.wave, gain: t.tell.gain, role: 'effect', shape: t.tell.shape },
@@ -248,6 +249,12 @@ export function patternByEar(pattern: BossPattern): ProofProperty {
  * words are done (at the fastest speed, where a second of words covers the most level time), there is
  * no countdown and no throw sound, and the first countdown it announces is a whole bar or more away.
  */
+/**
+ * A boss's tell sits in one bar of rest before its volley, so it is never read slower than normal: at a slower
+ * voice speed it would run into the first countdown (property 23). The Voice speed setting says so.
+ */
+export const TELL_MIN_VOICE_SPEED = 1;
+
 export function tellsClearOfCountdowns(pattern: BossPattern, voiceSpeed = 1): ProofProperty {
   return (level, input) => {
     const tm = resolveTiming(input.timing);
@@ -258,7 +265,8 @@ export function tellsClearOfCountdowns(pattern: BossPattern, voiceSpeed = 1): Pr
     for (const tell of bossTells(level)) {
       const kind = pattern.throws.find((t) => t.id === tell.id);
       if (!kind) continue;
-      const speechSeconds = (speechMs(kind.tell.say, input.voiceSpeed ?? voiceSpeed) * 1.2) / 1000;
+      // A tell is never read slower than normal, so it fits the bar it sits in (the setting says so).
+      const speechSeconds = (speechMs(kind.tell.say, Math.max(input.voiceSpeed ?? voiceSpeed, TELL_MIN_VOICE_SPEED)) * 1.2) / 1000;
       const seconds = Math.max(kind.tell.shape.seconds ?? 0, speechSeconds);
       const end = tell.at + seconds * fastest;
       const where = `${label}, the tell for ${kind.label} at ${tell.at.toFixed(2)} s`;

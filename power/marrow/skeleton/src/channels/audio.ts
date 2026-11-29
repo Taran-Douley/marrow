@@ -1,4 +1,5 @@
 import type { OutputCommand, Profile, SemanticEvent, SoundShape, Wave } from '../types';
+import { softSound } from '../gentle';
 import { EVENT_TYPES, dataNumber, dataString } from './events';
 import { trackNotes, type TrackSpec } from './track';
 
@@ -252,8 +253,11 @@ export function worldSound(
         : [];
     case EVENT_TYPES.fallReason:
       // A low bonk at once, so a fall is heard before the reason is spoken.
+      // With Gentle scares the bonk is softer and duller (Requirement 5.2); the reason is still said and written.
       return options.effects
-        ? withRecipe('fall', sound('effect', 150, 'triangle', 0.7 * cues, 0, { hzTo: 60, seconds: 0.35 }))
+        ? withRecipe('fall', sound('effect', 150, 'triangle', 0.7 * cues, 0, { hzTo: 60, seconds: 0.35 })).map((c) =>
+            profile.gentleScares && c.channel === 'sound' ? softSound(c) : c,
+          )
         : [];
     case EVENT_TYPES.atmosphere: {
       const tension = clamp01(dataNumber(event, 'tension') ?? 0.3);

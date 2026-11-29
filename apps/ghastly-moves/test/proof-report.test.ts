@@ -17,15 +17,24 @@ function build(): { markdown: string; failures: number } {
   let failures = 0;
   const floors: Record<Speed, number> = { slow: Infinity, medium: Infinity, fast: Infinity };
   const properties = new Set<number>();
+  let simpleFailures = 0;
   for (const stage of STAGES) {
     for (const boss of [false, true]) {
       const kit = createGhastlyKit(stage, { boss });
       const levels = Array.from({ length: N }, (_, i) => kit.generate(i + 1, boss ? { count: stage.boss.count } : {}));
       let passed = 0;
       for (const level of levels) {
-        const results = kit.prove(level);
+        // The level's own properties, and 26: all of them again with speech judged at voice speeds 0.5x, 1x and 2x.
+        const results = [...kit.prove(level), kit.proveVoiceSpeeds(level)];
         results.forEach((r) => properties.add(r.id));
         if (results.every((r) => r.pass)) passed += 1;
+      }
+      // 24: the same seeds made for a Keep it simple player, at every speed, ask one thing at a time.
+      for (const speed of SPEEDS) {
+        const simple = Array.from({ length: N }, (_, i) => kit.generate(i + 1, { ...(boss ? { count: stage.boss.count } : {}), simple: { speed } }));
+        const results = simple.map((l) => kit.proveSimple(l, speed));
+        results.forEach((r) => properties.add(r.id));
+        simpleFailures += results.filter((r) => !r.pass).length;
       }
       const presentation = kit.provePresentation(levels[0]);
       presentation.forEach((r) => properties.add(r.id));
@@ -52,6 +61,8 @@ function build(): { markdown: string; failures: number } {
     '',
     `Properties checked: ${[...properties].sort((a, b) => a - b).join(', ')}.`,
     '',
+    `Every level is also proved with speech at voice speeds 0.5x, 1x and 2x (property 26), and the same ${total} seeds made for a Keep it simple player ask one thing at a time at every speed (property 24): ${total * SPEEDS.length - simpleFailures} of ${total * SPEEDS.length} levels. With Gentle scares on, a sample level of each stage and every event rise no more than 12 dB in 200 ms (property 27). Every pair of characters differs in two ways or more (property 25).`,
+    '',
     `Smallest take-off window across all levels: **${Math.round(floors.slow)} ms at Slow, ${Math.round(floors.medium)} ms at Medium, ${Math.round(floors.fast)} ms at Fast.** The floors are 650 ms at Slow and 400 ms at Fast.`,
     '',
     '| Stage | Name | Levels proved | Smallest window, ms (slow / medium / fast) | Jumps cleared first try, 150 ms timing error (slow / fast) |',
@@ -61,7 +72,7 @@ function build(): { markdown: string; failures: number } {
     'The last column comes from simulated players, not people. It estimates; it does not replace testing with disabled players.',
     '',
   ].join('\n');
-  return { markdown, failures };
+  return { markdown, failures: failures + simpleFailures };
 }
 
 describe('Ghastly Moves proof report', () => {

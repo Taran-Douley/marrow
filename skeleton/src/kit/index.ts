@@ -12,7 +12,14 @@ import { createEventRegistry, type EventRegistry } from '../events';
 import { generateLevel, resolveTiming, type Level, type Timing } from '../level';
 import { EASE_START, lessonPools, type Lesson } from '../lesson';
 import { simpleLevelOptions } from '../simple';
+import { gentleLoudness } from '../gentle';
+import { SPEEDS } from '../types';
 import {
+  charactersApart,
+  coachInTime,
+  oneThingAtATime,
+  proofResult,
+  timingAtEveryVoiceSpeed,
   LevelRefused,
   eventsReachTwoSenses,
   lessonProperty,
@@ -110,6 +117,16 @@ export interface KitConfig {
   coach?: boolean;
 }
 
+/** What a game knows about the player when it serves a level: it asks for the promises that apply to them. */
+export interface ServeHow {
+  /** The player has Keep it simple on and plays at this speed: the level must ask one thing at a time (property 24). */
+  simpleAt?: Speed;
+  /** The player has Gentle scares on and plays at this speed: nothing may rise more than 12 dB in 200 ms (property 27). */
+  gentleAt?: Speed;
+  /** The player's profile, for property 27 (Keep it simple turns the music down, which only helps). */
+  profile?: Profile;
+}
+
 /** One line the game can speak, so a creator knows exactly what to record or generate. */
 export interface ScriptLine {
   text: string;
@@ -169,8 +186,27 @@ export interface Kit {
   render(event: SemanticEvent, profile?: Profile): OutputCommand[];
   /** The proof of a level. `voiceSpeed` (0.5 to 2, default 1) is the voice speed its speech estimates use. */
   prove(level: Level, label?: string, voiceSpeed?: number): ProofResult[];
-  /** The level if it passes, otherwise throws LevelRefused. */
-  refuseIfFailing(level: Level, label?: string): Level;
+  /**
+   * The level if it passes, otherwise throws LevelRefused. Besides the level's own properties it judges the
+   * promises that apply to this player (Requirement 6): 25 characters apart, 26 timing at voice speeds 0.5x, 1x and
+   * 2x, and, when `how` asks, 24 one thing at a time at the player's speed (Keep it simple) and 27 gentle loudness
+   * (Gentle scares).
+   */
+  refuseIfFailing(level: Level, label?: string, how?: ServeHow): Level;
+  /** Property 24, one thing at a time: no two decisions in the level within 2.5 s of real time at `speed`. */
+  proveSimple(level: Level, speed: Speed, label?: string): ProofResult;
+  /** Property 25, characters apart: every pair of the game's speaking characters differs in at least two ways. */
+  proveCharacters(label?: string): ProofResult;
+  /**
+   * Property 26, timing at every voice speed: the level's properties (and the coach, at every game speed) pass with
+   * speech judged at voice speeds 0.5x, 1x and 2x.
+   */
+  proveVoiceSpeeds(level: Level, label?: string): ProofResult;
+  /**
+   * Property 27, gentle loudness: with Gentle scares on, nothing the level plays (at every speed, or at `speed` when
+   * given) and nothing any event plays rises more than 12 dB within 200 ms.
+   */
+  proveGentle(level?: Level, profile?: Profile, label?: string, speed?: Speed): ProofResult;
   /** Play a level: one press jumps, a fall is explained, play restarts just before the obstacle. */
   run(options: KitRunOptions): Run;
   /** How well a score did: S, A, B or C, as a share of the best possible score for this level. */
@@ -245,6 +281,34 @@ export function createKit(config: KitConfig = {}): Kit {
     ...(extra.length > 0 ? { extra } : {}),
   });
 
+  /** Example data for each event the game can emit, so every {slot} and every position has something to work with. */
+  const sampleEvents = (): { all: SemanticEvent[]; decorative: string[] } => {
+    const object = registry.names()[0] ?? 'object';
+    const where = { x: 0.5, distance: 0.5 };
+    const builtIn: SemanticEvent[] = [
+      { type: EVENT_TYPES.approaching, at: 0, data: { object, first: true, span: 1.2 } },
+      ...[1, 2, 3, 4].map((beat) => ({ type: EVENT_TYPES.beat, at: 0, data: { object, beat } })),
+      { type: EVENT_TYPES.cleared, at: 0, data: { object } },
+      { type: EVENT_TYPES.jumped, at: 0 },
+      { type: EVENT_TYPES.landed, at: 0 },
+      { type: EVENT_TYPES.fallReason, at: 0, data: { reason: 'early' } },
+      { type: EVENT_TYPES.fallReason, at: 0, data: { reason: 'wrong', explain: 'Example.' } },
+      { type: EVENT_TYPES.judged, at: 0, data: { grade: 'perfect', streak: 5, score: 100, points: 100 } },
+      { type: EVENT_TYPES.judged, at: 0, data: { grade: 'ok', streak: 1, score: 30, points: 30 } },
+      { type: EVENT_TYPES.passed, at: 0, data: { object, streak: 1, score: 50, points: 50 } },
+      { type: EVENT_TYPES.hurt, at: 0 },
+      { type: EVENT_TYPES.levelComplete, at: 0 },
+      ...(song ? (['jump', 'flip', 'switch'] as const).map((move) => ({ type: EVENT_TYPES.portal, at: 0, data: { move } })) : []),
+      ...(config.coach ? [{ type: EVENT_TYPES.coach, at: 0, data: { object, move: 'jump' } }] : []),
+    ];
+    const own: SemanticEvent[] = events
+      .list()
+      .map((type) => ({ type, at: 0, data: { object, ...where, angle: 45, label: 'Example', summary: 'Example.' } }));
+    // Atmosphere carries no information, so there is nothing to miss: skip what the developer marks that way.
+    const decorative = [EVENT_TYPES.atmosphere, ...events.list().filter((t) => events.presentation(t)?.decorative)];
+    return { all: [...builtIn, ...own], decorative };
+  };
+
   return {
     lesson,
     song,
@@ -258,31 +322,33 @@ export function createKit(config: KitConfig = {}): Kit {
     defineObstacle: (name, options) => registry.define(name, options),
     defineObject: (name, options) => registry.define(name, options),
     proveEvents(profile = newProfile()) {
-      // Example data for each event, so every {slot} and every position has something to work with.
-      const object = registry.names()[0] ?? 'object';
-      const where = { x: 0.5, distance: 0.5 };
-      const builtIn: SemanticEvent[] = [
-        { type: EVENT_TYPES.approaching, at: 0, data: { object, first: true, span: 1.2 } },
-        ...[1, 2, 3, 4].map((beat) => ({ type: EVENT_TYPES.beat, at: 0, data: { object, beat } })),
-        { type: EVENT_TYPES.cleared, at: 0, data: { object } },
-        { type: EVENT_TYPES.jumped, at: 0 },
-        { type: EVENT_TYPES.landed, at: 0 },
-        { type: EVENT_TYPES.fallReason, at: 0, data: { reason: 'early' } },
-        { type: EVENT_TYPES.fallReason, at: 0, data: { reason: 'wrong', explain: 'Example.' } },
-        { type: EVENT_TYPES.judged, at: 0, data: { grade: 'perfect', streak: 5, score: 100, points: 100 } },
-        { type: EVENT_TYPES.judged, at: 0, data: { grade: 'ok', streak: 1, score: 30, points: 30 } },
-        { type: EVENT_TYPES.passed, at: 0, data: { object, streak: 1, score: 50, points: 50 } },
-        { type: EVENT_TYPES.hurt, at: 0 },
-        { type: EVENT_TYPES.levelComplete, at: 0 },
-        ...(song ? (['jump', 'flip', 'switch'] as const).map((move) => ({ type: EVENT_TYPES.portal, at: 0, data: { move } })) : []),
-        ...(config.coach ? [{ type: EVENT_TYPES.coach, at: 0, data: { object, move: 'jump' } }] : []),
-      ];
-      const own: SemanticEvent[] = events
-        .list()
-        .map((type) => ({ type, at: 0, data: { object, ...where, angle: 45, label: 'Example', summary: 'Example.' } }));
-      // Atmosphere carries no information, so there is nothing to miss: skip what the developer marks that way.
-      const decorative = [EVENT_TYPES.atmosphere, ...events.list().filter((t) => events.presentation(t)?.decorative)];
-      return eventsReachTwoSenses([...builtIn, ...own], (event) => renderEvent(event, profile, channels), decorative);
+      const { all, decorative } = sampleEvents();
+      return eventsReachTwoSenses(all, (event) => renderEvent(event, profile, channels), decorative);
+    },
+    proveSimple: (level, speed, label) => oneThingAtATime(level, speed, timing, label),
+    proveCharacters: (label = 'Characters') => charactersApart(characters, label),
+    proveVoiceSpeeds(level, label) {
+      return timingAtEveryVoiceSpeed((voiceSpeed) => [
+        ...prove(level, proofInput(label, voiceSpeed)),
+        // The coach, at the longest lead a player can ask for, at every game speed.
+        ...SPEEDS.map((speed) => coachInTime(level, { timing, label: label ?? `Level ${level.seed}` }, speed, 3000)),
+      ]);
+    },
+    proveGentle(level, profile, label = level ? `Level ${level.seed}` : 'Events', speed) {
+      const gentle: Profile = { ...(profile ?? newProfile()), gentleScares: true };
+      const problems: string[] = [];
+      const note = (r: ProofResult): void => void problems.push(...(r.counterexamples ?? []));
+      // The whole level: its beeps, its beds, its music, at every speed (or the one the player plays at).
+      if (level) {
+        for (const s of speed ? [speed] : SPEEDS) {
+          note(gentleLoudness(this.renderLevel(level, { ...gentle, speed: s }), timing.rates[s], `${label} at ${s}`, { simple: gentle.simple }));
+        }
+      }
+      // And each event on its own, wherever the game could say it: a scare is a single event.
+      for (const event of sampleEvents().all) {
+        note(gentleLoudness(renderEvent(event, gentle, channels), 1, `${label}, event '${event.type}'`, { simple: gentle.simple }));
+      }
+      return proofResult(27, 'Gentle loudness', problems);
     },
     generate(seed, options = {}) {
       const kinds = registry.kinds();
@@ -301,8 +367,17 @@ export function createKit(config: KitConfig = {}): Kit {
     levelEvents: (level) => levelEvents(level, timing),
     render: (event, profile = newProfile()) => renderEvent(event, profile, channels),
     prove: (level, label, voiceSpeed) => prove(level, proofInput(label, voiceSpeed)),
-    refuseIfFailing(level, label) {
-      const failures = prove(level, proofInput(label)).filter((r) => !r.pass);
+    refuseIfFailing(level, label, how = {}) {
+      const results = [
+        ...prove(level, proofInput(label)),
+        // The promises that apply to every player: who speaks is clear, and the timing holds at every voice speed.
+        this.proveCharacters(label ?? `Level ${level.seed}`),
+        this.proveVoiceSpeeds(level, label),
+        // And the ones that apply to this player: one thing at a time with Keep it simple, gentle loudness with Gentle scares.
+        ...(how.simpleAt ? [this.proveSimple(level, how.simpleAt, label)] : []),
+        ...(how.gentleAt ? [this.proveGentle(level, how.profile, label, how.gentleAt)] : []),
+      ];
+      const failures = results.filter((r) => !r.pass);
       if (failures.length > 0) throw new LevelRefused(failures);
       return level;
     },
@@ -347,6 +422,8 @@ export function createKit(config: KitConfig = {}): Kit {
       // A song gives the picture a beat to pulse on: gently, once a beat, never when motion is reduced.
       if (song) results.push(pulsesGentle([timing.beat], timing, `Tempo ${timing.beat} s`));
       results.push(this.proveEvents(profile), themesHaveContrast(), noHoldOrChord());
+      // Who speaks is clear (25), and what a scare does is gentle (27).
+      results.push(this.proveCharacters(), this.proveGentle(sample, profile, undefined, 'fast'));
       // Both ways of speaking: the usual words and the plain words of Keep it simple (R1.7).
       const spoken = (sample ? [...this.renderLevel(sample, profile), ...this.renderLevel(sample, { ...profile, simple: true })] : []).flatMap((c) =>
         c.channel === 'speech' ? [c.text] : [],
@@ -388,6 +465,7 @@ export function createKit(config: KitConfig = {}): Kit {
           if (moves.has('switch')) {
             add(phrase('portalSwitch', {}, strs), `a portal to gate mode${how}`);
             add(strs.gate, `each number gate${how}`);
+            add(strs.gateShort, `each number gate, when the voice is slower than normal${how}`);
           }
         }
       }

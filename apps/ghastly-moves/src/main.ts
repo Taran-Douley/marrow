@@ -219,6 +219,7 @@ const pictureBox = element<HTMLInputElement>('picture');
 const voiceBox = element<HTMLInputElement>('voice');
 const voiceSpeedSelect = element<HTMLSelectElement>('voicespeed');
 const simpleBox = element<HTMLInputElement>('simple');
+const gentleBox = element<HTMLInputElement>('gentle');
 // Timing help: a press any time in the countdown counts, and the move is made on the beat. The maths is still yours.
 const ASSIST_KEY = 'ghastly.assist';
 const assistBox = element<HTMLInputElement>('assist');
@@ -236,6 +237,7 @@ function syncForm(): void {
   voiceBox.checked = profile.voice;
   voiceSpeedSelect.value = String(profile.voiceSpeed);
   simpleBox.checked = profile.simple;
+  gentleBox.checked = profile.gentleScares;
   canvas.hidden = !profile.picture;
 }
 
@@ -275,7 +277,9 @@ voiceSpeedSelect.addEventListener('change', () => {
   change({ voiceSpeed: validVoiceSpeed(Number(voiceSpeedSelect.value)) });
   say(`Voice speed: ${voiceSpeedSelect.selectedOptions[0]?.text ?? ''}.`); // heard at once, at the new speed
 });
-simpleBox.addEventListener('change', () => change({ simple: simpleBox.checked }));
+// Turning Keep it simple on turns Gentle scares on too (R5.1); either can be turned off on its own afterwards.
+simpleBox.addEventListener('change', () => change({ simple: simpleBox.checked, ...(simpleBox.checked ? { gentleScares: true } : {}) }));
+gentleBox.addEventListener('change', () => change({ gentleScares: gentleBox.checked }));
 // The Start button plays at once: a mouse user does not need the scanning menu.
 element('start').addEventListener('click', () => {
   adapter.unlock();
@@ -446,7 +450,11 @@ function start(what: Kind): void {
     // Keep it simple: this player's level is spaced so no two decisions are within 2.5 s at their speed, with
     // easier numbers. The seed gives everyone else the same level as ever.
     const keep = profile.simple ? { simple: { speed: profile.speed, ease } } : {};
-    level = kit.refuseIfFailing(kit.generate(seed, { ...(count ? { count } : {}), ...keep }), `Level ${seed}`);
+    // The promises for this player are proved too: one thing at a time (Keep it simple), gentle loudness (Gentle scares).
+    level = kit.refuseIfFailing(kit.generate(seed, { ...(count ? { count } : {}), ...keep }), `Level ${seed}`, {
+      ...(profile.simple ? { simpleAt: profile.speed } : {}),
+      ...(profile.gentleScares ? { gentleAt: profile.speed, profile } : {}),
+    });
   } catch (error) {
     if (error instanceof LevelRefused) {
       say(error.message);

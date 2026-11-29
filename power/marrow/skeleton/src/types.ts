@@ -201,6 +201,11 @@ export type OutputCommand =
       speaker?: SpeakerView;
       /** False for a line that must not become the one "Say that again" repeats (a help line itself). */
       recall?: boolean;
+      /**
+       * The slowest voice speed this line is read at. A player's voice speed below it is raised to it for
+       * this line only. Used for the numbers of a gate, which must fit a countdown (property 104).
+       */
+      minSpeed?: number;
     }
   | { channel: 'captions'; senses: ['sight']; at: number; text: string; pip?: 1 | 2 | 3 | 4 }
   | { channel: 'indicator'; senses: ['sight']; at: number; flash: boolean }
@@ -247,6 +252,12 @@ export interface Profile {
    * play, never a condition. It changes nothing a player did not ask for.
    */
   simple: boolean;
+  /**
+   * Gentle scares: no jump scare and no sudden loudness. A sound that is a fright is played softer, no
+   * sound rises more than 12 dB within 200 ms, and no full-screen change is sudden. Nothing a scare told
+   * the player is taken away: the words and captions stay. On by default when `simple` is turned on.
+   */
+  gentleScares: boolean;
 }
 
 export type ProfilePatch = Partial<Omit<Profile, 'volume' | 'channels'>> & {
@@ -273,6 +284,11 @@ export interface EventPresentation {
   simple?: { say?: string; caption?: string; also?: readonly { say: string; caption?: string }[] };
   /** How the spoken line treats one already being said. Default 'wait'. See SpeechMode. */
   speech?: SpeechMode;
+  /**
+   * The slowest voice speed the line is read at (0.5 to 2). A player whose voice speed is lower hears this line at
+   * this speed. For a line that must fit a gap, such as a tell before a volley. The setting's menu should say so.
+   */
+  minSpeed?: number;
   /** Say the line in a character's voice: `{ pitch: 1.3 }` for a small ghost. */
   voice?: SpeechTone;
   /**
@@ -293,6 +309,12 @@ export interface EventPresentation {
    * noise, or last a set time. `gain` is a share of the player's cue volume.
    */
   sound?: { hz: number; wave: Wave; gain?: number; role?: SoundRole; shape?: SoundShape };
+  /**
+   * The sound is a fright (a sting, a shriek, a slam). A player with Gentle scares on hears it softer:
+   * lower, duller and never above a set loudness. The words, captions and touch of the event are not
+   * changed, so what the scare told the player is still told.
+   */
+  scare?: boolean;
   /**
    * Put the event in space. Give the event's data a `distance` (0 close to 1 far)
    * and either an `x` (-1 left to 1 right) or an `angle` (degrees: 0 ahead, 90

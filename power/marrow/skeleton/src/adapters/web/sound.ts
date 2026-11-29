@@ -1,3 +1,4 @@
+import { GentleBus, MUSIC_BUS_GAIN as MUSIC_BUS, envelopeOf } from '../../gentle';
 import type { Instrument, OutputCommand } from '../../types';
 
 // Web Audio player. Everything is synthesised, so no audio files are needed.
@@ -9,6 +10,7 @@ export interface AudioParamLike {
   value: number;
   setValueAtTime?(value: number, time: number): unknown;
   linearRampToValueAtTime?(value: number, time: number): unknown;
+  cancelScheduledValues?(time: number): unknown;
 }
 export interface OscillatorLike {
   type: string;
@@ -115,6 +117,12 @@ export interface SoundPlayer {
   muffle(on: boolean): void;
   /** Duck the music under speech: it drops by 6 dB (to half) while `on`, and comes back over a moment. */
   duck(on: boolean, to?: number): void;
+  /**
+   * Gentle scares (Requirement 5): with `on`, every sound made from now on starts with a ramp (or a lower peak, if it
+   * is too short for one) so that nothing rises more than 12 dB within 200 ms, and everything goes through a limiter
+   * on the master bus. Sounds already playing are not touched.
+   */
+  gentle(on: boolean): void;
 }
 
 /** Which sounds give way first when too many play at once. A cue is never dropped. */
@@ -125,7 +133,7 @@ interface Stoppable {
 }
 
 /** The music bus gain (was 1): the music is plainly heard. A limiter on the bus keeps the peaks clean. */
-export const MUSIC_BUS_GAIN = 1.6;
+export const MUSIC_BUS_GAIN = MUSIC_BUS;
 /** Under speech the music drops to half (6 dB), not to a third as before, and comes back in 0.4 s. */
 export const MUSIC_DUCK = 0.5;
 
@@ -184,13 +192,36 @@ export function createSoundPlayer(ctx: AudioContextLike, options: SoundOptions =
       if (limit.attack) limit.attack.value = 0.005;
       if (limit.release) limit.release.value = 0.25;
       musicFilter.connect(limit);
-      limit.connect(ctx.destination);
+      limit.connect(speakers());
     } else {
-      musicFilter.connect(ctx.destination);
+      musicFilter.connect(speakers());
     }
     return musicIn;
   };
-  const toDestination = (role: string): unknown => (role === 'music' ? musicBus() : ctx.destination);
+  /**
+   * Gentle scares: everything made while it is on goes through one limiter before the speakers, which catches
+   * what the planned ramps cannot (many sounds landing together). Made when it is first needed.
+   */
+  let gentleOn = false;
+  let masterIn: GainLike | undefined;
+  const bus = new GentleBus();
+  const speakers = (): unknown => {
+    if (!gentleOn) return ctx.destination;
+    if (masterIn) return masterIn;
+    if (!ctx.createDynamicsCompressor) return ctx.destination;
+    masterIn = ctx.createGain();
+    masterIn.gain.value = 1;
+    const limit = ctx.createDynamicsCompressor();
+    limit.threshold.value = -14;
+    limit.ratio.value = 10;
+    if (limit.knee) limit.knee.value = 6;
+    if (limit.attack) limit.attack.value = 0.003;
+    if (limit.release) limit.release.value = 0.25;
+    masterIn.connect(limit);
+    limit.connect(ctx.destination);
+    return masterIn;
+  };
+  const toDestination = (role: string): unknown => (role === 'music' ? musicBus() : speakers());
 
   const reverb = (seconds: number, music = false): ConvolverLike | undefined => {
     if (!ctx.createConvolver || !ctx.createBuffer) return undefined;
@@ -252,8 +283,25 @@ export function createSoundPlayer(ctx: AudioContextLike, options: SoundOptions =
     if (to !== undefined) param.linearRampToValueAtTime?.(to, end);
   };
 
+  /**
+   * Gentle scares: tell the master bus a sound is coming, and play the bus gain it works out from there on, so the
+   * sounds together never rise more than 12 dB within 200 ms. The bus is `GentleBus`, the one the proof runs.
+   */
+  const toBus = (cmd: SoundCommand, start: number, end: number): void => {
+    const gain = masterIn?.gain;
+    if (!gentleOn || !gain) return;
+    const peak = Math.max(0, Math.min(1, cmd.gain)) * master * (cmd.role === 'music' ? MUSIC_BUS_GAIN : 1);
+    const points = bus.add(envelopeOf({ start, end, peak }));
+    gain.cancelScheduledValues?.(start);
+    points.forEach(([t, g], i) => {
+      if (i === 0) gain.setValueAtTime?.(g, t);
+      else gain.linearRampToValueAtTime?.(g, t);
+    });
+  };
+
   /** Pan or place a finished sound, send it to the speakers (the music bus for music), and give it its room. */
   const route = (cmd: SoundCommand, amp: { connect(node: unknown): unknown }, pan: number, mono: boolean, start: number, end: number): void => {
+    toBus(cmd, start, end);
     const shape = cmd.shape ?? {};
     const target = mono ? 0 : pan;
     const panTo = mono ? undefined : shape.panTo;
@@ -711,6 +759,20 @@ export function createSoundPlayer(ctx: AudioContextLike, options: SoundOptions =
       }
       live = [];
       sounding = [];
+      // What was planned will not sound, so it no longer counts as playing, and the bus opens fully.
+      bus.clear();
+      masterIn?.gain.cancelScheduledValues?.(ctx.currentTime);
+      masterIn?.gain.setValueAtTime?.(1, ctx.currentTime);
+    },
+    gentle(on) {
+      if (on === gentleOn) return;
+      gentleOn = on;
+      if (on) speakers(); // make the bus now, so every sound from here goes through it
+      else {
+        bus.clear();
+        masterIn?.gain.cancelScheduledValues?.(ctx.currentTime);
+        masterIn?.gain.setValueAtTime?.(1, ctx.currentTime);
+      }
     },
     dropped: () => dropped,
     muffle(on) {

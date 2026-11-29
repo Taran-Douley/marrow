@@ -69,6 +69,8 @@ Speech (built): the web adapter can queue speech (`voice: { queue: true }`; Séa
 
 Walks (built): at a stop the phantom is said only when it is news (within `ghostCallNear` rooms, default 3; closer than last said; a new mood; or the chase). After `freeHintAfterCatches` catches (default 2) a free hint is given on each return.
 
+Simple and voices (built, both games): property 24, one thing at a time: with Keep it simple on, no two decisions within 2.5 s of real time, for every Ghastly level at the player's speed and every Séance house walked at every speed and dwell. Property 25, characters apart: every pair of speakers differs in at least two of pitch (0.1), pace (0.08), position (0.3) and signature (another wave, or a pitch a quarter apart). Property 26, timing at every voice speed: every timing and speech-fit property passes at voice speeds 0.5x, 1x and 2x (below normal, a gate's numbers are read in a short form no slower than 0.75x and a boss tell no slower than 1x; a run's length band moves with its speech, `runBandAt`). Property 27, gentle loudness: with Gentle scares on, the sounds together never rise more than 12 dB within 200 ms, through the same master bus (`GentleBus`) the web player uses.
+
 A failing property must produce a **plain-English counterexample**, for example: "Level 17, obstacle 4 (crypt, 1.00 s wide): no take-off point clears it. One jump covers only 0.73 s." The runtime must refuse to serve any level that fails the proof.
 
 ## Channels architecture (core design)

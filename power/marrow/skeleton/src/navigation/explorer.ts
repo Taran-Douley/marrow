@@ -74,8 +74,26 @@ export interface Exploration {
 export const RUN_SPEEDS: readonly Speed[] = ['slow', 'medium', 'fast'];
 export const RUN_DWELLS: readonly number[] = [1500, 2200, 4000];
 export const RUN_PROFILES: readonly RunProfile[] = RUN_SPEEDS.flatMap((speed) => RUN_DWELLS.map((dwellMs) => ({ speed, dwellMs })));
-/** A typical run lasts between these, in ms. */
+/** A typical run lasts between these, in ms, at normal voice speed. */
 export const RUN_BAND = { minMs: 5 * 60_000, maxMs: 8 * 60_000 } as const;
+/** The share of a clean run that is speech, at normal voice speed: between these for the houses this game serves. */
+export const RUN_SPEECH_SHARE = [0.4, 0.7] as const;
+
+/**
+ * The band a run must fit at a voice speed (R6.3). At normal speed it is RUN_BAND. A slower voice makes a run
+ * longer and a faster one shorter, because only the speech scales with it: walking and choosing do not. So the band
+ * is the normal one with its speech part, 40 to 70 percent of the run, scaled by the voice speed, taking the widest
+ * of the two. At half speed that is about 7 to 14 minutes, at twice the speed about 3 to 6.5. The setting says so.
+ */
+export function runBandAt(voiceSpeed: number): { minMs: number; maxMs: number } {
+  if (!(voiceSpeed > 0) || voiceSpeed === 1) return { ...RUN_BAND };
+  const scale = (share: number): number => 1 - share + share / voiceSpeed;
+  const [lo, hi] = RUN_SPEECH_SHARE;
+  return {
+    minMs: RUN_BAND.minMs * Math.min(scale(lo), scale(hi)),
+    maxMs: RUN_BAND.maxMs * Math.max(scale(lo), scale(hi)),
+  };
+}
 
 const RELATIVE = [
   { rel: 0, label: 'Ahead' },

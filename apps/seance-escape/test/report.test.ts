@@ -10,7 +10,7 @@ import {
   type SemanticEvent,
 } from '@marrow/skeleton';
 import { createSeanceKit } from '../src/kit';
-import { STANDARD_SIZE, serveHouse } from '../src/runs';
+import { STANDARD_SIZE, housePromises, serveHouse } from '../src/runs';
 
 // The accessibility feature list for Séance Escape, made from what its kit guarantees and kept in docs/.
 // `npm run report --workspace apps/seance-escape` rewrites it.
@@ -23,8 +23,14 @@ function build() {
   const houses = Array.from({ length: 15 }, () => {
     const served = serveHouse(counter, STANDARD_SIZE)!;
     counter = served.seed + 1;
-    return proveMaze(served.maze, `House ${served.seed}`, { runLength: true });
+    // The house proof, and the promises of simple-and-voices: 24 one thing at a time, 26 timing at every voice speed.
+    return [
+      ...proveMaze(served.maze, `House ${served.seed}`, { runLength: true }),
+      ...housePromises(served.maze, `House ${served.seed}`, { lengthProven: true, simple: true }),
+      kit.proveCharacters(),
+    ];
   });
+  const gentle = kit.proveGentle(undefined, { ...kit.newProfile(), gentleScares: true });
   const at = (type: string, data?: Record<string, unknown>): SemanticEvent => (data ? { type, at: 0, data } : { type, at: 0 });
   const commands = [
     ...kit.render(at('atmosphere', { bar: 0, tension: 0.8, span: 2 })),
@@ -41,6 +47,7 @@ function build() {
     { id: scanning.id, name: scanning.name, pass: scanning.pass },
     { id: 8, name: 'Every event reaches two senses', pass: senses.pass },
     { id: 13, name: 'Cues audible over ambience', pass: cuesAudible(commands).pass },
+    { id: gentle.id, name: gentle.name, pass: gentle.pass },
   ].sort((a, b) => a.id - b.id);
   return accessibilityReport(factsFromKit(kit, proof, { game: 'Séance Escape', directionalSound: true, cameraMotion: true }));
 }

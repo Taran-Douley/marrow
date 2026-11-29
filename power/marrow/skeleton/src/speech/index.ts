@@ -1,4 +1,4 @@
-import { speechMs } from '../scanning';
+import { speechMs, voiceSpeedNow } from '../scanning';
 import type { Character, OutputCommand, Signature, SpeakerView } from '../types';
 
 // Character voices: who says a line, how they sound, and the short sound they make first.
@@ -16,6 +16,20 @@ export const SIGNATURE_GAP_MS = 80;
 export const NARRATOR = 'narrator';
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
+
+/**
+ * The numbers of a gate must be said between the first beep and the fourth beat, which at Fast is about a
+ * second. A voice at half speed cannot do that, so for them (and only them): below normal voice speed the
+ * two numbers are read in the short form ("12, 35", not "12 or 35?"), and never slower than this speed.
+ * The caption still shows both numbers, and the setting says so (R6.3, property 104).
+ */
+export const GATE_SHORT_BELOW_SPEED = 1;
+export const GATE_MIN_VOICE_SPEED = 0.75;
+
+/** Which wording a gate's numbers are read in at a voice speed, and the slowest they are read at. */
+export function gateReading(voiceSpeed: number): { key: 'gate' | 'gateShort'; minSpeed: number } {
+  return { key: voiceSpeed < GATE_SHORT_BELOW_SPEED ? 'gateShort' : 'gate', minSpeed: GATE_MIN_VOICE_SPEED };
+}
 
 /** Time a signature adds before its line, in ms. 0 for a character with none. */
 export function signatureLeadMs(who: { signature?: Signature | undefined } | undefined): number {
@@ -53,8 +67,10 @@ export function validateCharacters(characters: Readonly<Record<string, Character
  * Zero for anything that is not speech. Use this, not `speechMs` alone, for every wait on words.
  */
 export function spokenMs(cmd: OutputCommand, speed?: number): number {
-  // The words scale with the player's voice speed. The signature and its pause do not.
-  return cmd.channel === 'speech' ? (speed === undefined ? speechMs(cmd.text) : speechMs(cmd.text, speed)) + signatureLeadMs(cmd.speaker) : 0;
+  if (cmd.channel !== 'speech') return 0;
+  // The words scale with the player's voice speed (a line may set the slowest it is read at). The signature and its pause do not.
+  const at = speed ?? voiceSpeedNow();
+  return speechMs(cmd.text, cmd.minSpeed !== undefined ? Math.max(at, cmd.minSpeed) : at) + signatureLeadMs(cmd.speaker);
 }
 
 /** The total of `spokenMs` over some commands. */
@@ -104,9 +120,12 @@ export function charactersTooAlike(characters: Readonly<Record<string, Character
       const b = characters[ids[j]!]!;
       const apart = differences(a, b);
       if (apart.length < 2) {
+        const gap = (x: number | undefined, y: number | undefined, fallback: number): number => Math.abs((x ?? fallback) - (y ?? fallback));
         problems.push(
           `${label}: ${a.name ?? ids[i]} and ${b.name ?? ids[j]} differ only in ${apart.length === 0 ? 'nothing' : apart[0]}. ` +
-            `They need to differ in at least two of pitch, rate, position and signature, so a player can tell who is speaking.`,
+            `Their pitch is ${gap(a.pitch, b.pitch, 1).toFixed(2)} apart (it needs ${PITCH_APART}), their pace ${gap(a.rate, b.rate, 1).toFixed(2)} (${RATE_APART}), ` +
+            `their position ${gap(a.pan, b.pan, 0).toFixed(2)} (${POSITION_APART}), and their signatures ${signaturesDiffer(a.signature, b.signature) ? 'differ' : 'are too alike'}. ` +
+            `They need to differ in at least two of these, so a player can tell who is speaking.`,
         );
       }
     }

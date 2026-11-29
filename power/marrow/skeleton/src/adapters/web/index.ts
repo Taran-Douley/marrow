@@ -170,7 +170,10 @@ export function createWebAdapter(options: WebAdapterOptions): WebAdapter {
   const getAudio = (): SoundPlayer | undefined => {
     if (audio) return audio;
     const ctx = options.audioContext ?? (typeof AudioContext !== 'undefined' ? new AudioContext() : undefined);
-    if (ctx) audio = createSoundPlayer(ctx, options.sound);
+    if (ctx) {
+      audio = createSoundPlayer(ctx, options.sound);
+      audio.gentle(gentleNow);
+    }
     return audio;
   };
 
@@ -267,11 +270,15 @@ export function createWebAdapter(options: WebAdapterOptions): WebAdapter {
   let unbind: (() => void) | undefined;
   let ducking = false;
   let simpleNow = false;
+  /** Gentle scares: told to the sound player when it is made, and again whenever the profile changes. */
+  let gentleNow = false;
 
   /** Tell the estimates and the sound how the player plays: their voice speed and Keep it simple. */
   const follow = (profile: Profile): Profile => {
     setVoiceSpeed(profile.voiceSpeed);
     simpleNow = profile.simple;
+    gentleNow = profile.gentleScares;
+    audio?.gentle(gentleNow);
     return profile;
   };
 
@@ -303,7 +310,8 @@ export function createWebAdapter(options: WebAdapterOptions): WebAdapter {
                 mode: cmd.mode,
                 key: cmd.key,
                 tone: cmd.tone,
-                speed: profile.voiceSpeed,
+                // A line may set the slowest it is read at (a gate's numbers), whatever the player's voice speed.
+                speed: cmd.minSpeed !== undefined ? Math.max(profile.voiceSpeed, cmd.minSpeed) : profile.voiceSpeed,
                 ...(cmd.recall === false ? { recall: false } : {}),
                 ...(cmd.speaker
                   ? {

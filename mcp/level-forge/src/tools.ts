@@ -6,9 +6,14 @@ import {
   idealPress,
   mergeProof,
   isSolid,
+  oneThingInHouse,
   personaReport,
+  proofResult,
   proveMaze,
   proveRunLength,
+  RUN_DWELLS,
+  RUN_PROFILES,
+  timingAtEveryVoiceSpeed,
   reviewLevel,
   reviewLevels,
   takeoffWindow,
@@ -143,14 +148,30 @@ const proveLevelTool: Tool = {
     properties: {
       seed: { type: 'integer', minimum: 0 },
       level: { type: 'object', description: 'A hand-made level: {seed?, obstacles: [{kind, start, width, value?, solid?}]}. Use instead of seed.' },
+      promises: {
+        type: 'boolean',
+        description:
+          'Also prove the promises of Keep it simple and voices: 25 characters apart, 26 every property again with speech at voice speeds 0.5x, 1x and 2x, 27 gentle loudness (with Gentle scares on, nothing rises more than 12 dB in 200 ms).',
+      },
+      simpleAt: {
+        enum: ['slow', 'medium', 'fast'],
+        description: 'Make the level (from the seed) for a Keep it simple player at this speed, and prove 24: no two decisions within 2.5 s.',
+      },
       game: gameSchema,
     },
   },
   run(args) {
     const kit = buildKit(asGame(args));
-    const level = levelFromArgs(args, kit);
+    if (args.promises !== undefined && typeof args.promises !== 'boolean') throw new ArgumentError("'promises' must be true or false.");
+    if (args.simpleAt !== undefined && !SPEEDS.includes(args.simpleAt as Speed)) throw new ArgumentError("'simpleAt' must be 'slow', 'medium' or 'fast'.");
+    const simpleAt = args.simpleAt as Speed | undefined;
+    const level = simpleAt && args.level === undefined ? kit.generate(seedOf(args.seed ?? 1), { simple: { speed: simpleAt } }) : levelFromArgs(args, kit);
     const label = args.level !== undefined ? 'This level' : `Level ${level.seed}`;
-    const results = kit.prove(level, label);
+    const results = [
+      ...kit.prove(level, label),
+      ...(simpleAt ? [kit.proveSimple(level, simpleAt, label)] : []),
+      ...(args.promises === true ? [kit.proveCharacters(label), kit.proveVoiceSpeeds(level, label), kit.proveGentle(level, undefined, label)] : []),
+    ];
     const passed = results.every((r) => r.pass);
     return { text: describeResults(results, label), data: { passed, results: resultRows(results) } };
   },
@@ -278,6 +299,11 @@ const proveHouseTool: Tool = {
         description:
           'Also prove the run length (207): a clean run, by a player who does not know the house, takes 5 to 8 minutes at every speed (slow, medium, fast) and every scanning dwell (1500, 2200, 4000 ms). Séance Escape serves 12 by 10 houses with 3 relics, and skips the ones that fail.',
       },
+      promises: {
+        type: 'boolean',
+        description:
+          'Also prove the promises of Keep it simple and voices: 24 walked with Keep it simple at every speed and dwell, no choice is asked within 2.5 s of the one before; 26 with runLength, the run length fits at voice speeds 0.5x, 1x and 2x (longer at a slower voice, see runBandAt).',
+      },
     },
     required: ['seed'],
   },
@@ -308,6 +334,15 @@ const proveHouseTool: Tool = {
         house = generateMaze(seed, options);
       }
       results = proveMaze(house, `House ${seed}`, args.runLength === true ? { runLength: true } : {});
+      if (args.promises !== undefined && typeof args.promises !== 'boolean') throw new ArgumentError("'promises' must be true or false.");
+      if (args.promises === true) {
+        const walked = house;
+        const problems = SPEEDS.flatMap((speed) => RUN_DWELLS.flatMap((dwellMs) => oneThingInHouse(walked, { speed, dwellMs }, `House ${seed}`).counterexamples ?? []));
+        results.push(proofResult(24, 'One thing at a time', problems));
+        if (args.runLength === true) {
+          results.push(timingAtEveryVoiceSpeed((voiceSpeed) => [proveRunLength(walked, `House ${seed}`, { profiles: RUN_PROFILES.map((p) => ({ ...p, voiceSpeed })) })]));
+        }
+      }
     } catch (error) {
       throw new ArgumentError(error instanceof Error ? error.message : String(error));
     }

@@ -53,7 +53,8 @@ describe('presentation proofs', () => {
       fc.property(fc.integer({ min: 1, max: 100_000 }), (seed) => {
         const results = kit.provePresentation(kit.generate(seed));
         expect(results.filter((r) => !r.pass).map((r) => r.counterexample)).toEqual([]);
-        expect(results.map((r) => r.id).sort((a, b) => a - b)).toEqual([7, 8, 9, 10, 11]);
+        // 25 characters apart and 27 gentle loudness joined the presentation properties (simple-and-voices R6).
+        expect(results.map((r) => r.id).sort((a, b) => a - b)).toEqual([7, 8, 9, 10, 11, 25, 27]);
       }),
       { numRuns: 40 },
     );

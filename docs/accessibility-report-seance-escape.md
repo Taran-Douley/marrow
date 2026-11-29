@@ -47,10 +47,25 @@ Not built, not applicable, or a proof is failing.
 | Playable with Buttons Only | A gamepad button works as the switch during play, but the settings menus need a pointer or keyboard, so it is not claimed. |
 | Chat Speech-to-Text & Text-to-Speech | Does not apply: there is no chat. |
 
+## Ways to play, and their limits
+
+| Feature | What it does | What it does not do |
+|---|---|---|
+| Keep it simple | Asks one thing at a time: no two decisions within 2.5 seconds at the chosen speed, easier numbers that adapt, plain words and quieter music. Proof 24 passes. | It does not change the game for players who leave it off, and nobody with a learning disability has tried it yet. |
+| Character voices | Each speaker has a name in the captions, its own pitch and pace, and a short sound before each line, placed left or right. Proof 25 passes. | The browser voice itself cannot be placed or filtered; only the short sound is placed. |
+| Voice speed | The voice from half speed to twice as fast, with every wait on words worked out at that speed. Proof 26 passes. | Below normal speed, words that must fit a countdown (a gate’s numbers, a boss’s warning) stay a little quicker, and a run takes longer. |
+| Say that again, and where am I | Two lines a player can ask for at any time, in menus and in play, written and spoken. | In Ghastly Moves they are not offered inside a countdown; R and W work at any time. |
+| Plain words | With Keep it simple on, the lines are short sentences with no idioms. | The plain words were written by the authors and have not been checked with readers. |
+| Gentle scares | Frights are softer and duller, a full-screen change arrives slowly, and no sound rises more than 12 dB within 200 ms. Proof 27 passes. | It does not remove what a scare tells you: the words and captions stay. The browser voice is not limited, as it cannot be routed through the sound player. |
+
 ## Proof properties behind this list
 
 - Pass: 8 Every event reaches two senses
 - Pass: 13 Cues audible over ambience
+- Pass: 24 One thing at a time
+- Pass: 25 Characters apart
+- Pass: 26 Timing at every voice speed
+- Pass: 27 Gentle loudness
 - Pass: 102 Every option can be heard
 - Pass: 201 Exit reachable
 - Pass: 202 Shortest route safe

@@ -1,5 +1,8 @@
+import { SIMPLE_GAP_MS } from '../simple';
+import type { Speed } from '../types';
+import { NAV_EVENTS, createWalk } from './walk';
 import { proofResult, type ProofResult } from '../proof';
-import { RUN_BAND, RUN_PROFILES, estimateRunMs, runLengthWords, type ExplorerMaze, type RunLines, type RunProfile } from './explorer';
+import { RUN_PROFILES, estimateRunMs, runBandAt, runLengthWords, type ExplorerMaze, type RunLines, type RunProfile } from './explorer';
 import { PERK_IDS } from './perks';
 import { distancesFrom, indexOf, neighbour, opposite, openings, sameCell, simulateRitual, type Cell, type Maze } from './maze';
 
@@ -35,14 +38,16 @@ export interface RunLengthOptions {
 
 /** Property 207. Exported so a game can judge a house by its own profiles and words. */
 export function proveRunLength(maze: ExplorerMaze, label: string, options: RunLengthOptions = {}): ProofResult {
-  const band = options.band ?? RUN_BAND;
   const profiles = options.profiles ?? RUN_PROFILES;
   const problems: string[] = [];
   for (const profile of profiles) {
+    // At a voice speed other than normal the band moves with the speech in it (see runBandAt).
+    const band = options.band ?? runBandAt(profile.voiceSpeed ?? 1);
     const ms = estimateRunMs(maze, profile, options.lines);
     if (ms < band.minMs || ms > band.maxMs) {
+      const voice = profile.voiceSpeed !== undefined && profile.voiceSpeed !== 1 ? ` and the voice at ${profile.voiceSpeed}x` : '';
       problems.push(
-        `${label}: at ${profile.speed} speed with a ${profile.dwellMs} ms dwell a clean run takes about ${runLengthWords(ms)}. ` +
+        `${label}: at ${profile.speed} speed with a ${profile.dwellMs} ms dwell${voice} a clean run takes about ${runLengthWords(ms)}. ` +
           `A run must take ${runLengthWords(band.minMs)} to ${runLengthWords(band.maxMs)}.`,
       );
     }
@@ -140,4 +145,69 @@ function proveStructure(maze: Maze, label: string): ProofResult[] {
   if (!isRoom(maze.exit)) placed.push(`${label}: the exit is not a room, so the sealed door cannot stop you.`);
   results.push(proofResult(205, 'Ritual route safe', ritual), proofResult(206, 'Ritual well placed', placed));
   return results;
+}
+
+export interface OneThingOptions {
+  speed: Speed;
+  /** The scanning dwell, in ms. */
+  dwellMs: number;
+  /** How much of the walk to play, in ms. Default three minutes, or until the escape. */
+  playMs?: number;
+}
+
+/**
+ * Property 24 for a house, one thing at a time: with Keep it simple on, the walk never asks for a choice sooner
+ * than 2.5 s after the one before (R1.2), and each stop asks one thing, which way to go (R1.4). It plays the
+ * house as the quickest possible player: one who presses the moment the first option is read, with every line
+ * taking no time at all, so nothing else holds the next choice back.
+ */
+export function oneThingInHouse(maze: Maze, options: OneThingOptions, label = `House ${maze.seed}`): ProofResult & { choices: number; escaped: boolean; shortestGapMs: number } {
+  const problems: string[] = [];
+  const stepMs = 20;
+  const playMs = options.playMs ?? 180_000;
+  let pending: { at: number; id: string; index: number; count: number } | null = null;
+  let lastPress = -Infinity;
+  let choices = 0;
+  let shortest = Infinity;
+  const walk = createWalk({
+    maze,
+    speed: options.speed,
+    dwellMs: options.dwellMs,
+    startMs: 0,
+    simple: true,
+    speechMs: () => 0,
+    help: () => 0,
+    emit(event) {
+      if (event.type !== NAV_EVENTS.option) return;
+      const d = event.data ?? {};
+      const index = Number(d.index);
+      if (index !== 1 || pending) return;
+      pending = { at: event.at * 1000, id: String(d.id), index, count: Number(d.count) };
+    },
+  });
+  for (let now = 0; now <= playMs; now += stepMs) {
+    walk.advance(now);
+    const offer = pending as { at: number; id: string; index: number; count: number } | null;
+    if (offer) {
+      const gap = offer.at - lastPress;
+      shortest = Math.min(shortest, gap);
+      if (gap < SIMPLE_GAP_MS - 1e-6 && problems.length < 5) {
+        problems.push(
+          `${label} at ${options.speed} speed with a ${options.dwellMs} ms dwell: a choice is asked ${Math.round(gap)} ms after the one before. ` +
+            `With Keep it simple it must be at least ${SIMPLE_GAP_MS} ms, so it is ${Math.round(SIMPLE_GAP_MS - gap)} ms too soon.`,
+        );
+      }
+      const ways = walk.snapshot().options.filter((o) => o.id.startsWith('dir:')).length;
+      const others = walk.snapshot().options.filter((o) => ['listen', 'search', 'hide', 'hint'].includes(o.id)).length;
+      if (walk.snapshot().phase === 'choosing' && ways > 0 && others > 0 && problems.length < 5) {
+        problems.push(`${label}: a stop offers the ways and ${others} other choices at once. With Keep it simple it must ask one thing: which way.`);
+      }
+      pending = null;
+      walk.press(now);
+      lastPress = now;
+      choices += 1;
+    }
+    if (walk.snapshot().phase === 'escaped') break;
+  }
+  return { ...proofResult(24, 'One thing at a time', problems), choices, escaped: walk.snapshot().phase === 'escaped', shortestGapMs: shortest };
 }

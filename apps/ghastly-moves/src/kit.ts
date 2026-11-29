@@ -100,6 +100,8 @@ export function createGhastlyKit(what: number | Stage | Lesson, options: Ghastly
         say: '{boss}! {prompt} Hit {need} times to win.',
         simple: { say: '{boss} is here. {prompt} Get {need} right to win.' },
         caption: '{boss}: hit {need} times',
+        // The rumble as the boss arrives is a fright: softer with Gentle scares. The words say the same.
+        scare: true,
         sound: { hz: 110, wave: 'square', gain: 0.7, role: 'effect', shape: { hzTo: 65, filterHz: 600, seconds: 0.9 } },
         haptic: [200, 80, 200],
       },
@@ -114,8 +116,9 @@ export function createGhastlyKit(what: number | Stage | Lesson, options: Ghastly
         sound: { hz: 120, wave: 'square', gain: 0.5, role: 'effect', shape: { hzTo: 70, filterHz: 900, seconds: 0.2 } },
         haptic: [50, 30, 50],
       },
-      // A mistake: the boss laughs. The reason and the lesson still come in words.
+      // A mistake: the boss laughs. The reason and the lesson still come in words. Softer with Gentle scares.
       'boss-laugh': {
+        scare: true,
         sound: { hz: 196, wave: 'triangle', gain: 0.5, role: 'effect', shape: { hzTo: 330, filterHz: 1600, seconds: 0.6 } },
         haptic: [80, 40, 80, 40, 80],
       },
@@ -130,6 +133,7 @@ export function createGhastlyKit(what: number | Stage | Lesson, options: Ghastly
         say: '{boss} laughs. You hit {hits} times. You need {need}. You can do it. Press any key to try again.',
         simple: { say: 'You got {hits}. You need {need}. Press any key to try again.' },
         caption: '{hits} hits. Need {need}. Try again',
+        scare: true,
         sound: { hz: 150, wave: 'triangle', gain: 0.5, role: 'effect', shape: { hzTo: 80, seconds: 0.5 } },
         haptic: [120],
       },
