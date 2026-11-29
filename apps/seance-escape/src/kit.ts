@@ -133,12 +133,14 @@ export function createSeanceKit(options: SeanceKitOptions = {}): Kit {
       },
       menu: {
         say: 'Séance Escape. Press any key to begin. Escape comes back here.',
+        simple: { say: 'Séance Escape. Press any key to begin.' },
         speech: 'cut-in',
         caption: 'Press any key to begin',
       },
       // A run won: you escaped. The facts of the run, then the next house is one press away.
       summary: {
         say: 'You escaped and banished the phantom! {facts} Rank {rank}, {score} points. You heard {whispers} of {whisperTotal} whispers. Press any key to enter a new house, or Escape for the menu.',
+        simple: { say: 'You got out! {facts} Press any key to enter a new house.' },
         caption: 'Escaped! Rank {rank}: {score} points. {time}. Caught {catches} times.',
         sound: { hz: 523, wave: 'sine', gain: 0.6, role: 'reward', shape: { hzTo: 784, seconds: 1.2 } },
         haptic: [60, 60, 120],
@@ -192,12 +194,14 @@ export function createSeanceKit(options: SeanceKitOptions = {}): Kit {
       'walk-hint': { say: '{line}', speaker: 'mabel', caption: '{line}' },
       'walk-hide': {
         say: 'You hide in the wardrobe. Hold your breath.',
+        simple: { say: 'You hide in the wardrobe. Be quiet.' },
         caption: 'Hiding. Hold your breath.',
         sound: { hz: 0, wave: 'sine', gain: 0.4, role: 'effect', shape: { noise: true, filterHz: 500, filterTo: 200, seconds: 0.5 } },
         haptic: [40],
       },
       'walk-unhide': {
         say: 'You creep out.',
+        simple: { say: 'You come out.' },
         caption: 'You creep out.',
         sound: { hz: 0, wave: 'sine', gain: 0.35, role: 'effect', shape: { noise: true, filterHz: 400, filterTo: 700, seconds: 0.5 } },
       },
@@ -266,6 +270,7 @@ export function createSeanceKit(options: SeanceKitOptions = {}): Kit {
       'ghost-call': {
         spatial: true,
         say: 'Phantom {side}, {range}.{mood}',
+        simple: { say: 'The ghost is {side}, {range}.{mood}' },
         caption: 'Phantom {side}, {range}',
       },
       // The great bell, tolling in the Front Hall: the way out.
@@ -355,6 +360,7 @@ export function createSeanceKit(options: SeanceKitOptions = {}): Kit {
       },
       escaped: {
         say: 'You ring the great bell. The phantom shrieks, and is gone. The door swings open. You escaped!',
+        simple: { say: 'You ring the bell. The ghost is gone. The door opens. You got out!' },
         caption: 'You escaped!',
         sound: { hz: 523, wave: 'sine', gain: 0.8, role: 'reward', shape: { hzTo: 1047, seconds: 1.4 } },
         haptic: [60, 60, 200],

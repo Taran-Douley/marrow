@@ -1,4 +1,5 @@
 import type { Brief } from './brief';
+import { referenceLine } from './guidelines';
 import { AREAS, suggestionsFor, type Area, type Suggestion } from './suggestions';
 
 // The plan (Requirements A4 and A5): every suggestion with the developer's decision and note, as a
@@ -65,7 +66,8 @@ export function planMarkdown(plan: Plan): string {
       lines.push(`  - Why: ${i.why}`);
       lines.push(`  - Helps: ${i.helps}.`);
       lines.push(`  - How: ${HOW_WORDS[i.how.kind]}. ${i.how.detail}`);
-      lines.push(`  - Guideline: ${i.guideline}.`);
+      lines.push(`  - Guideline: ${i.guideline === 'none' ? 'none (no matching guideline item)' : referenceLine(i.guideline)}`);
+      if (i.alsoSee.length > 0) lines.push(`  - Also see: ${i.alsoSee.map(referenceLine).join('; ')}`);
       lines.push(`  - ESA tag: ${i.esa.length > 0 ? i.esa.join(', ') : 'none (no ESA tag covers this yet)'}.`);
       lines.push(`  - Note: ${i.note}`);
     }
@@ -104,7 +106,7 @@ export function parsePlan(markdown: string, brief: Brief): Plan {
   for (const [id, d] of decisions) {
     if (items.some((i) => i.id === id) || d.decision === 'undecided') continue;
     const title = new RegExp(`^- \\[[ xX-]\\] \`${id}\` (.*?)(?: \\*\\*.*)?$`, 'm').exec(markdown)?.[1] ?? id;
-    items.push({ id, area: 'features', title, why: '', helps: '', guideline: '', esa: [], how: { kind: 'by-hand', detail: '' }, ...d, isNew: false, noLongerFits: true });
+    items.push({ id, area: 'features', title, why: '', helps: '', guideline: 'none', alsoSee: [], esa: [], how: { kind: 'by-hand', detail: '' }, ...d, isNew: false, noLongerFits: true });
   }
   return { ...known, items };
 }

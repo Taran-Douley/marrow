@@ -7,6 +7,8 @@ export { AREAS, RULE_IDS, contextOf, suggestionsFor } from './suggestions';
 export type { Area, BuildKey, How, Suggestion } from './suggestions';
 export { CUE_FLOOR_HZ, PALETTES, PALETTE_ROLES, paletteProof } from './palette';
 export type { Palette, PaletteRole, PaletteSound } from './palette';
+export { ALL_REFERENCES, ESA_TAGS_URL, GAG, GAG_SITE, WCAG, XBOX, referenceLine } from './guidelines';
+export type { GagArea, GagLevel, Reference } from './guidelines';
 export { accepted, advise, parsePlan, planMarkdown } from './plan';
 export type { Decision, Plan, PlanItem } from './plan';
 export { assistByDefault, buildFromPlan, generatedModule } from './build';

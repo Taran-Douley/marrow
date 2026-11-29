@@ -1,4 +1,11 @@
 import {
+  HELP_AGAIN,
+  HELP_AGAIN_LABEL,
+  HELP_WHERE,
+  HELP_WHERE_LABEL,
+  isHelpId,
+  speechMs,
+  validVoiceSpeed,
   DEFAULT_WALK_SETTINGS,
   runLengthWords,
   EVENT_TYPES,
@@ -30,7 +37,7 @@ import {
   type WalkSnapshot,
 } from '@marrow/skeleton';
 import { NARRATOR_BROWSER_VOICES, clipsBySlug, createVoiceClips, createWebAdapter, drawMenu, registerOffline } from '@marrow/skeleton/web';
-import { MABEL, PASSAGE, RELICS, ROOM_EVENT_STYLES, SEARCH_LINES, WARDROBE, WHISPERS, nameRooms, sideWord, type Floor, type RoomInfo, type RoomKind } from './content';
+import { MABEL, MABEL_SIMPLE, PASSAGE, RELICS, ROOM_EVENT_STYLES, SEARCH_LINES, WARDROBE, WHISPERS, nameRooms, sideWord, type Floor, type RoomInfo, type RoomKind } from './content';
 import { CLOSE_RANGE, heartRate, heartWords } from './dread';
 import { GUIDE, type GuideItem } from './guide';
 import { FRIGHTS, createSeanceKit, type Fright } from './kit';
@@ -118,6 +125,8 @@ const adapter = createWebAdapter({
   region: element('announcements'),
   // Story lines are long: each one finishes before the next begins, so nothing is cut off.
   voice: { browser: browserVoice, queue: true, clips: (text) => voiceClips.lookup(text) },
+  // R says the last line again and W says where you are. They are not the switch.
+  helpKeys: true,
 });
 
 let profile: Profile = adapter.withOsPreferences(adapter.loadProfile() ?? kit.newProfile());
@@ -149,6 +158,8 @@ let bestScore = 0;
 const speedSelect = element<HTMLSelectElement>('speed');
 const pictureBox = element<HTMLInputElement>('picture');
 const voiceBox = element<HTMLInputElement>('voice');
+const voiceSpeedSelect = element<HTMLSelectElement>('voicespeed');
+const simpleBox = element<HTMLInputElement>('simple');
 const levelInput = element<HTMLInputElement>('level');
 const sizeSelect = element<HTMLSelectElement>('size');
 const voicePick = element<HTMLSelectElement>('voicepick');
@@ -178,6 +189,8 @@ function syncForm(): void {
   speedSelect.value = profile.speed;
   pictureBox.checked = profile.picture;
   voiceBox.checked = profile.voice;
+  voiceSpeedSelect.value = String(profile.voiceSpeed);
+  simpleBox.checked = profile.simple;
   viewBox.hidden = !profile.picture;
 }
 
@@ -212,6 +225,11 @@ frightSelect.addEventListener('change', () => {
 speedSelect.addEventListener('change', () => change({ speed: speedSelect.value as Profile['speed'] }));
 pictureBox.addEventListener('change', () => change({ picture: pictureBox.checked }));
 voiceBox.addEventListener('change', () => change({ voice: voiceBox.checked }));
+voiceSpeedSelect.addEventListener('change', () => {
+  change({ voiceSpeed: validVoiceSpeed(Number(voiceSpeedSelect.value)) });
+  say(`Voice speed: ${voiceSpeedSelect.selectedOptions[0]?.text ?? ''}.`); // heard at once, at the new speed
+});
+simpleBox.addEventListener('change', () => change({ simple: simpleBox.checked }));
 // The Start button goes straight in: a mouse user does not need the scanning menu.
 element('start').addEventListener('click', () => {
   adapter.unlock();
@@ -285,6 +303,9 @@ function spokenMs(event: SemanticEvent): number {
 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** Mabel's words: the usual, or the plain ones while Keep it simple is on. */
+const words = (): typeof MABEL => (profile.simple ? ({ ...MABEL, ...MABEL_SIMPLE } as typeof MABEL) : MABEL);
+
 /** The game's own words for the walk's events: room names, Mabel, the story. */
 function decorate(type: string, data: Readonly<Record<string, unknown>>): Record<string, unknown> | undefined {
   switch (type) {
@@ -303,7 +324,7 @@ function decorate(type: string, data: Readonly<Record<string, unknown>>): Record
         whispersHeard += 1;
       }
       // Mabel has something to say about each kind of room, once. Never on top of a whisper.
-      const aside = data.first && !whisper && !mabelSaid.has(info.kind) ? MABEL.rooms[info.kind] : undefined;
+      const aside = data.first && !whisper && !profile.simple && !mabelSaid.has(info.kind) ? MABEL.rooms[info.kind] : undefined;
       if (aside) {
         parts.push(`Mabel: ${aside}`);
         mabelSaid.add(info.kind);
@@ -312,23 +333,23 @@ function decorate(type: string, data: Readonly<Record<string, unknown>>): Record
     }
     case 'walk-relic': {
       const relic = RELICS[Number(data.relic)]?.name ?? 'A relic';
-      return { relic: capital(relic), line: MABEL.relic(capital(relic), Number(data.found), Number(data.total)) };
+      return { relic: capital(relic), line: words().relic(capital(relic), Number(data.found), Number(data.total)) };
     }
     case 'walk-ritual':
-      return { line: MABEL.ritual };
+      return { line: words().ritual };
     case 'walk-sealed':
-      return { line: MABEL.sealed(Number(data.left)) };
+      return { line: words().sealed(Number(data.left)) };
     case 'walk-hint': {
-      const way = MABEL.hint(data.what === 'exit' ? 'exit' : 'relic', String(data.way), Number(data.rooms));
+      const way = words().hint(data.what === 'exit' ? 'exit' : 'relic', String(data.way), Number(data.rooms));
       // After a few catches Mabel steps in without being asked.
-      return { line: data.free ? `${MABEL.offer} ${way}` : data.perk ? `${way} ${PERK_PLAY.freeListen}` : way };
+      return { line: data.free ? `${words().offer} ${way}` : data.perk ? `${way} ${PERK_PLAY.freeListen}` : way };
     }
     case 'room-event': {
       const style = ROOM_EVENT_STYLES[String(data.id)];
       if (!style) return undefined;
       // The scary ones are softened with the Fright setting. Their information is never taken away.
       let line = fright() !== 'full' && style.soft ? style.soft : style.line;
-      if (data.effect === 'hint') line += ' ' + MABEL.hint(data.what === 'exit' ? 'exit' : 'relic', String(data.way), Number(data.rooms));
+      if (data.effect === 'hint') line += ' ' + words().hint(data.what === 'exit' ? 'exit' : 'relic', String(data.way), Number(data.rooms));
       if (data.effect === 'ghost-place') line += ` The phantom is ${sideWord(Number(data.angle))}, ${Number(data.rooms)} rooms away.`
       // Heard from somewhere in the room, or from the phantom if the event tells where it is.
       const hash = [...String(data.id)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 300, 7);
@@ -337,7 +358,7 @@ function decorate(type: string, data: Readonly<Record<string, unknown>>): Record
     }
     case 'walk-search': {
       if (data.result === 'relic') {
-        const way = MABEL.hint('relic', String(data.way), Number(data.rooms));
+        const way = words().hint('relic', String(data.way), Number(data.rooms));
         return { line: SEARCH_LINES.relic(way), caption: 'Search: a note points the way' };
       }
       if (data.result === 'trail') {
@@ -356,11 +377,63 @@ function decorate(type: string, data: Readonly<Record<string, unknown>>): Record
       // Second chance: the first catch does not count, and Mabel says so.
       if (data.forgiven === true) return { line: PERK_PLAY.forgiven };
       const n = Number(data.catches) || 1;
-      return { line: catchesEnd() && n >= CATCH_LIMIT ? MABEL.lastCatch : MABEL.caught(n) };
+      return { line: catchesEnd() && n >= CATCH_LIMIT ? words().lastCatch : words().caught(n) };
     }
     default:
       return undefined;
   }
+}
+
+// ---- say that again, and where am I ------------------------------------------------------
+
+const HELP_OPTIONS: ScanOption[] = [
+  { id: HELP_AGAIN, label: HELP_AGAIN_LABEL },
+  { id: HELP_WHERE, label: HELP_WHERE_LABEL },
+];
+
+/** One plain line, free: it changes nothing in the house and the phantom does not move. Returns how long it takes, in ms. */
+function sayHelp(text: string, again = false): number {
+  const cmds: OutputCommand[] = [
+    { channel: 'speech', senses: ['hearing'], at: 0, text, mode: 'cut-in', ...(again ? {} : { recall: false }) },
+    { channel: 'captions', senses: ['sight'], at: 0, text },
+  ];
+  adapter.perform(cmds, { now: 0, rate: 1 }, profile);
+  return Math.round(speechMs(text) * 1.2);
+}
+
+/** Say the last spoken line again, with its speaker (Mabel's chime and name too). If there is none, say so. */
+function helpAgain(): number {
+  const said = adapter.repeatLast(profile);
+  if (said) return Math.round(speechMs(said.text) * 1.2);
+  return sayHelp(profile.simple ? 'There is nothing to say again yet.' : 'Nothing to repeat yet.');
+}
+
+/** How far, in words, from a number of rooms. */
+const farWords = (rooms: number): string => (rooms <= 3 ? 'close' : rooms <= 7 ? 'near' : 'far');
+
+/** Where you are and what to do next, in one line: the room, the relics, the goal, and the way to the nearest relic or the bell. */
+function whereLine(): string {
+  if (mode === 'playing' && walk && maze) {
+    const s = walk.snapshot();
+    const room = s.room !== null ? capital(rooms[s.room]?.name ?? 'a room') : 'a passage';
+    const total = maze.relics.length;
+    const left = s.relicsLeft;
+    const toward = (target: { x: number; y: number }): string => {
+      const b = bearingFrom(s.cell, s.facing, target);
+      return `${sideWord(b.angle)}, ${farWords(b.rooms)}`;
+    };
+    if (left.length === 0 || s.chasing) return `You are in ${room}. You have all ${total} relics. Run to the great bell in the Front Hall. It is ${toward(maze.exit)}.`;
+    const nearest = [...left].sort((a, b) => bearingFrom(s.cell, s.facing, a).rooms - bearingFrom(s.cell, s.facing, b).rooms)[0]!;
+    return `You are in ${room}. You have ${s.relicsFound} of ${total} relics. Find the next one. The nearest is ${toward(nearest)}.`;
+  }
+  if (mode === 'ended') return 'The run is over. Press any key to enter a new house.';
+  if (mode === 'perk') return 'You are choosing a perk for the next house. Press when you hear the one you want.';
+  if (mode === 'guide') return 'You are in the sound guide. Choose a sound to hear it, or choose Enter the house.';
+  return 'You are at the menu of Séance Escape. Choose Enter the house to begin.';
+}
+
+function helpWhere(): number {
+  return sayHelp(whereLine(), true);
 }
 
 // ---- choosing a perk ------------------------------------------------------------
@@ -379,6 +452,7 @@ function openPerkChoice(now: number): void {
   const options: ScanOption[] = [
     ...perkOptions.map((p) => ({ id: p.id, label: perkOptionLabel(p) })),
     { id: NO_PERK_ID, label: NO_PERK_LABEL },
+    ...HELP_OPTIONS,
   ];
   perkScan = createScanner({ options, dwellMs: profile.dwellMs });
   const line = perkChoiceIntro(perkOptions.length);
@@ -392,15 +466,23 @@ function perkTick(now: number): void {
   const lit = perkLitAt < 0 ? perkScan.start(now) : perkScan.tick(now);
   if (!lit) return;
   perkLitAt = now;
-  const count = perkOptions.length + 1;
-  const index = perkOptions.findIndex((p) => p.id === lit.id);
-  announce('guide-option', { label: lit.label, index: (index < 0 ? perkOptions.length : index) + 1, count });
+  const count = perkScan.options.length;
+  const index = perkScan.options.findIndex((o) => o.id === lit.id);
+  announce('guide-option', { label: lit.label, index: index + 1, count });
 }
 
 function perkPress(now: number): void {
   if (!perkScan || now < perkResumeAt || perkLitAt < 0) return;
   const chosen = perkScan.press();
   if (!chosen) return;
+  if (isHelpId(chosen.id)) {
+    // Said at once and free; the list is read again from the top once it has been heard.
+    const ms = chosen.id === HELP_AGAIN ? helpAgain() : helpWhere();
+    perkScan = createScanner({ options: perkScan.options, dwellMs: profile.dwellMs });
+    perkResumeAt = now + ms;
+    perkLitAt = -1;
+    return;
+  }
   const perk = perkOptions.find((p) => p.id === chosen.id) ?? null;
   save(PERK_KEY, perk ? perk.id : '');
   perkScan = null;
@@ -417,7 +499,7 @@ let guideLitAt = -1;
 
 function openGuide(now: number): void {
   mode = 'guide';
-  guide = createScanner({ options: GUIDE.map((g) => ({ id: g.id, label: g.label })), dwellMs: profile.dwellMs });
+  guide = createScanner({ options: [...GUIDE.map((g) => ({ id: g.id, label: g.label })), ...HELP_OPTIONS], dwellMs: profile.dwellMs });
   const line = 'The sound guide. Choose a sound to hear it, or choose Enter the house.';
   announce('guide-line', { line });
   guideResumeAt = now + spokenMs({ type: 'guide-line', at: 0, data: { line } });
@@ -429,13 +511,20 @@ function guideTick(now: number): void {
   const lit = guideLitAt < 0 ? guide.start(now) : guide.tick(now);
   if (!lit) return;
   guideLitAt = now;
-  const index = GUIDE.findIndex((g) => g.id === lit.id);
-  announce('guide-option', { label: lit.label, index: index + 1, count: GUIDE.length });
+  const index = guide.options.findIndex((g) => g.id === lit.id);
+  announce('guide-option', { label: lit.label, index: index + 1, count: guide.options.length });
 }
 
 function guidePress(now: number): void {
   if (!guide || now < guideResumeAt || guideLitAt < 0) return;
   const chosen = guide.press();
+  if (chosen && isHelpId(chosen.id)) {
+    const ms = chosen.id === HELP_AGAIN ? helpAgain() : helpWhere();
+    guide = createScanner({ options: guide.options, dwellMs: profile.dwellMs });
+    guideResumeAt = now + ms;
+    guideLitAt = -1;
+    return;
+  }
   const item = GUIDE.find((g) => g.id === chosen?.id);
   if (!item) return;
   if (item.id === 'enter') {
@@ -458,7 +547,7 @@ function playGuide(item: GuideItem, now: number): void {
   const last = Math.max(0, ...item.demo.map((d) => d.at));
   guideResumeAt = now + (delay + last + 1.5) * 1000;
   guideLitAt = -1; // read the list again from the top
-  guide = createScanner({ options: GUIDE.map((g): ScanOption => ({ id: g.id, label: g.label })), dwellMs: profile.dwellMs });
+  guide = createScanner({ options: [...GUIDE.map((g): ScanOption => ({ id: g.id, label: g.label })), ...HELP_OPTIONS], dwellMs: profile.dwellMs });
 }
 
 // ---- playing ---------------------------------------------------------------
@@ -523,7 +612,7 @@ function start(): void {
   const perk = readPerk(saved);
   if (perk) save(PERK_KEY, '');
   pendingPerks = [];
-  const intro = { type: 'intro', at: 0, data: { line: MABEL.intro + lengthNote(size) + (perk ? perkStartLine(perk) : '') } };
+  const intro = { type: 'intro', at: 0, data: { line: words().intro + lengthNote(size) + (perk ? perkStartLine(perk) : '') } };
   walk = createWalk({
     maze: house,
     speed: profile.speed,
@@ -536,6 +625,9 @@ function start(): void {
     // The walk waits for each spoken line to finish before it reads out the options.
     speechMs: (event) => spokenMs(event),
     quietMs: spokenMs(intro),
+    // Say that again, and where am I: the last options of every stop, free, and the phantom does not move.
+    help: (id) => (id === HELP_AGAIN ? helpAgain() : helpWhere()),
+    simple: profile.simple,
   });
   snapshot = walk.snapshot();
   announce('intro', intro.data);
@@ -634,6 +726,12 @@ function toMenu(): void {
  */
 const menus = createMenuStack({
   dwellMs: () => profile.dwellMs,
+  // "Say that again" and "Where am I? What next?" are the last entries of every menu.
+  help: true,
+  // A setting is applied before its new value is said, so a new voice speed is heard at the new speed.
+  apply: (r) => {
+    if (r.id.startsWith('profile:')) setProfile(applySetting(profile, r.id, r.choice));
+  },
   say: (lit, opening) => announce(EVENT_TYPES.menuOption, { label: opening ? `${opening} ${lit.label}` : lit.label, index: lit.index, count: lit.count }),
 });
 let unlocked = false;
@@ -673,7 +771,7 @@ const MAIN_TITLE = 'Séance Escape.';
 const SEANCE_SETTINGS = PROFILE_SETTINGS.map((s) => s.id).filter((id) => id !== 'coach');
 function openMenus(now: number): void {
   menus.close();
-  if (!profile.setupDone) menus.open({ title: 'Welcome. How would you like to play?', entries: setupEntries() }, now);
+  if (!profile.setupDone) menus.open({ title: 'Welcome. How would you like to play?', entries: setupEntries(() => profile) }, now);
   else menus.open({ title: MAIN_TITLE, entries: mainEntries() }, now);
 }
 
@@ -687,7 +785,9 @@ function menuPress(now: number): void {
   const r = menus.press(now);
   if (!r) return;
   if (r.kind === 'action') {
-    if (r.id === 'enter') {
+    if (isHelpId(r.id)) {
+      menus.hold(now, r.id === HELP_AGAIN ? helpAgain() : helpWhere());
+    } else if (r.id === 'enter') {
       menus.close();
       start();
     } else if (r.id === 'guide') {
@@ -907,7 +1007,7 @@ function frame(): void {
   requestAnimationFrame(frame);
 }
 
-adapter.bind({ onPress: press, onEscape: toMenu });
+adapter.bind({ onPress: press, onEscape: toMenu, onAgain: () => void helpAgain(), onWhere: () => void helpWhere() });
 syncForm();
 fillVoices();
 announce('menu', undefined, false);

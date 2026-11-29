@@ -113,7 +113,7 @@ export function gateWordsInTime(level: Level, input: ProofInput): ProofResult {
   for (const o of level.obstacles) {
     if (!o.gate || o.value === undefined) continue;
     const words = phrase('gate', { here: String(o.gate.here), there: String(o.value) });
-    const ms = speechMs(words);
+    const ms = speechMs(words, input.voiceSpeed ?? 1);
     if (ms > countdownMs + EPS) {
       problems.push(
         `${label}, gate ${o.index + 1} (${o.kind}): "${words}" takes about ${Math.round(ms)} ms to say, but the countdown ` +

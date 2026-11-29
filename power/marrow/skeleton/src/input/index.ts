@@ -18,7 +18,11 @@ export type RawInput =
   /** Focus left the page: forget everything held, so no key stays stuck. */
   | { kind: 'blur' };
 
-export type InputEvent = 'press' | 'escape';
+/**
+ * `again` and `where` come only when the machine is made with `helpKeys`: the keys R and W ask for "Say
+ * that again" and "Where am I? What next?" and are not the switch (Requirement 4.3).
+ */
+export type InputEvent = 'press' | 'escape' | 'again' | 'where';
 
 export interface InputMachine {
   /** Returns the event this input produces, or null when it produces none. */
@@ -46,7 +50,12 @@ const MODIFIER_KEYS = new Set([
 /** Single letters are folded to lower case so "A" down and "a" up match. */
 const keyId = (key: string): string => (key.length === 1 ? key.toLowerCase() : key);
 
-export function createInput(): InputMachine {
+export interface InputOptions {
+  /** Keep R and W for "Say that again" and "Where am I?": they are not a press. Default false. */
+  helpKeys?: boolean;
+}
+
+export function createInput(options: InputOptions = {}): InputMachine {
   const heldKeys = new Set<string>();
   const heldButtons = new Set<string>();
 
@@ -65,7 +74,13 @@ export function createInput(): InputMachine {
           heldKeys.add(id);
           // A repeat, or a second down without a release, never counts.
           if (raw.repeat === true || alreadyDown) return null;
-          return id === 'Escape' ? 'escape' : 'press';
+          if (id === 'Escape') return 'escape';
+          if (options.helpKeys === true) {
+            const k = id.toLowerCase();
+            if (k === 'r' || k === 'keyr') return 'again';
+            if (k === 'w' || k === 'keyw') return 'where';
+          }
+          return 'press';
         }
         case 'key-up':
           heldKeys.delete(keyId(raw.key));

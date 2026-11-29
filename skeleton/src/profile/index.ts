@@ -30,7 +30,19 @@ export function defaultProfile(): Profile {
     setupDone: false,
     coachLeadMs: 0,
     announce: 'normal',
+    voiceSpeed: 1,
+    simple: false,
   };
+}
+
+/** The slowest and fastest voice a player can ask for (Requirement 3.1). */
+export const VOICE_SPEED_RANGE = [0.5, 2] as const;
+/** The voice speeds the scanned menu offers: each is reachable with one switch. */
+export const VOICE_SPEEDS: readonly number[] = [0.5, 0.75, 1, 1.25, 1.5, 2];
+
+/** A voice speed that is a number from 0.5 to 2.0. Anything else is 1 (Requirement 3.4). */
+export function validVoiceSpeed(v: unknown): number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= VOICE_SPEED_RANGE[0] && v <= VOICE_SPEED_RANGE[1] ? v : 1;
 }
 
 /** Apply a patch without mutating the base. Nested volume/channels merge. */
@@ -108,6 +120,8 @@ export function parseProfile(input: unknown): Profile {
     setupDone: pickBool(raw.setupDone, base.setupDone),
     coachLeadMs: pickNumber(raw.coachLeadMs, [0, 3000], base.coachLeadMs),
     announce: pickEnum(raw.announce, ['minimal', 'normal', 'detailed'] as const, base.announce),
+    voiceSpeed: validVoiceSpeed(raw.voiceSpeed),
+    simple: pickBool(raw.simple, base.simple),
   };
 }
 

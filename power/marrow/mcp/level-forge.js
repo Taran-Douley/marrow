@@ -148,861 +148,6 @@ function createRegistry(options = {}) {
 	};
 }
 createRegistry();
-// ../../skeleton/src/channels/events.ts
-/** The event types the built-in channels understand (Requirement 3a.1). */
-var EVENT_TYPES = {
-	/** An obstacle is coming. data: { object: string, first: boolean } */
-	approaching: "obstacle-approaching",
-	/** One beat of the countdown. data: { object: string, beat: 1 | 2 | 3 | 4 }. Beat 4 is the press. */
-	beat: "countdown-beat",
-	/** The player cleared an obstacle. data: { object?: string } */
-	cleared: "cleared",
-	hurt: "hurt",
-	levelComplete: "level-complete",
-	/** The player pressed and took off. data: { index: number } */
-	jumped: "jumped",
-	/** How well a jump was timed. data: { grade: 'perfect' | 'good' | 'ok', streak, score, points, index } */
-	judged: "judged",
-	/** The player rightly let a distractor go by. data: { object, index, value?, streak, score, points } */
-	passed: "passed",
-	/** The player landed. */
-	landed: "landed",
-	/** The world's background, once per bar. Decorative: it carries no information. data: { bar, tension, span } */
-	atmosphere: "atmosphere",
-	/** A menu option is lit. data: { label: string, index: number } */
-	menuOption: "menu-option",
-	/** Why the player fell. data: { reason: 'early' | 'late' | 'none' } */
-	fallReason: "fall-reason",
-	/** A portal: from here a press does a different move. data: { move: 'jump' | 'flip' | 'switch' } */
-	portal: "portal",
-	/** The coach's heads-up before a countdown. data: { object, move, value?, here? } */
-	coach: "coach"
-};
-function dataString(event, key) {
-	const value = event.data?.[key];
-	return typeof value === "string" ? value : void 0;
-}
-function dataNumber(event, key) {
-	const value = event.data?.[key];
-	return typeof value === "number" && Number.isFinite(value) ? value : void 0;
-}
-function dataBool(event, key) {
-	return event.data?.[key] === true;
-}
-function beatOf(event) {
-	const beat = dataNumber(event, "beat");
-	return beat === 1 || beat === 2 || beat === 3 || beat === 4 ? beat : void 0;
-}
-/**
-* The share of a beep's loudness each layer may use. `ducked` is used whenever a cue can sound; with
-* every other bed at its own share the total stays under half a beep (6 dB). `open` is used in between.
-*/
-var TRACK_LEVELS = {
-	open: {
-		bass: .2,
-		melody: .17,
-		kick: .22,
-		hat: .07
-	},
-	ducked: {
-		bass: .04,
-		melody: 0,
-		kick: .04,
-		hat: .02
-	}
-};
-TRACK_LEVELS.ducked;
-var NOTE = /^[0-9.-]{8}$/;
-var HITS = /^[.xX]{8}$/;
-/** Check a track and say, in plain words, what is wrong. Called when the kit is made. */
-function validateTrack(spec) {
-	const where = `Track '${spec.name}'`;
-	if (!(spec.rootHz >= 60 && spec.rootHz <= 132)) throw new Error(`${where}: rootHz is ${spec.rootHz}. It must be from 60 to 132 so the music stays under the beeps.`);
-	if (spec.scale.length === 0 || spec.scale.some((s) => !(s >= 0 && s <= 12))) throw new Error(`${where}: scale needs steps from 0 to 12 semitones.`);
-	if (spec.slotSeconds !== void 0 && !(spec.slotSeconds >= .1 && spec.slotSeconds <= 2)) throw new Error(`${where}: slotSeconds must be from 0.1 to 2.`);
-	const layers = [
-		[
-			"bass",
-			spec.bass,
-			NOTE
-		],
-		[
-			"melody",
-			spec.melody,
-			NOTE
-		],
-		[
-			"kick",
-			spec.kick,
-			HITS
-		],
-		[
-			"hat",
-			spec.hat,
-			HITS
-		]
-	];
-	for (const [layer, bars, shape] of layers) {
-		if (bars === void 0 && layer === "hat") continue;
-		if (!bars || bars.length === 0) throw new Error(`${where}: ${layer} needs at least one bar.`);
-		for (const bar of bars) {
-			if (!shape.test(bar)) throw new Error(shape === NOTE ? `${where}: a ${layer} bar must be 8 characters of digits, dashes and dots, not '${bar}'.` : `${where}: a ${layer} bar must be 8 characters of x, X and dots, not '${bar}'.`);
-			if (shape !== NOTE) continue;
-			for (const ch of bar) if (ch >= "0" && ch <= "9" && Number(ch) >= spec.scale.length) throw new Error(`${where}: ${layer} uses step ${ch}, but the scale has only ${spec.scale.length} steps.`);
-		}
-	}
-}
-/** Song energy at which each layer joins. */
-var ENERGY = {
-	kick: .3,
-	hat: .6,
-	drop: .9
-};
-var pick = (bars, bar) => bars[(bar % bars.length + bars.length) % bars.length];
-/** How many slots a note at `slot` lasts: itself and every dash after it in the bar. */
-function lengthOf(pattern, slot) {
-	let n = 1;
-	while (slot + n < 8 && pattern[slot + n] === "-") n++;
-	return n;
-}
-/** The notes of a track for one stretch of time, on one steady grid, so stretches join up seamlessly. */
-function trackNotes(spec, w) {
-	const slot = spec.slotSeconds ?? w.slot;
-	const out = [];
-	const quietAt = (t, end) => w.quiet === void 0 || w.quiet.some(([a, b]) => end > a && t < b);
-	const push = (at, hz, wave, gain, pan, shape) => {
-		if (gain <= 0) return;
-		out.push({
-			channel: "sound",
-			senses: ["hearing"],
-			at,
-			role: "music",
-			hz,
-			wave,
-			gain,
-			pan: w.mono ? 0 : pan,
-			shape
-		});
-	};
-	const hz = (step, octave) => spec.rootHz * 2 ** (spec.scale[Number(step)] / 12) * octave;
-	const energy = Math.min(1, Math.max(0, w.energy ?? 1));
-	const drop = w.energy !== void 0 && energy >= ENERGY.drop;
-	const melodyFade = energy < ENERGY.kick ? 1 : 1 - .8 * Math.min(1, Math.max(0, w.tension));
-	const offset = w.offset ?? 0;
-	for (let k = Math.ceil((w.from - offset) / slot - 1e-9); offset + k * slot < w.to - 1e-9; k++) {
-		const t = offset + k * slot;
-		const bar = Math.floor(k / 8);
-		const s = (k % 8 + 8) % 8;
-		const level = (open, ducked, end) => (quietAt(t, end) ? ducked : open) * w.level;
-		const bassBar = pick(spec.bass, bar);
-		const b = bassBar[s];
-		if (b >= "0" && b <= "9") {
-			const span = lengthOf(bassBar, s) * slot * .92;
-			push(t, hz(b, .5), spec.bassWave ?? "square", level(TRACK_LEVELS.open.bass, TRACK_LEVELS.ducked.bass, t + span), 0, {
-				filterHz: 650,
-				span
-			});
-		}
-		if (w.tension < .75) {
-			const melodyBar = pick(spec.melody, bar);
-			const m = melodyBar[s];
-			if (m >= "0" && m <= "9") {
-				const span = lengthOf(melodyBar, s) * slot * .92;
-				push(t, hz(m, 1), spec.melodyWave ?? "square", level(TRACK_LEVELS.open.melody, TRACK_LEVELS.ducked.melody, t + span) * melodyFade, s % 2 === 0 ? -.25 : .25, {
-					filterHz: 1800,
-					filterTo: 1200,
-					span
-				});
-			}
-		}
-		const kc = pick(spec.kick, bar)[s];
-		if (kc !== "." && energy >= ENERGY.kick && (w.tension > .2 || bar % 2 === 0 || drop)) {
-			const strong = kc === "X" ? 1 : .75;
-			const span = Math.min(.16, slot * .8);
-			const quiet = quietAt(t, t + span);
-			push(t, 150, "sine", level(TRACK_LEVELS.open.kick, TRACK_LEVELS.ducked.kick, t + span) * strong, 0, {
-				hzTo: 48,
-				span
-			});
-			if (!quiet) push(t, 0, "sine", TRACK_LEVELS.open.hat * w.level * strong, 0, {
-				noise: true,
-				filterHz: 2500,
-				filterTo: 900,
-				span: .02
-			});
-		}
-		if (spec.hat && energy >= ENERGY.hat && (w.tension >= .35 || drop)) {
-			const hc = pick(spec.hat, bar)[s];
-			if (hc !== ".") {
-				const span = .04;
-				push(t, 0, "sine", level(TRACK_LEVELS.open.hat, TRACK_LEVELS.ducked.hat, t + span) * (hc === "X" ? 1 : .7), s % 2 === 0 ? .3 : -.3, {
-					noise: true,
-					filterHz: 7e3,
-					filterTo: 9e3,
-					span
-				});
-			}
-		}
-	}
-	return out;
-}
-// ../../skeleton/src/channels/audio.ts
-var DEFAULT_AUDIO = {
-	ambience: true,
-	music: true,
-	approach: true,
-	effects: true,
-	keyHz: 110,
-	track: null,
-	trackSlot: .25,
-	recipes: {}
-};
-var clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
-/** Semitones above the base note for each step of a streak: a major pentatonic scale, then up an octave. */
-var SCALE = [
-	0,
-	2,
-	4,
-	7,
-	9,
-	12,
-	14,
-	16,
-	19,
-	21,
-	24
-];
-/** An angle in degrees, folded into [-180, 180). 0 is straight ahead, positive is to the right. */
-function foldAngle(angle) {
-	return ((angle + 180) % 360 + 360) % 360 - 180;
-}
-/** Eight plain words for where something is: "ahead", "ahead right", "right", "behind right", "behind"... */
-function compassWord(angle) {
-	const a = foldAngle(angle);
-	const abs = Math.abs(a);
-	if (abs <= 22.5) return "ahead";
-	if (abs >= 157.5) return "behind";
-	const side = a > 0 ? "right" : "left";
-	if (abs <= 67.5) return `ahead ${side}`;
-	if (abs < 112.5) return side;
-	return `behind ${side}`;
-}
-/**
-* Give an event `x` (-1 left to 1 right) for a simple left-right pan, or `angle`
-* (degrees, 0 ahead, 90 right, 180 behind) for a full circle, plus `distance`
-* (0 close to 1 far). A sound from behind is also a little quieter and duller,
-* which is how ears tell front from back.
-*/
-function placementOf(event) {
-	const distance = clamp(dataNumber(event, "distance") ?? .5, 0, 1);
-	const near = 1 - .6 * distance;
-	const bright = 600 + 3400 * (1 - distance);
-	const angle = dataNumber(event, "angle");
-	if (angle !== void 0) {
-		const rad = foldAngle(angle) * Math.PI / 180;
-		const behind = (1 - Math.cos(rad)) / 2;
-		return {
-			pan: Math.sin(rad),
-			gainScale: near * (1 - .25 * behind),
-			filterHz: bright * (1 - .5 * behind),
-			space: {
-				x: Math.sin(rad),
-				y: 0,
-				z: -Math.cos(rad)
-			}
-		};
-	}
-	return {
-		pan: clamp(dataNumber(event, "x") ?? 0, -1, 1),
-		gainScale: near,
-		filterHz: bright
-	};
-}
-/** Words for text slots: where something is, so a deaf player reads what a blind player hears. */
-function directionWords(event) {
-	const words = {};
-	const angle = dataNumber(event, "angle");
-	const x = dataNumber(event, "x");
-	const distance = dataNumber(event, "distance");
-	if (angle !== void 0) words.side = compassWord(angle);
-	else if (x !== void 0) words.side = x < -.25 ? "left" : x > .25 ? "right" : "ahead";
-	if (distance !== void 0) words.range = distance < .34 ? "close" : distance < .67 ? "near" : "far";
-	return words;
-}
-/**
-* Shares of the cue gain. Two bars overlap at any moment, so the worst-case bed
-* total is 2 x (ambience + music) + approach = 2 x (0.075 + 0.07) + 0.2 = 0.49,
-* just under the 0.5 that the 6 dB rule allows. These are a first guess made
-* without ears: tune the overall loudness with the web adapter's `sound.masterGain`.
-*/
-var BED_SHARE = {
-	approach: .2,
-	ambience: .075,
-	musicRoot: .04,
-	musicFifth: .02,
-	musicOctave: .01,
-	/** Wind and room tone when no cue can sound under the bar (the game said when its cues are). */
-	ambienceOpen: .16
-};
-var BAR_OVERLAP = 1.25;
-var clamp01 = (n) => Math.max(0, Math.min(1, n));
-/** The sound commands for the world and the player's body. Beeps and chimes stay in the sound channel. */
-function worldSound(event, profile, options, voice) {
-	const cues = profile.volume.cues;
-	const centre = profile.mono;
-	const sound = (role, hz, wave, gain, pan, shape) => ({
-		channel: "sound",
-		senses: ["hearing"],
-		at: event.at,
-		role,
-		hz,
-		wave,
-		gain,
-		pan: centre ? 0 : pan,
-		shape: centre && shape ? {
-			...shape,
-			panTo: void 0
-		} : shape
-	});
-	/** Apply the developer's own recipe over a default sound. A bed can never be louder than its share. */
-	const withRecipe = (key, cmd) => {
-		const r = options.recipes[key];
-		if (!r || cmd.channel !== "sound") return [cmd];
-		const ceiling = cmd.role === "approach" ? BED_SHARE.approach * cues : cues;
-		const shape = {
-			...cmd.shape,
-			...r.shape
-		};
-		return [{
-			...cmd,
-			hz: r.hz ?? cmd.hz,
-			wave: r.wave ?? cmd.wave,
-			gain: r.gain !== void 0 ? Math.min(r.gain * cues, ceiling) : cmd.gain,
-			pan: centre ? 0 : cmd.pan,
-			shape: centre ? {
-				...shape,
-				panTo: void 0
-			} : shape
-		}];
-	};
-	switch (event.type) {
-		case EVENT_TYPES.approaching: {
-			if (!options.approach) return [];
-			const span = dataNumber(event, "span") ?? 1.2;
-			return withRecipe("approach", sound("approach", voice.hz / 2, voice.wave, BED_SHARE.approach * cues, .8, {
-				hzTo: voice.hz / 2 * 1.5,
-				panTo: 0,
-				filterHz: 300,
-				filterTo: 2200,
-				span
-			}));
-		}
-		case EVENT_TYPES.jumped: return options.effects ? withRecipe("jumped", sound("effect", 0, "sine", .7 * cues, 0, {
-			noise: true,
-			filterHz: 500,
-			filterTo: 3e3,
-			seconds: .28
-		})) : [];
-		case EVENT_TYPES.landed: return options.effects ? withRecipe("landed", sound("effect", 95, "sine", .6 * cues, 0, {
-			hzTo: 45,
-			seconds: .2
-		})) : [];
-		case EVENT_TYPES.judged: {
-			if (!options.effects) return [];
-			const streak = Math.max(1, dataNumber(event, "streak") ?? 1);
-			const hz = 523.25 * 2 ** (SCALE[Math.min(streak, SCALE.length) - 1] / 12);
-			const grade = dataString(event, "grade");
-			if (grade === "perfect") return [sound("reward", hz, "sine", .5 * cues, 0, { seconds: .18 }), sound("reward", hz * 1.5, "sine", .35 * cues, 0, { seconds: .26 })];
-			if (grade === "good") return [sound("reward", hz, "sine", .45 * cues, 0, { seconds: .16 })];
-			return [sound("effect", 300, "triangle", .3 * cues, 0, { seconds: .08 })];
-		}
-		case EVENT_TYPES.passed: return options.effects ? [sound("effect", 0, "sine", .3 * cues, 0, {
-			noise: true,
-			filterHz: 300,
-			filterTo: 900,
-			seconds: .22
-		})] : [];
-		case EVENT_TYPES.fallReason: return options.effects ? withRecipe("fall", sound("effect", 150, "triangle", .7 * cues, 0, {
-			hzTo: 60,
-			seconds: .35
-		})) : [];
-		case EVENT_TYPES.atmosphere: {
-			const tension = clamp01(dataNumber(event, "tension") ?? .3);
-			const bar = dataNumber(event, "bar") ?? 0;
-			const barSpan = dataNumber(event, "span") ?? 2;
-			const span = barSpan * BAR_OVERLAP;
-			const rawQuiet = event.data?.quiet;
-			const quiet = Array.isArray(rawQuiet) ? rawQuiet.filter((q) => Array.isArray(q) && typeof q[0] === "number" && typeof q[1] === "number") : void 0;
-			const open = quiet !== void 0 && !quiet.some(([a, b]) => b > event.at && a < event.at + span);
-			const level = cues * profile.volume.music;
-			const out = [];
-			if (options.ambience) out.push(sound("ambience", 0, "sine", (open ? BED_SHARE.ambienceOpen : BED_SHARE.ambience) * level, bar % 2 === 0 ? -.5 : .5, {
-				noise: true,
-				filterHz: 350 + 500 * tension,
-				filterTo: 500 + 500 * tension,
-				span
-			}));
-			if (options.music) {
-				const key = options.keyHz;
-				out.push(sound("music", key, "sine", BED_SHARE.musicRoot * level, 0, { span }));
-				if (tension > .35) out.push(sound("music", key * 1.5, "triangle", BED_SHARE.musicFifth * level * tension, 0, { span }));
-				if (tension > .7) out.push(sound("music", key * 2, "sine", BED_SHARE.musicOctave * level * tension, 0, { span }));
-			}
-			if (options.track && options.music) out.push(...trackNotes(options.track, {
-				from: event.at,
-				to: event.at + barSpan,
-				tension,
-				level,
-				mono: centre,
-				slot: options.trackSlot,
-				quiet,
-				offset: dataNumber(event, "pulse") ?? 0,
-				...dataNumber(event, "energy") !== void 0 ? { energy: clamp01(dataNumber(event, "energy")) } : {}
-			}));
-			return out;
-		}
-		default: return [];
-	}
-}
-/** The voice an object sounds with, for the approach tone. */
-function voiceOf(event, lookup, fallback) {
-	return lookup.get(dataString(event, "object") ?? "")?.sound ?? fallback;
-}
-// ../../skeleton/src/channels/phrases.ts
-var PHRASES = {
-	approaching: "{name} ahead.",
-	pressNow: "Press now",
-	fallEarly: "Pressed a little early.",
-	fallLate: "Pressed a little late.",
-	fallNone: "No press.",
-	cleared: "Cleared.",
-	hurt: "Hurt.",
-	levelComplete: "Level complete.",
-	/** A lesson's number, spoken and shown each time one approaches. */
-	number: "{value}",
-	/** Pressed on something that should have been let pass. */
-	fallWrong: "Not that one.",
-	/** The fourth beat in a lesson: it must not give away whether to press. */
-	yourMove: "Your move",
-	perfect: "Perfect",
-	good: "Good",
-	ok: "Ok",
-	streak: "{streak} in a row",
-	/** A portal: from here on, a press does something else. */
-	portalJump: "Jump mode. Press to jump.",
-	portalFlip: "Flip mode. Press to flip.",
-	portalSwitch: "Gates. Yours first. Press to switch.",
-	/**
-	* A number gate: the number in your lane first, then the one a press switches you to. Kept short so
-	* it is said in full before the fourth beat even at Fast (property 104). The caption says "Stay" and "Switch".
-	*/
-	gate: "{here} or {there}?",
-	/** The coach's heads-up before a countdown. {move} is jump, flip, switch, decide or choose. */
-	coach: "{what} coming. Get ready to {move}.",
-	/** The caption for a gate, which has room to say which is which. */
-	gateCaption: "Stay {here} · Switch {there}"
-};
-var PHRASE_KEYS = Object.keys(PHRASES);
-/**
-* Your own wording, or a translation. Anything you leave out keeps the default.
-* A line may not be empty, because a silent gap is an accessibility bug.
-*/
-function createStrings(overrides = {}) {
-	const merged = { ...PHRASES };
-	for (const key of Object.keys(overrides)) {
-		if (!(key in PHRASES)) throw new Error(`Unknown line '${key}'. Lines you can change: ${PHRASE_KEYS.join(", ")}.`);
-		const text = overrides[key];
-		if (text === void 0) continue;
-		if (text.trim() === "") throw new Error(`The line '${key}' cannot be empty.`);
-		merged[key] = text;
-	}
-	return merged;
-}
-var capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
-/** Fill {name}-style slots, then start the sentence with a capital letter. */
-function fillSlots(template, vars = {}) {
-	return capitalise(template.replace(/\{(\w+)\}/g, (_match, slot) => vars[slot] ?? "").trim());
-}
-function phrase(key, vars = {}, strings = PHRASES) {
-	return fillSlots(strings[key], vars);
-}
-// ../../skeleton/src/channels/index.ts
-var BUILT_IN_EVENTS = new Set(Object.values(EVENT_TYPES));
-var FALL_PHRASE = {
-	early: "fallEarly",
-	late: "fallLate",
-	none: "fallNone",
-	wrong: "fallWrong"
-};
-var fallReasonOf = (event) => {
-	const reason = dataString(event, "reason");
-	return reason === "early" || reason === "late" || reason === "wrong" ? reason : "none";
-};
-var GRADE_PHRASE = {
-	perfect: "perfect",
-	good: "good",
-	ok: "ok"
-};
-var gradeOf = (event) => dataString(event, "grade") === "perfect" ? "perfect" : dataString(event, "grade") === "good" ? "good" : "ok";
-/** Text slots for your own events: every string or number in the event's data. */
-function slotsOf(event) {
-	const slots = { ...directionWords(event) };
-	for (const [key, value] of Object.entries(event.data ?? {})) if (typeof value === "string" || typeof value === "number") slots[key] = String(value);
-	return slots;
-}
-/** The presentation of one of the developer's own events, if it is not a built-in one. */
-function customOf(ctx, event) {
-	return BUILT_IN_EVENTS.has(event.type) ? void 0 : ctx.events?.presentation(event.type);
-}
-/** Words for built-in events that are not about one object: speech and captions share them. */
-function plainLine(ctx, event) {
-	switch (event.type) {
-		case EVENT_TYPES.fallReason: {
-			const reason = phrase(FALL_PHRASE[fallReasonOf(event)], {}, ctx.strings);
-			const lesson = dataString(event, "explain");
-			return lesson ? `${reason} ${lesson}` : reason;
-		}
-		case EVENT_TYPES.cleared: return phrase("cleared", {}, ctx.strings);
-		case EVENT_TYPES.hurt: return phrase("hurt", {}, ctx.strings);
-		case EVENT_TYPES.levelComplete: return phrase("levelComplete", {}, ctx.strings);
-		case EVENT_TYPES.menuOption: return dataString(event, "label");
-		case EVENT_TYPES.coach: {
-			const value = dataNumber(event, "value");
-			const here = dataNumber(event, "here");
-			const move = dataString(event, "move") ?? "jump";
-			const name = ctx.objects.get(dataString(event, "object") ?? "")?.caption ?? dataString(event, "object") ?? "Something";
-			return phrase("coach", {
-				what: here !== void 0 && value !== void 0 ? `${here} or ${value}` : value !== void 0 ? String(value) : name,
-				move: here !== void 0 ? "choose" : value !== void 0 ? "decide" : move
-			}, ctx.strings);
-		}
-		case EVENT_TYPES.portal: {
-			const move = dataString(event, "move");
-			return phrase(move === "flip" ? "portalFlip" : move === "switch" ? "portalSwitch" : "portalJump", {}, ctx.strings);
-		}
-		default: return;
-	}
-}
-/** Whether words of this priority are said and shown at the player's announce level (Requirement 25.2). */
-function heard(priority, profile) {
-	const p = priority ?? "important";
-	if (p === "critical" || p === "important") return true;
-	if (p === "information") return profile.announce !== "minimal";
-	return profile.announce === "detailed";
-}
-/** A gate's two numbers in words: "7 or 12?" spoken, "Stay 7 · Switch 12" shown. Undefined when the event is not a gate. */
-function gateWords(ctx, event, key = "gate") {
-	const here = dataNumber(event, "here");
-	const there = dataNumber(event, "value");
-	if (here === void 0 || there === void 0) return void 0;
-	return phrase(key, {
-		here: String(here),
-		there: String(there)
-	}, ctx.strings);
-}
-/** Sound: the countdown beeps, one voice per object type. Beat 4 is silent: that is the press. */
-function soundChannel(ctx) {
-	return {
-		id: "sound",
-		render(event, profile) {
-			const custom = customOf(ctx, event);
-			if (custom?.sound) {
-				const spot = custom.spatial ? placementOf(event) : void 0;
-				const shape = {
-					...custom.sound.shape,
-					...spot ? { filterHz: spot.filterHz } : {}
-				};
-				return [{
-					channel: "sound",
-					senses: ["hearing"],
-					at: event.at,
-					role: custom.sound.role ?? "cue",
-					hz: custom.sound.hz,
-					wave: custom.sound.wave,
-					gain: (custom.sound.gain ?? 1) * profile.volume.cues * (spot?.gainScale ?? 1),
-					pan: profile.mono ? 0 : spot?.pan ?? 0,
-					...Object.keys(shape).length > 0 ? { shape: profile.mono ? {
-						...shape,
-						panTo: void 0
-					} : shape } : {},
-					...spot?.space && !profile.mono ? { space: spot.space } : {}
-				}];
-			}
-			if (event.type === EVENT_TYPES.menuOption) return [{
-				channel: "sound",
-				senses: ["hearing"],
-				at: event.at,
-				role: "effect",
-				hz: 660,
-				wave: "sine",
-				gain: .35 * profile.volume.cues,
-				pan: 0,
-				shape: {
-					hzTo: 720,
-					seconds: .06
-				}
-			}];
-			if (event.type === EVENT_TYPES.portal) {
-				const move = dataString(event, "move");
-				const top = move === "flip" ? 1320 : move === "switch" ? 990 : 660;
-				return [{
-					channel: "sound",
-					senses: ["hearing"],
-					at: event.at,
-					role: "effect",
-					hz: 220,
-					wave: "triangle",
-					gain: .8 * profile.volume.cues,
-					pan: 0,
-					shape: {
-						hzTo: top,
-						filterHz: 900,
-						filterTo: 3e3,
-						seconds: .9
-					}
-				}];
-			}
-			if (event.type === EVENT_TYPES.cleared) return [{
-				channel: "sound",
-				senses: ["hearing"],
-				at: event.at,
-				role: "reward",
-				hz: 880,
-				wave: "sine",
-				gain: profile.volume.cues,
-				pan: 0
-			}];
-			const voice = voiceOf(event, ctx.objects, ctx.fallback);
-			if (event.type !== EVENT_TYPES.beat) return worldSound(event, profile, ctx.audio, voice);
-			const beat = beatOf(event);
-			if (beat === void 0 || beat === 4) return [];
-			return [{
-				channel: "sound",
-				senses: ["hearing"],
-				at: event.at,
-				role: "cue",
-				hz: voice.hz,
-				wave: voice.wave,
-				gain: profile.volume.cues,
-				pan: 0
-			}];
-		}
-	};
-}
-/**
-* Speech: always produced. The adapter writes it to the aria-live text every
-* time and speaks it aloud only when profile.voice is on (Requirements 4.1, 4.2).
-*/
-function speechChannel(ctx) {
-	return {
-		id: "speech",
-		render(event, profile) {
-			const speak = (text, mode, tone) => [{
-				channel: "speech",
-				senses: ["hearing"],
-				at: event.at,
-				text,
-				...mode ? { mode } : {},
-				...mode === "latest" ? { key: event.type } : {},
-				...tone ? { tone } : {}
-			}];
-			const custom = customOf(ctx, event);
-			if (custom) {
-				if (custom.say === void 0 || !heard(custom.priority, profile)) return [];
-				const mode = custom.speech ?? (custom.priority === "critical" ? "cut-in" : void 0);
-				return speak(fillSlots(custom.say, slotsOf(event)), mode, custom.voice);
-			}
-			if (event.type === EVENT_TYPES.menuOption) {
-				const label = dataString(event, "label");
-				return label === void 0 ? [] : speak(label, "latest");
-			}
-			if (event.type === EVENT_TYPES.approaching) {
-				const gate = gateWords(ctx, event);
-				if (gate) return speak(gate);
-				const value = dataNumber(event, "value");
-				if (value !== void 0) return speak(phrase("number", { value: String(value) }, ctx.strings));
-				if (!dataBool(event, "first")) return [];
-				const name = ctx.objects.get(dataString(event, "object") ?? "")?.say ?? dataString(event, "object");
-				return name === void 0 ? [] : speak(phrase("approaching", { name }, ctx.strings));
-			}
-			if (event.type === EVENT_TYPES.judged) {
-				if (!heard("information", profile)) return [];
-				const streak = dataNumber(event, "streak") ?? 0;
-				if (streak > 0 && streak % 5 === 0) return speak(phrase("streak", { streak: String(streak) }, ctx.strings));
-				return gradeOf(event) === "perfect" ? speak(phrase("perfect", {}, ctx.strings)) : [];
-			}
-			if (event.type === EVENT_TYPES.cleared) return [];
-			const line = plainLine(ctx, event);
-			return line === void 0 ? [] : speak(line);
-		}
-	};
-}
-/** Captions: the object's name, and four pips for the countdown (Requirement 5). */
-function captionsChannel(ctx) {
-	return {
-		id: "captions",
-		render(event, profile) {
-			const show = (text, pip) => [pip === void 0 ? {
-				channel: "captions",
-				senses: ["sight"],
-				at: event.at,
-				text
-			} : {
-				channel: "captions",
-				senses: ["sight"],
-				at: event.at,
-				text,
-				pip
-			}];
-			const custom = customOf(ctx, event);
-			if (custom) return custom.caption === void 0 || !heard(custom.priority, profile) ? [] : show(fillSlots(custom.caption, slotsOf(event)));
-			const value = dataNumber(event, "value");
-			if (event.type === EVENT_TYPES.beat) {
-				const beat = beatOf(event);
-				if (beat === void 0) return [];
-				if (beat === 4) return show(phrase(value === void 0 ? "pressNow" : "yourMove", {}, ctx.strings), 4);
-				const object = dataString(event, "object") ?? "";
-				return show(gateWords(ctx, event, "gateCaption") ?? (value === void 0 ? ctx.objects.get(object)?.caption ?? object : String(value)), beat);
-			}
-			if (event.type === EVENT_TYPES.approaching) {
-				const object = dataString(event, "object") ?? "";
-				return show(gateWords(ctx, event, "gateCaption") ?? (value === void 0 ? ctx.objects.get(object)?.caption ?? object : String(value)));
-			}
-			if (event.type === EVENT_TYPES.judged) return show(phrase(GRADE_PHRASE[gradeOf(event)], {}, ctx.strings));
-			const line = plainLine(ctx, event);
-			return line === void 0 ? [] : show(line);
-		}
-	};
-}
-/**
-* Visual sound indicator: a marker for every sound cue, so a deaf player sees
-* each beep. With reduced motion it is steady, not flashing (Requirements 3a.6, 5.6).
-*/
-function indicatorChannel(ctx) {
-	return {
-		id: "indicator",
-		render(event, profile) {
-			const marker = () => [{
-				channel: "indicator",
-				senses: ["sight"],
-				at: event.at,
-				flash: !profile.reducedMotion
-			}];
-			const custom = customOf(ctx, event);
-			if (custom) return custom.sound ? marker() : [];
-			if (event.type === EVENT_TYPES.cleared || event.type === EVENT_TYPES.jumped || event.type === EVENT_TYPES.fallReason || event.type === EVENT_TYPES.judged || event.type === EVENT_TYPES.passed || event.type === EVENT_TYPES.portal || event.type === EVENT_TYPES.menuOption) return marker();
-			if (event.type !== EVENT_TYPES.beat) return [];
-			const beat = beatOf(event);
-			return beat === void 0 || beat === 4 ? [] : marker();
-		}
-	};
-}
-/** Haptics: a vibration for every beep, in the object's own pattern, so touch carries the same cue. */
-function hapticsChannel(ctx) {
-	return {
-		id: "haptics",
-		render(event) {
-			const buzz = (pattern) => pattern.length === 0 ? [] : [{
-				channel: "haptics",
-				senses: ["touch"],
-				at: event.at,
-				pattern: [...pattern]
-			}];
-			const custom = customOf(ctx, event);
-			if (custom) return custom.haptic === void 0 ? [] : buzz(custom.haptic);
-			if (event.type === EVENT_TYPES.jumped) return buzz([40]);
-			if (event.type === EVENT_TYPES.landed) return buzz([30]);
-			if (event.type === EVENT_TYPES.fallReason) return buzz([250]);
-			if (event.type === EVENT_TYPES.portal) return buzz([
-				40,
-				40,
-				40,
-				40,
-				120
-			]);
-			if (event.type === EVENT_TYPES.menuOption) return buzz([15]);
-			if (event.type === EVENT_TYPES.judged) return gradeOf(event) === "perfect" ? buzz([
-				30,
-				30,
-				30
-			]) : [];
-			if (event.type !== EVENT_TYPES.beat) return [];
-			const beat = beatOf(event);
-			if (beat === void 0) return [];
-			if (beat === 4) return buzz([60]);
-			return buzz(ctx.objects.get(dataString(event, "object") ?? "")?.haptic ?? []);
-		}
-	};
-}
-/**
-* The channels for a game. Change anything through `options`: your own words,
-* your own events, a channel swapped for yours, or a channel left out.
-*/
-function createChannels(objects, options = {}) {
-	if (options.audio?.track) validateTrack(options.audio.track);
-	const ctx = {
-		objects,
-		strings: options.strings ?? createStrings(),
-		events: options.events,
-		fallback: options.fallbackSound ?? {
-			hz: VOICE_TABLE[0].hz,
-			wave: VOICE_TABLE[0].wave
-		},
-		audio: {
-			...DEFAULT_AUDIO,
-			...stripUndefinedAudio(options.audio ?? {})
-		}
-	};
-	const builtIn = [
-		soundChannel(ctx),
-		speechChannel(ctx),
-		captionsChannel(ctx),
-		indicatorChannel(ctx),
-		hapticsChannel(ctx)
-	];
-	const omitted = new Set(options.omit ?? []);
-	return builtIn.filter((channel) => !omitted.has(channel.id)).map((channel) => options.replace?.[channel.id] ?? channel);
-}
-function stripUndefinedAudio(options) {
-	return Object.fromEntries(Object.entries(options).filter(([, v]) => v !== void 0));
-}
-/** Render one event through every channel the profile has turned on. */
-function renderEvent(event, profile, channels) {
-	return channels.filter((c) => profile.channels[c.id]).flatMap((c) => c.render(event, profile));
-}
-// ../../skeleton/src/events/index.ts
-function checkPresentation(type, p) {
-	for (const field of ["say", "caption"]) {
-		const text = p[field];
-		if (text !== void 0 && text.trim() === "") throw new Error(`Event '${type}' has an empty ${field}.`);
-	}
-	if (!(p.sound === void 0 || Number.isFinite(p.sound.hz) && (p.sound.shape?.noise ? p.sound.hz >= 0 : p.sound.hz > 0))) throw new Error(`Event '${type}' needs a sound pitch above zero.`);
-}
-function createEventRegistry() {
-	const types = /* @__PURE__ */ new Set();
-	const presentations = /* @__PURE__ */ new Map();
-	return {
-		define(type, presentation) {
-			if (type.trim() === "") throw new Error("An event needs a name.");
-			if (presentation !== void 0) {
-				checkPresentation(type, presentation);
-				presentations.set(type, presentation);
-			}
-			types.add(type);
-			return (at, data) => data === void 0 ? {
-				type,
-				at
-			} : {
-				type,
-				at,
-				data
-			};
-		},
-		list: () => [...types],
-		has: (type) => types.has(type),
-		presentation: (type) => presentations.get(type)
-	};
-}
 /** Every whole number in range, split by the rule. Throws, in plain words, if either side is empty. */
 function lessonPools(lesson) {
 	const [lo, hi] = lesson.values;
@@ -1017,6 +162,22 @@ function lessonPools(lesson) {
 		targets,
 		distractors
 	};
+}
+/** The share of a lesson's range (from its low end) each ease uses: 0 is all of it, 2 the easiest part. */
+var EASE_SHARES = [
+	1,
+	.7,
+	.45
+];
+/**
+* The easier end of a pool of numbers, lowest first, for an ease of 0, 1 or 2. Never empty, and always
+* from the pool it was given, so the numbers still follow the lesson's rule and stay in the stage's own range.
+*/
+function easePool(pool, ease) {
+	const share = EASE_SHARES[Math.max(0, Math.min(EASE_SHARES.length - 1, Math.round(ease)))];
+	const sorted = [...pool].sort((a, b) => a - b);
+	const keep = Math.min(sorted.length, Math.max(Math.min(2, sorted.length), Math.ceil(sorted.length * share)));
+	return sorted.slice(0, keep);
 }
 var DEFAULT_TIMING = {
 	airtime: .85,
@@ -1115,7 +276,13 @@ function generateLevel(seed, options = {}) {
 	const kinds = options.kinds ?? DEFAULT_KINDS;
 	const count = options.count ?? timing.obstaclesPerLevel;
 	if (kinds.length === 0) throw new Error("A level needs at least one obstacle kind.");
-	const pools = options.lesson ? lessonPools(options.lesson) : void 0;
+	const rawPools = options.lesson ? lessonPools(options.lesson) : void 0;
+	const ease = options.ease ?? 0;
+	const pools = rawPools ? {
+		targets: easePool(rawPools.targets, ease),
+		distractors: easePool(rawPools.distractors, ease)
+	} : void 0;
+	const minPress = options.minPressGap;
 	const share = options.lesson?.targetShare ?? .5;
 	const rand = mulberry32(seed);
 	const obstacles = [];
@@ -1139,14 +306,23 @@ function generateLevel(seed, options = {}) {
 		return phase + k * timing.beat - half(width);
 	};
 	let prevEnd = null;
+	let prevPress = null;
 	let draw = 0;
 	for (let index = 0; index < count; index++) {
 		const kind = kinds[Math.min(kinds.length - 1, Math.floor(rand() * kinds.length))];
 		const width = kind.width[0] + rand() * (kind.width[1] - kind.width[0]);
 		if (timing.onBeat) {
 			if (prevEnd === null) phase = (start + half(width)) % timing.beat;
-			else start = onPulse(prevEnd + timing.gap[0], prevEnd + timing.gap[1], width);
-		}
+			else {
+				let lo = prevEnd + timing.gap[0];
+				let hi = prevEnd + timing.gap[1];
+				if (minPress !== void 0 && prevPress !== null) {
+					lo = Math.max(lo, prevPress + minPress - half(width));
+					hi = Math.max(hi, lo + timing.beat);
+				}
+				start = onPulse(lo, hi, width);
+			}
+		} else if (minPress !== void 0 && prevPress !== null) start = Math.max(start, prevPress + minPress - half(width));
 		let numbered = {};
 		if (pools) {
 			const target = targetAt[index];
@@ -1164,6 +340,7 @@ function generateLevel(seed, options = {}) {
 			...numbered
 		});
 		prevEnd = start + width;
+		prevPress = start + half(width);
 		draw = rand();
 		if (!timing.onBeat) start = start + width + (timing.gap[0] + draw * (timing.gap[1] - timing.gap[0]));
 	}
@@ -1173,18 +350,18 @@ function generateLevel(seed, options = {}) {
 	};
 }
 // ../../skeleton/src/proof/timing.ts
-var EPS$1 = 1e-9;
+var EPS$2 = 1e-9;
 /** Floors from tech.md (property 5). Medium has no floor in the spec. A game can pass its own. */
 var WINDOW_FLOOR_MS = {
 	slow: 650,
 	fast: 400
 };
-var secs$1 = (n) => n.toFixed(2);
+var secs$2 = (n) => n.toFixed(2);
 var timingOf = (input) => resolveTiming(input.timing);
 function describer(level, input) {
 	const label = input.label ?? `Level ${level.seed}`;
 	return {
-		full: (o) => `${label}, obstacle ${o.index + 1} (${o.kind}, ${secs$1(o.width)} s wide)`,
+		full: (o) => `${label}, obstacle ${o.index + 1} (${o.kind}, ${secs$2(o.width)} s wide)`,
 		short: (o) => `${label}, obstacle ${o.index + 1} (${o.kind})`
 	};
 }
@@ -1212,7 +389,7 @@ function jumpable(level, input) {
 	const problems = [];
 	for (const o of level.obstacles.filter(isSolid)) {
 		const { a, b } = takeoffWindow(o, tm);
-		if (b < a - EPS$1) problems.push(`${d.full(o)}: no take-off point clears it. One jump covers only ${secs$1(tm.airtime - 2 * tm.halfWidth)} s.`);
+		if (b < a - EPS$2) problems.push(`${d.full(o)}: no take-off point clears it. One jump covers only ${secs$2(tm.airtime - 2 * tm.halfWidth)} s.`);
 	}
 	return proofResult(1, "Jumpable", problems);
 }
@@ -1228,14 +405,14 @@ function reachable(level, input) {
 	level.obstacles.forEach((o, i) => {
 		if (!isSolid(o)) return;
 		const { a, b } = takeoffWindow(o, tm);
-		if (b < a - EPS$1) {
+		if (b < a - EPS$2) {
 			lands = a + tm.airtime;
 			return;
 		}
 		const takeoff = Math.max(a, lands);
-		if (takeoff > b + EPS$1) {
+		if (takeoff > b + EPS$2) {
 			const prev = level.obstacles[i - 1];
-			problems.push(`${d.short(o)}: after the earliest possible jump over obstacle ${prev.index + 1}, the player lands at ${secs$1(lands)} s, but the take-off window closes at ${secs$1(b)} s.`);
+			problems.push(`${d.short(o)}: after the earliest possible jump over obstacle ${prev.index + 1}, the player lands at ${secs$2(lands)} s, but the take-off window closes at ${secs$2(b)} s.`);
 		}
 		lands = takeoff + tm.airtime;
 	});
@@ -1253,9 +430,9 @@ function unambiguousCues(level, input) {
 		const prev = level.obstacles[i - 1];
 		const o = level.obstacles[i];
 		const lead = idealPress(o, tm) - 3 * tm.beat - (idealPress(prev, tm) + tm.airtime);
-		if (lead < tm.landingMargin - EPS$1) {
-			const when = lead < 0 ? `${secs$1(-lead)} s before the player lands from the jump over obstacle ${prev.index + 1}` : `only ${secs$1(lead)} s after the player lands from the jump over obstacle ${prev.index + 1}`;
-			problems.push(`${d.short(o)}: the countdown starts ${when}. It needs at least ${secs$1(tm.landingMargin)} s.`);
+		if (lead < tm.landingMargin - EPS$2) {
+			const when = lead < 0 ? `${secs$2(-lead)} s before the player lands from the jump over obstacle ${prev.index + 1}` : `only ${secs$2(lead)} s after the player lands from the jump over obstacle ${prev.index + 1}`;
+			problems.push(`${d.short(o)}: the countdown starts ${when}. It needs at least ${secs$2(tm.landingMargin)} s.`);
 		}
 	}
 	return proofResult(3, "Unambiguous cues", problems);
@@ -1291,7 +468,7 @@ function windowFloor(level, input) {
 	for (const o of level.obstacles.filter(isSolid)) for (const [speed, floor] of Object.entries(floors)) {
 		if (floor === void 0) continue;
 		const ms = windowMs(o, speed, tm);
-		if (ms < floor - EPS$1) problems.push(`${d.full(o)}: the take-off window is only ${Math.round(Math.max(0, ms))} ms at ${cap(speed)}. The floor is ${floor} ms.`);
+		if (ms < floor - EPS$2) problems.push(`${d.full(o)}: the take-off window is only ${Math.round(Math.max(0, ms))} ms at ${cap(speed)}. The floor is ${floor} ms.`);
 	}
 	return proofResult(5, "Window floor", problems);
 }
@@ -1303,7 +480,7 @@ function fourthBeatClears(level, input) {
 	for (const o of level.obstacles.filter(isSolid)) {
 		const { a, b } = takeoffWindow(o, tm);
 		const press = cueTimes(o, tm)[2] + tm.beat;
-		if (press < a - EPS$1 || press > b + EPS$1) problems.push(`${d.full(o)}: pressing on the fourth beat at ${secs$1(press)} s misses the take-off window (${secs$1(a)} s to ${secs$1(b)} s).`);
+		if (press < a - EPS$2 || press > b + EPS$2) problems.push(`${d.full(o)}: pressing on the fourth beat at ${secs$2(press)} s misses the take-off window (${secs$2(a)} s to ${secs$2(b)} s).`);
 	}
 	return proofResult(6, "Fourth beat clears", problems);
 }
@@ -1335,6 +512,51 @@ function cuesAudible(commands, marginDb = 6) {
 		if (total * needed > cue.gain + 1e-12) problems.push(`The beep at ${cue.at.toFixed(2)} s plays at ${cue.gain.toFixed(2)}, but the sounds under it add up to ${total.toFixed(2)}. A beep must be at least ${marginDb} dB louder than what is under it.`);
 	}
 	return proofResult(13, "Cues audible over ambience", problems);
+}
+// ../../skeleton/src/channels/events.ts
+/** The event types the built-in channels understand (Requirement 3a.1). */
+var EVENT_TYPES = {
+	/** An obstacle is coming. data: { object: string, first: boolean } */
+	approaching: "obstacle-approaching",
+	/** One beat of the countdown. data: { object: string, beat: 1 | 2 | 3 | 4 }. Beat 4 is the press. */
+	beat: "countdown-beat",
+	/** The player cleared an obstacle. data: { object?: string } */
+	cleared: "cleared",
+	hurt: "hurt",
+	levelComplete: "level-complete",
+	/** The player pressed and took off. data: { index: number } */
+	jumped: "jumped",
+	/** How well a jump was timed. data: { grade: 'perfect' | 'good' | 'ok', streak, score, points, index } */
+	judged: "judged",
+	/** The player rightly let a distractor go by. data: { object, index, value?, streak, score, points } */
+	passed: "passed",
+	/** The player landed. */
+	landed: "landed",
+	/** The world's background, once per bar. Decorative: it carries no information. data: { bar, tension, span } */
+	atmosphere: "atmosphere",
+	/** A menu option is lit. data: { label: string, index: number } */
+	menuOption: "menu-option",
+	/** Why the player fell. data: { reason: 'early' | 'late' | 'none' } */
+	fallReason: "fall-reason",
+	/** A portal: from here a press does a different move. data: { move: 'jump' | 'flip' | 'switch' } */
+	portal: "portal",
+	/** The coach's heads-up before a countdown. data: { object, move, value?, here? } */
+	coach: "coach"
+};
+function dataString(event, key) {
+	const value = event.data?.[key];
+	return typeof value === "string" ? value : void 0;
+}
+function dataNumber(event, key) {
+	const value = event.data?.[key];
+	return typeof value === "number" && Number.isFinite(value) ? value : void 0;
+}
+function dataBool(event, key) {
+	return event.data?.[key] === true;
+}
+function beatOf(event) {
+	const beat = dataNumber(event, "beat");
+	return beat === 1 || beat === 2 || beat === 3 || beat === 4 ? beat : void 0;
 }
 // ../../skeleton/src/proof/senses.ts
 /**
@@ -1389,6 +611,7 @@ var DEFAULT_RUN_SETTINGS = {
 	lateGrace: .6,
 	lookahead: .25,
 	assist: false,
+	explainOnce: false,
 	scoring: {
 		perfectAt: .2,
 		goodAt: .6,
@@ -1504,6 +727,9 @@ function createRun(options) {
 	let score = 0;
 	let streak = 0;
 	let bestStreak = 0;
+	let falls = 0;
+	/** Obstacles the player has fallen at, so a repeat fall can be told shortly (`explainOnce`). */
+	const fellAt = /* @__PURE__ */ new Set();
 	/** With timing help: the obstacle whose move waits for its fourth beat. */
 	let heldFor = -1;
 	/** Real ms before which level time stands still (see `holdUntil`). */
@@ -1540,7 +766,10 @@ function createRun(options) {
 		const plan = plans[i];
 		attempt(reason, pressedAt);
 		streak = 0;
-		const explain = plan.value === void 0 ? void 0 : options.explain?.({
+		falls += 1;
+		const again = settings.explainOnce && fellAt.has(i);
+		fellAt.add(i);
+		const explain = plan.value === void 0 || again ? void 0 : options.explain?.({
 			value: plan.value,
 			solid: plan.solid
 		}, reason);
@@ -1550,6 +779,8 @@ function createRun(options) {
 			data: {
 				reason,
 				index: i,
+				attempt: falls + 1,
+				...again ? { again: true } : {},
 				...plan.value !== void 0 ? { value: plan.value } : {},
 				...explain ? { explain } : {}
 			}
@@ -1737,6 +968,27 @@ function createRun(options) {
 			const soon = (plan.cue1 - t) / rate * 1e3;
 			heldUntil = Math.max(heldUntil, nowReal + ms - soon);
 		},
+		calmMs(nowReal) {
+			if (phase === "done" || i >= plans.length) return Number.POSITIVE_INFINITY;
+			const plan = plans[i];
+			const hold = Math.max(0, heldUntil - nowReal);
+			/** The first thing the run will say or sound from level time `from` on: the coach, a portal, or the countdown. */
+			const firstFrom = (from) => {
+				let first = plan.cue1;
+				const line = coach.get(i);
+				if (line && !coachSaid.has(i)) first = Math.min(first, Math.max(from, line.at));
+				else if (line && phase === "recover") first = Math.min(first, Math.max(from, line.at));
+				for (const p of level.portals ?? []) if (p.at >= from - 1e-9) first = Math.min(first, p.at);
+				return Math.max(from, first);
+			};
+			if (phase === "recover") {
+				const previousClear = i > 0 ? plans[i - 1].clearAt + .05 : 0;
+				const from = Math.max(0, previousClear, plan.cue1 - settings.restartLead);
+				return Math.max(recoverAt - nowReal, hold, 0) + (firstFrom(from) - from) / rate * 1e3;
+			}
+			const first = firstFrom(t);
+			return hold + Math.max(0, (first - t - settings.lookahead) / rate * 1e3);
+		},
 		snapshot: () => ({
 			phase,
 			t,
@@ -1746,6 +998,7 @@ function createRun(options) {
 			score,
 			streak,
 			bestStreak,
+			falls,
 			held: phase === "recover" || phase === "play" && lastReal < heldUntil
 		})
 	};
@@ -1772,7 +1025,7 @@ var MODIFIER_KEYS = /* @__PURE__ */ new Set([
 ]);
 /** Single letters are folded to lower case so "A" down and "a" up match. */
 var keyId = (key) => key.length === 1 ? key.toLowerCase() : key;
-function createInput() {
+function createInput(options = {}) {
 	const heldKeys = /* @__PURE__ */ new Set();
 	const heldButtons = /* @__PURE__ */ new Set();
 	return {
@@ -1785,7 +1038,13 @@ function createInput() {
 					const alreadyDown = heldKeys.has(id);
 					heldKeys.add(id);
 					if (raw.repeat === true || alreadyDown) return null;
-					return id === "Escape" ? "escape" : "press";
+					if (id === "Escape") return "escape";
+					if (options.helpKeys === true) {
+						const k = id.toLowerCase();
+						if (k === "r" || k === "keyr") return "again";
+						if (k === "w" || k === "keyw") return "where";
+					}
+					return "press";
 				}
 				case "key-up":
 					heldKeys.delete(keyId(raw.key));
@@ -2015,9 +1274,235 @@ function linesInScript(spoken, script, label = "Game") {
 	const patterns = script.map((l) => templatePattern(l.text));
 	return proofResult(11, "Every line can be recorded", [...new Set(spoken)].filter((line) => !patterns.some((p) => p.test(line))).map((line) => `${label}: "${line}" is spoken but is not in the line script, so it cannot be recorded or translated.`));
 }
-// ../../skeleton/src/scanning/index.ts
-/** A fair guess at how long a line takes to say, in ms. */
-var speechMs = (label) => 400 + 65 * label.length;
+// ../../skeleton/src/pulse/index.ts
+/**
+* The most a pulse may change what is on screen: this share of the way from its own colour to the
+* background behind it. With the pulse colour no brighter than white, the change in relative
+* luminance stays under 0.1, the WCAG threshold for a general flash.
+*/
+var PULSE_MAX_ALPHA = .1;
+/** A pulse rises over this share of a beat, then falls away by `PULSE_SPAN`. It is still for the rest. */
+var ATTACK = .08;
+/**
+* How strong the pulse is at a level time: 0 to 1, rising softly on each beat and dying away before
+* the next. Zero when motion is reduced. Multiply by `PULSE_MAX_ALPHA` to get an opacity.
+*/
+function pulseAt(t, beat, reducedMotion = false) {
+	if (reducedMotion || !(beat > 0) || !Number.isFinite(t) || t < 0) return 0;
+	const into = ((t / beat + 1e-9) % 1 + 1) % 1;
+	if (into < ATTACK) return into / ATTACK;
+	if (into >= .5) return 0;
+	const x = 1 - (into - ATTACK) / .42;
+	return x * x;
+}
+/** How many pulses a player sees each real second, at a speed's rate (running seconds per real second). */
+var pulsesPerSecond = (beat, rate) => rate / beat;
+// ../../skeleton/src/proof/rhythm.ts
+var EPS$1 = 1e-6;
+var secs$1 = (n) => n.toFixed(2);
+var SPEEDS$3 = [
+	"slow",
+	"medium",
+	"fast"
+];
+/**
+* Property 19, locked to the song: every ideal press (the fourth beat) is a whole number of beats from
+* the start of the level, and each countdown, from its first beep until the obstacle is passed, lies
+* inside one part of the song that is not a rest. So every press lands on the beat of the music, and
+* rests stay silent of cues. A level with no song has nothing to lock to and passes.
+*/
+function lockedToTheSong(level, input) {
+	const tm = resolveTiming(input.timing);
+	const label = input.label ?? `Level ${level.seed}`;
+	const problems = [];
+	if (level.sections && level.sections.length > 0) for (const o of level.obstacles) {
+		const where = `${label}, obstacle ${o.index + 1} (${o.kind})`;
+		const press = idealPress(o, tm);
+		const beats = press / tm.beat;
+		if (Math.abs(beats - Math.round(beats)) * tm.beat > EPS$1) problems.push(`${where}: its press is at ${secs$1(press)} s, which is ${beats.toFixed(3)} beats from the start. It must be a whole number of beats.`);
+		const first = cueTimes(o, tm)[0];
+		const passed = o.start + o.width + tm.halfWidth;
+		const part = level.sections.find((s) => first >= s.from - EPS$1 && passed <= s.to + EPS$1);
+		if (!part) problems.push(`${where}: its countdown (${secs$1(first)} s to ${secs$1(passed)} s) does not sit inside one part of the song.`);
+		else if (part.feel === "rest") problems.push(`${where}: its countdown sits inside the rest '${part.name}'. A rest must have nothing to press.`);
+	}
+	return proofResult(19, "Locked to the song", problems);
+}
+/** The most real ms that can pass from a fall until level time moves again, at each speed, and where. */
+function retryDelays(level, timing, settings, wordsMs) {
+	const out = {};
+	for (const speed of SPEEDS$3) {
+		const rate = timing.rates[speed];
+		let worst = {
+			ms: settings.fallPause * 1e3,
+			obstacle: 0
+		};
+		level.obstacles.forEach((o, i) => {
+			const cue1 = cueTimes(o, timing)[0];
+			const prev = level.obstacles[i - 1];
+			const previousClear = prev ? prev.start + prev.width + timing.halfWidth + .05 : 0;
+			const soonMs = (cue1 - Math.max(0, previousClear, cue1 - settings.restartLead)) / rate * 1e3;
+			const ms = Math.max(settings.fallPause * 1e3, wordsMs - soonMs);
+			if (ms > worst.ms) worst = {
+				ms,
+				obstacle: i
+			};
+		});
+		out[speed] = worst;
+	}
+	return out;
+}
+/** The longest a retry may wait, in real ms, when a player falls at an obstacle they fell at before. */
+var RETRY_LIMIT_MS = 1e3;
+/**
+* Property 20, instant retry: after a fall at an obstacle already fallen at, level time moves again within
+* one second of real time at every speed, counting the pause and the short reason being said in full
+* (`wordsMs`: how long that line is held). The first fall at an obstacle may wait longer, for the words
+* that teach: the rule that words are heard in full before a countdown still holds.
+*/
+function retryInTime(settings, wordsMs) {
+	return (level, input) => {
+		const tm = resolveTiming(input.timing);
+		const label = input.label ?? `Level ${level.seed}`;
+		const resolved = resolveRunSettings(settings);
+		const problems = [];
+		const delays = retryDelays(level, tm, resolved, wordsMs);
+		for (const speed of SPEEDS$3) {
+			const { ms, obstacle } = delays[speed];
+			if (ms >= 1e3) problems.push(`${label}, obstacle ${obstacle + 1}: after a repeat fall at ${speed}, level time waits ${Math.round(ms)} ms. It must be under ${RETRY_LIMIT_MS} ms. Shorten the pause (${resolved.fallPause} s), lengthen the lead (${resolved.restartLead} s) or shorten the line (${Math.round(wordsMs)} ms).`);
+		}
+		return proofResult(20, "Instant retry", problems);
+	};
+}
+/** Colours the game pulses with, as tokens of each theme. The default is its amber. */
+var PULSE_TOKEN = "amber";
+/**
+* Property 21, gentle pulses: for each tempo (`beats`, running seconds per beat) the picture pulses at
+* most once a beat and at most three times a real second at every speed; it never pulses when motion is
+* reduced; and a pulse changes the picture by less than the WCAG general-flash threshold (0.1 of
+* relative luminance) in every theme.
+*/
+function pulsesGentle(beats, timingOverrides = {}, label = "Pulses") {
+	const tm = resolveTiming(timingOverrides);
+	const problems = [];
+	for (const beat of beats) {
+		for (const speed of SPEEDS$3) {
+			const rate = pulsesPerSecond(beat, tm.rates[speed]);
+			if (rate > 3 + 1e-9) problems.push(`${label}: at a beat of ${beat} s and ${speed}, the picture pulses ${rate.toFixed(2)} times a second. The limit is 3.`);
+		}
+		const steps = 80;
+		let rises = 0;
+		let stillMoved = 0;
+		let before = 0;
+		for (let i = 0; i <= 640; i++) {
+			const t = i / steps * beat;
+			const now = pulseAt(t, beat);
+			if (before < .5 && now >= .5) rises++;
+			before = now;
+			if (pulseAt(t, beat, true) !== 0) stillMoved++;
+		}
+		if (rises > 9) problems.push(`${label}: at a beat of ${beat} s the picture pulses ${rises} times in 8 beats. It may pulse once a beat.`);
+		if (stillMoved > 0) problems.push(`${label}: with motion reduced the picture still pulses at a beat of ${beat} s. It must stand still.`);
+	}
+	for (const [name, theme] of Object.entries(THEMES$1)) {
+		const change = PULSE_MAX_ALPHA * Math.abs(luminance(theme[PULSE_TOKEN]) - luminance(theme.background));
+		if (change >= .1) problems.push(`${label}: in theme '${name}' a full pulse changes the luminance by ${change.toFixed(3)}. It must stay under 0.1.`);
+	}
+	return proofResult(21, "Gentle pulses", problems);
+}
+// ../../skeleton/src/channels/phrases.ts
+var PHRASES = {
+	approaching: "{name} ahead.",
+	pressNow: "Press now",
+	fallEarly: "Pressed a little early.",
+	fallLate: "Pressed a little late.",
+	fallNone: "No press.",
+	cleared: "Cleared.",
+	hurt: "Hurt.",
+	levelComplete: "Level complete.",
+	/** A lesson's number, spoken and shown each time one approaches. */
+	number: "{value}",
+	/** Pressed on something that should have been let pass. */
+	fallWrong: "Not that one.",
+	/** After a fall at an obstacle already fallen at: the short reason, then the try number (only with `run.explainOnce`). */
+	fallAttempt: "Attempt {attempt}.",
+	/** The fourth beat in a lesson: it must not give away whether to press. */
+	yourMove: "Your move",
+	perfect: "Perfect",
+	good: "Good",
+	ok: "Ok",
+	streak: "{streak} in a row",
+	/** A portal: from here on, a press does something else. */
+	portalJump: "Jump mode. Press to jump.",
+	portalFlip: "Flip mode. Press to flip.",
+	portalSwitch: "Gates. Yours first. Press to switch.",
+	/**
+	* A number gate: the number in your lane first, then the one a press switches you to. Kept short so
+	* it is said in full before the fourth beat even at Fast (property 104). The caption says "Stay" and "Switch".
+	*/
+	gate: "{here} or {there}?",
+	/** The coach's heads-up before a countdown. {move} is jump, flip, switch, decide or choose. */
+	coach: "{what} coming. Get ready to {move}.",
+	/** The caption for a gate, which has room to say which is which. */
+	gateCaption: "Stay {here} · Switch {there}"
+};
+var PHRASE_KEYS = Object.keys(PHRASES);
+/**
+* Your own wording, or a translation. Anything you leave out keeps the default.
+* A line may not be empty, because a silent gap is an accessibility bug.
+*/
+function createStrings(overrides = {}) {
+	const merged = { ...PHRASES };
+	for (const key of Object.keys(overrides)) {
+		if (!(key in PHRASES)) throw new Error(`Unknown line '${key}'. Lines you can change: ${PHRASE_KEYS.join(", ")}.`);
+		const text = overrides[key];
+		if (text === void 0) continue;
+		if (text.trim() === "") throw new Error(`The line '${key}' cannot be empty.`);
+		merged[key] = text;
+	}
+	return merged;
+}
+var capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+/** Fill {name}-style slots, then start the sentence with a capital letter. */
+function fillSlots(template, vars = {}) {
+	return capitalise(template.replace(/\{(\w+)\}/g, (_match, slot) => vars[slot] ?? "").trim());
+}
+function phrase(key, vars = {}, strings = PHRASES) {
+	return fillSlots(strings[key], vars);
+}
+/**
+* The plain-words column (Requirement 1.7): the same lines as short sentences with no idioms, used
+* while the player has Keep it simple on. A line left out here keeps its usual words. A game's own
+* `strings` win over this column for the lines it changed, and its `simpleStrings` win over both.
+*/
+var SIMPLE_PHRASES = {
+	fallEarly: "Too early.",
+	fallLate: "Too late.",
+	fallNone: "You did not press.",
+	fallWrong: "Not that one.",
+	fallAttempt: "Try number {attempt}.",
+	levelComplete: "Level done.",
+	streak: "{streak} right in a row",
+	portalJump: "Now press to jump.",
+	portalFlip: "Now press to flip.",
+	portalSwitch: "Now there are two lanes. Your number is first. Press to change lane.",
+	coach: "{what} is coming. Get ready to {move}."
+};
+/** The full set of lines for a player with Keep it simple on. */
+function createSimpleStrings(own = {}, simple = {}) {
+	const merged = { ...PHRASES };
+	for (const [key, text] of Object.entries({
+		...SIMPLE_PHRASES,
+		...own,
+		...simple
+	})) {
+		if (!(key in PHRASES)) throw new Error(`Unknown line '${key}'. Lines you can change: ${PHRASE_KEYS.join(", ")}.`);
+		if (text === void 0) continue;
+		if (text.trim() === "") throw new Error(`The line '${key}' cannot be empty.`);
+		merged[key] = text;
+	}
+	return merged;
+}
 // ../../skeleton/src/song/index.ts
 var BEATS_PER_BAR = 4;
 var DEFAULT_ENERGY = {
@@ -2048,6 +1533,7 @@ function validateSong(song, kinds, lesson, options = {}) {
 function generateSong(seed, song, options) {
 	const timing = resolveTiming(options.timing);
 	const { kinds, lesson } = options;
+	const minPress = options.minPressGap;
 	validateSong(song, kinds, lesson);
 	const rand = mulberry32(seed);
 	const beat = timing.beat;
@@ -2082,7 +1568,7 @@ function generateSong(seed, song, options) {
 				at: from,
 				move: here
 			});
-			lead = 2 * bar;
+			lead = bar;
 			move = here;
 		}
 		if (part.feel === "rest") continue;
@@ -2093,9 +1579,11 @@ function generateSong(seed, song, options) {
 			let lo = from + lead + 3 * beat - half(width);
 			if (prevEnd !== null) lo = Math.max(lo, prevEnd + timing.gap[0]);
 			if (prevPress !== null) lo = Math.max(lo, prevPress + timing.airtime + timing.landingMargin + 3 * beat - half(width));
+			if (minPress !== void 0 && prevPress !== null) lo = Math.max(lo, prevPress + minPress - half(width));
 			const slack = part.feel === "calm" ? bar / 2 : 0;
 			const fromPrev = prevEnd === null ? -Infinity : prevEnd + timing.gap[1] + slack;
-			const hi = Math.max(lo, fromPrev >= lo ? fromPrev : lo + (timing.gap[1] - timing.gap[0]) + slack);
+			let hi = Math.max(lo, fromPrev >= lo ? fromPrev : lo + (timing.gap[1] - timing.gap[0]) + slack);
+			if (minPress !== void 0) hi = Math.max(hi, lo + beat);
 			const draw = rand();
 			const lean = part.feel === "busy" ? draw * .35 : .6 + draw * .4;
 			const kMin = Math.ceil((lo + half(width)) / beat - 1e-9);
@@ -2117,7 +1605,12 @@ function generateSong(seed, song, options) {
 		index
 	}));
 	if (lesson) {
-		const pools = lessonPools(lesson);
+		const raw = lessonPools(lesson);
+		const ease = options.ease ?? 0;
+		const pools = {
+			targets: easePool(raw.targets, ease),
+			distractors: easePool(raw.distractors, ease)
+		};
 		const share = lesson.targetShare ?? .5;
 		const count = obstacles.length;
 		const targets = count >= 4 ? Math.min(count - 2, Math.max(2, Math.round(count * share))) : Math.round(count * share);
@@ -2238,7 +1731,7 @@ function gateWordsInTime(level, input) {
 			here: String(o.gate.here),
 			there: String(o.value)
 		});
-		const ms = speechMs(words);
+		const ms = speechMs(words, input.voiceSpeed ?? 1);
 		if (ms > countdownMs + EPS) problems.push(`${label}, gate ${o.index + 1} (${o.kind}): "${words}" takes about ${Math.round(ms)} ms to say, but the countdown at ${speed} is ${Math.round(countdownMs)} ms. Use shorter numbers or a slower beat.`);
 	}
 	return proofResult(104, "Gate words in time", problems);
@@ -2249,7 +1742,8 @@ function songProperties(lesson) {
 		restsAreRests,
 		portalsGiveWarning,
 		gatesHaveOneRightLane(lesson),
-		gateWordsInTime
+		gateWordsInTime,
+		lockedToTheSong
 	];
 }
 // ../../skeleton/src/proof/index.ts
@@ -2278,6 +1772,1194 @@ var LevelRefused = class extends Error {
 		this.name = "LevelRefused";
 	}
 };
+// ../../skeleton/src/scanning/index.ts
+var currentVoiceSpeed = 1;
+var validSpeed = (v) => Number.isFinite(v) && v >= .5 && v <= 2 ? v : 1;
+/**
+* A fair guess at how long a line takes to say, in ms, at a voice speed (default: the player's).
+* A recorded clip counts for its real length. Both scale with the speed; a signature sound does not
+* (see `spokenMs`).
+*/
+var speechMs = (label, speed = currentVoiceSpeed) => Math.max(400 + 65 * label.length, clipMs.get(label) ?? 0) / validSpeed(speed);
+/**
+* The real length, in ms, of each recorded line, by its exact text. A game that plays recordings fills this
+* when it loads them, so every hold and proof waits for the clip and never for a shorter guess.
+*/
+var clipMs = /* @__PURE__ */ new Map();
+/** How long an option stays lit: the player's dwell, or long enough to hear the label and a beat more. */
+var dwellFor = (option, dwellMs, speed = currentVoiceSpeed) => Math.max(dwellMs, speechMs(option.label, speed) + 600);
+/** The id a kit uses for the voice that speaks when no character is named. It is unnamed and has no signature unless the game gives one. */
+var NARRATOR = "narrator";
+var clamp$1 = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+/** Turn a declared character into the full view an output command carries. */
+function speakerView(id, c) {
+	return {
+		...c,
+		id,
+		pitch: c.pitch ?? 1,
+		rate: c.rate ?? 1,
+		pan: clamp$1(c.pan ?? 0, -1, 1)
+	};
+}
+/**
+* Refuse characters that cannot work, now, in plain words: a signature of 300 ms or more, a position
+* outside -1 to 1, a pitch or pace outside 0.5 to 2, a signature with no sound in it.
+*/
+function validateCharacters(characters) {
+	const problems = [];
+	for (const [id, c] of Object.entries(characters)) {
+		const who = `Character '${id}'`;
+		if (c.pitch !== void 0 && !(c.pitch >= .5 && c.pitch <= 2)) problems.push(`${who}: pitch ${c.pitch} is outside 0.5 to 2.`);
+		if (c.rate !== void 0 && !(c.rate >= .5 && c.rate <= 2)) problems.push(`${who}: rate ${c.rate} is outside 0.5 to 2.`);
+		if (c.pan !== void 0 && !(c.pan >= -1 && c.pan <= 1)) problems.push(`${who}: position ${c.pan} is outside -1 (left) to 1 (right).`);
+		const s = c.signature;
+		if (s) {
+			if (!(s.ms > 0 && s.ms < 300)) problems.push(`${who}: the signature lasts ${s.ms} ms. It must be under 300 ms.`);
+			if (!(s.hz > 0)) problems.push(`${who}: the signature needs a pitch above 0.`);
+		}
+		if (c.name !== void 0 && c.name.trim() === "") problems.push(`${who}: the name is empty. Leave it out for an unnamed narrator.`);
+	}
+	if (problems.length > 0) throw new Error(problems.join(" "));
+}
+/** The line as the live text and the captions show it: "Mabel: the line" for a named character. */
+function labelled(text, who) {
+	return who?.name ? `${who.name}: ${text}` : text;
+}
+/**
+* The share of a beep's loudness each layer may use. `ducked` is used whenever a cue can sound; with
+* every other bed at its own share the total stays under half a beep (6 dB). `open` is used in between.
+*/
+var TRACK_LEVELS = {
+	open: {
+		bass: .3,
+		melody: .26,
+		kick: .33,
+		hat: .1,
+		pluck: .22,
+		chord: .075,
+		snare: .18,
+		shaker: .075,
+		drone: .09,
+		choir: .05,
+		far: .07,
+		doomDrone: .12,
+		doomPad: .09,
+		doomDrum: .42,
+		doomCluster: .07,
+		doomBell: .2,
+		doomRiser: .16
+	},
+	ducked: {
+		bass: .008,
+		melody: 0,
+		kick: .008,
+		hat: .005,
+		pluck: 0,
+		chord: .002,
+		snare: .006,
+		shaker: .002,
+		drone: .0015,
+		choir: 0,
+		far: 0,
+		doomDrone: .001,
+		doomPad: 0,
+		doomDrum: 0,
+		doomCluster: 0,
+		doomBell: 0,
+		doomRiser: 0
+	}
+};
+/** The share of a layer that plays before the streak builds the band (the layers are all there from the first bar). */
+var TRACK_BASE_SHARE = .78;
+TRACK_LEVELS.ducked;
+var NOTE = /^[0-9.-]{8}$/;
+var HITS = /^[.xX]{8}$/;
+/** Check a track and say, in plain words, what is wrong. Called when the kit is made. */
+function validateTrack(spec) {
+	const where = `Track '${spec.name}'`;
+	if (!(spec.rootHz >= 60 && spec.rootHz <= 132)) throw new Error(`${where}: rootHz is ${spec.rootHz}. It must be from 60 to 132 so the music stays under the beeps.`);
+	if (spec.scale.length === 0 || spec.scale.some((s) => !(s >= 0 && s <= 12))) throw new Error(`${where}: scale needs steps from 0 to 12 semitones.`);
+	if (spec.slotSeconds !== void 0 && !(spec.slotSeconds >= .1 && spec.slotSeconds <= 2)) throw new Error(`${where}: slotSeconds must be from 0.1 to 2.`);
+	if (spec.swing !== void 0 && !(spec.swing >= 0 && spec.swing <= .3)) throw new Error(`${where}: swing must be from 0 to 0.3.`);
+	if (spec.space && !(spec.space.seconds >= .25 && spec.space.seconds <= 4 && spec.space.wet >= 0 && spec.space.wet <= .5)) throw new Error(`${where}: space needs a room of 0.25 to 4 seconds and a wet share from 0 to 0.5.`);
+	const lift = spec.phase2?.lift ?? 0;
+	if (!Number.isInteger(lift) || lift < 0 || lift > 7) throw new Error(`${where}: phase2 lift must be a whole number of semitones from 0 to 7.`);
+	if (trackCeilingHz(spec) > 264.000000001) throw new Error(`${where}: with its highest note and its lift the track reaches ${Math.round(trackCeilingHz(spec))} Hz. It must stay under 264 Hz so the beeps keep their own pitch range.`);
+	if (spec.doom) validateDoom(spec.doom, where);
+	for (const [name, need] of Object.entries(spec.stems ?? {})) if (!(typeof need === "number" && need >= 0 && need <= 20)) throw new Error(`${where}: stems.${name} must be a streak from 0 to 20.`);
+	for (const chord of spec.chords ?? []) {
+		if (!/^[0-9]{2,4}$/.test(chord)) throw new Error(`${where}: a chord is 2 to 4 digits that are steps of the scale, not '${chord}'.`);
+		for (const ch of chord) if (Number(ch) >= spec.scale.length) throw new Error(`${where}: chord '${chord}' uses step ${ch}, but the scale has only ${spec.scale.length} steps.`);
+	}
+	const layers = [
+		[
+			"bass",
+			spec.bass,
+			NOTE
+		],
+		[
+			"melody",
+			spec.melody,
+			NOTE
+		],
+		[
+			"kick",
+			spec.kick,
+			HITS
+		],
+		[
+			"hat",
+			spec.hat,
+			HITS
+		],
+		[
+			"pluck",
+			spec.pluck,
+			NOTE
+		],
+		[
+			"snare",
+			spec.snare,
+			HITS
+		],
+		[
+			"shaker",
+			spec.shaker,
+			HITS
+		],
+		[
+			"phase2 kick",
+			spec.phase2?.kick,
+			HITS
+		],
+		[
+			"phase2 snare",
+			spec.phase2?.snare,
+			HITS
+		],
+		[
+			"phase2 shaker",
+			spec.phase2?.shaker,
+			HITS
+		],
+		[
+			"phase2 hat",
+			spec.phase2?.hat,
+			HITS
+		]
+	];
+	for (const [layer, bars, shape] of layers) {
+		if (bars === void 0 && layer !== "bass" && layer !== "melody" && layer !== "kick") continue;
+		if (!bars || bars.length === 0) throw new Error(`${where}: ${layer} needs at least one bar.`);
+		for (const bar of bars) {
+			if (!shape.test(bar)) throw new Error(shape === NOTE ? `${where}: a ${layer} bar must be 8 characters of digits, dashes and dots, not '${bar}'.` : `${where}: a ${layer} bar must be 8 characters of x, X and dots, not '${bar}'.`);
+			if (shape !== NOTE) continue;
+			for (const ch of bar) if (ch >= "0" && ch <= "9" && Number(ch) >= spec.scale.length) throw new Error(`${where}: ${layer} uses step ${ch}, but the scale has only ${spec.scale.length} steps.`);
+		}
+	}
+}
+/** The highest doom note, in Hz (the open cluster included). */
+var doomTopHz = (d) => Math.max(d.droneHz, d.pad.hz * 2 ** (Math.max(...d.pad.notes) / 12), d.drum.hz, d.cluster.hz * 2 ** (Math.max(...d.cluster.notes, ...d.cluster.open) / 12), d.bell.hz);
+/** The highest pitch the track can play, in Hz. The proof checks it against the beeps. */
+var trackCeilingHz = (spec) => Math.max(spec.rootHz * 2 ** ((Math.max(...spec.scale) + (spec.phase2?.lift ?? 0)) / 12), spec.doom ? doomTopHz(spec.doom) : 0);
+function validateDoom(d, where) {
+	if (!(d.droneHz >= 35 && d.droneHz <= 55)) throw new Error(`${where}: the doom drone must be from 35 to 55 Hz, not ${d.droneHz}.`);
+	if (!(Number.isInteger(d.swellBars) && d.swellBars >= 4 && d.swellBars <= 32)) throw new Error(`${where}: doom swellBars must be a whole number from 4 to 32.`);
+	if (!(d.bell.every >= 1 && d.bell.every <= 16 && Number.isInteger(d.bell.every) && d.bell.slot >= 0 && d.bell.slot < 8 && Number.isInteger(d.bell.slot))) throw new Error(`${where}: the doom bell needs a whole number of bars from 1 to 16 and a slot from 0 to 7.`);
+	if (d.pad.notes.length === 0 || d.cluster.notes.length < 2) throw new Error(`${where}: the doom pad needs a note and the cluster at least two.`);
+	for (const bars of [d.drum.bars, d.drum.phase2]) if (bars.length === 0 || bars.some((b) => !HITS.test(b))) throw new Error(`${where}: doom drum bars must be 8 characters of x, X and dots.`);
+}
+/** The shape of a slow swell over `bars` bars: 0 at the start, 1 in the middle, 0 at the end, as a triangle. */
+var swell = (bar, bars) => {
+	const p = (bar % bars + bars) % bars / bars;
+	return 1 - Math.abs(2 * p - 1);
+};
+/** Song energy at which each layer joins. */
+var ENERGY = {
+	kick: .3,
+	hat: .6,
+	drop: .9
+};
+/** A fixed pseudo-random number from 0 to 1 for a bar, so far-off sounds fall in the same places every play. */
+var farHash = (i, salt) => {
+	const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
+	return x - Math.floor(x);
+};
+var pick = (bars, bar) => bars[(bar % bars.length + bars.length) % bars.length];
+/** How many slots a note at `slot` lasts: itself and every dash after it in the bar. */
+function lengthOf(pattern, slot) {
+	let n = 1;
+	while (slot + n < 8 && pattern[slot + n] === "-") n++;
+	return n;
+}
+/** The notes of a track for one stretch of time, on one steady grid, so stretches join up seamlessly. */
+function trackNotes(spec, w) {
+	const slot = spec.slotSeconds ?? w.slot;
+	const out = [];
+	const quietAt = (t, end) => w.quiet === void 0 || w.quiet.some(([a, b]) => end > a && t < b);
+	const room = spec.space ? {
+		echo: spec.space.wet,
+		echoSeconds: spec.space.seconds
+	} : {};
+	const push = (at, hz, wave, gain, pan, shape) => {
+		if (gain <= 0) return;
+		out.push({
+			channel: "sound",
+			senses: ["hearing"],
+			at,
+			role: "music",
+			hz,
+			wave,
+			gain,
+			pan: w.mono ? 0 : pan,
+			shape
+		});
+	};
+	const phase2 = w.phase === 1 ? spec.phase2 : void 0;
+	const root = spec.rootHz * 2 ** ((phase2?.lift ?? 0) / 12);
+	const hz = (step, octave) => root * 2 ** (spec.scale[Number(step)] / 12) * octave;
+	const energy = Math.min(1, Math.max(0, w.energy ?? 1));
+	const drop = w.energy !== void 0 && energy >= ENERGY.drop;
+	const melodyFade = energy < ENERGY.kick ? 1 : 1 - .8 * Math.min(1, Math.max(0, w.tension));
+	const stems = spec.stems;
+	const joined = (need, fallback) => stems === void 0 || w.streak === void 0 || w.streak >= (need ?? fallback);
+	const bassIn = true;
+	const bodyShare = joined(stems?.bass, 2) ? 1 : TRACK_BASE_SHARE;
+	const pluckIn = joined(stems?.pluck, 4);
+	const melodyIn = true;
+	const leadShare = joined(stems?.melody, 6) ? 1 : TRACK_BASE_SHARE;
+	const kickBars = phase2?.kick ?? spec.kick;
+	const hatBars = phase2?.hat ?? spec.hat;
+	const snareBars = phase2?.snare ?? spec.snare;
+	const shakerBars = phase2?.shaker ?? spec.shaker;
+	const swing = spec.swing ?? 0;
+	const voiced = (voice) => voice ? { voice } : {};
+	const drums = (voice) => spec.drums ? { voice } : {};
+	const offset = w.offset ?? 0;
+	for (let k = Math.ceil((w.from - offset) / slot - 1e-9); offset + k * slot < w.to - 1e-9; k++) {
+		const bar = Math.floor(k / 8);
+		const s = (k % 8 + 8) % 8;
+		const t = offset + k * slot + (s % 2 === 1 ? swing * slot : 0);
+		const level = (open, ducked, end) => (quietAt(t, end) ? ducked : open) * w.level;
+		{
+			const bassBar = pick(spec.bass, bar);
+			const b = bassBar[s];
+			if (b >= "0" && b <= "9") {
+				const span = lengthOf(bassBar, s) * slot * .92;
+				push(t, hz(b, .5), spec.bassWave ?? "square", level(TRACK_LEVELS.open.bass, TRACK_LEVELS.ducked.bass, t + span) * bodyShare, 0, {
+					filterHz: 650,
+					span,
+					...voiced(spec.bassVoice)
+				});
+			}
+		}
+		if (w.tension < .75 && melodyIn) {
+			const melodyBar = pick(spec.melody, bar);
+			const m = melodyBar[s];
+			if (m >= "0" && m <= "9") {
+				const span = lengthOf(melodyBar, s) * slot * .92;
+				push(t, hz(m, 1), spec.melodyWave ?? "square", level(TRACK_LEVELS.open.melody, TRACK_LEVELS.ducked.melody, t + span) * melodyFade * leadShare, s % 2 === 0 ? -.25 : .25, {
+					filterHz: 1800,
+					filterTo: 1200,
+					span,
+					...voiced(spec.melodyVoice),
+					...spec.melodyVoice ? room : {}
+				});
+			}
+		}
+		if (spec.pluck && pluckIn && w.tension < .85) {
+			const pluckBar = pick(spec.pluck, bar);
+			const p = pluckBar[s];
+			if (p >= "0" && p <= "9") {
+				const span = Math.max(3, lengthOf(pluckBar, s)) * slot * .92;
+				push(t, hz(p, 1), "triangle", level(TRACK_LEVELS.open.pluck, TRACK_LEVELS.ducked.pluck, t + span) * melodyFade, s % 2 === 0 ? .2 : -.2, {
+					voice: "pluck",
+					filterHz: 2400,
+					span,
+					...room
+				});
+			}
+		}
+		if (s === 0) {
+			const span = 8 * slot * 1.25;
+			const chord = spec.chords ? pick(spec.chords, bar) : void 0;
+			if (chord && bassIn) {
+				const g = level(TRACK_LEVELS.open.chord, TRACK_LEVELS.ducked.chord, t + span) * bodyShare;
+				[...chord].forEach((d, i) => push(t, hz(d, 1), "triangle", g, (i - (chord.length - 1) / 2) * .25, {
+					voice: "pad",
+					filterHz: 900,
+					span,
+					...room
+				}));
+			}
+			if (spec.bed) {
+				const drone = level(TRACK_LEVELS.open.drone, TRACK_LEVELS.ducked.drone, t + span);
+				push(t, root * .5, "sine", drone, 0, {
+					voice: "sub",
+					filterHz: 200,
+					span
+				});
+				if (root * 1.5 <= 264) push(t, root * 1.5, "triangle", drone, 0, {
+					voice: "pad",
+					filterHz: 420,
+					span,
+					wobbleHz: .18,
+					wobble: .012,
+					...room
+				});
+				if (w.tension < .75) push(t, hz(chord ? chord.split("").sort().at(-1) : "2", 1), "sine", level(TRACK_LEVELS.open.choir, TRACK_LEVELS.ducked.choir, t + span), .3 * (bar % 2 === 0 ? 1 : -1), {
+					voice: "choir",
+					span,
+					wobbleHz: 4.5,
+					wobble: .006,
+					...room
+				});
+			}
+		}
+		if (spec.bed && s % 2 === 1 && s <= 5 && w.tension < .6 && s === 3 + 2 * Math.floor(farHash(bar, 2) * 2)) {
+			const roll = farHash(bar, 1);
+			const far = (at, hzNow, span, shape) => {
+				if (quietAt(at, at + span)) return;
+				push(at, hzNow, "sine", TRACK_LEVELS.open.far * w.level, farHash(bar, 3) * 1.2 - .6, {
+					span,
+					echo: .5,
+					echoSeconds: 2.5,
+					...shape
+				});
+			};
+			if (roll < .16) {
+				const top = Math.min(root * 2, 264);
+				far(t, top, slot * 2.2, {
+					voice: "owl",
+					filterHz: 900
+				});
+				far(t + slot * 2, top * .84, slot * 2.6, {
+					voice: "owl",
+					filterHz: 800
+				});
+			} else if (roll < .24) far(t, 0, slot * 3, {
+				voice: "creak",
+				noise: true,
+				filterHz: 500,
+				filterTo: 1400
+			});
+		}
+		const doom = spec.doom;
+		if (doom) {
+			const heavy = w.phase === 1 ? 1.35 : 1;
+			const sw = swell(bar, doom.swellBars);
+			if (s === 0) {
+				const span = 8 * slot * 1.25;
+				const drone = level(TRACK_LEVELS.open.doomDrone, TRACK_LEVELS.ducked.doomDrone, t + span) * (.45 + .55 * sw) * heavy;
+				push(t, doom.droneHz, "sine", drone, 0, {
+					voice: "sub",
+					filterHz: 160,
+					span
+				});
+				push(t, doom.droneHz * 2, "sine", drone * .45, 0, {
+					voice: "sub",
+					filterHz: 240,
+					span
+				});
+				const padGain = level(TRACK_LEVELS.open.doomPad, TRACK_LEVELS.ducked.doomPad, t + span) * (.5 + .5 * sw) * heavy;
+				doom.pad.notes.forEach((n, i) => push(t, doom.pad.hz * 2 ** (n / 12), "triangle", padGain, (i % 2 === 0 ? -1 : 1) * .3, {
+					voice: doom.pad.voice,
+					filterHz: 950,
+					filterTo: 170,
+					span,
+					...room
+				}));
+				const creep = Math.min(1, Math.max(0, (sw - .25) / .75));
+				const cluster = level(TRACK_LEVELS.open.doomCluster, TRACK_LEVELS.ducked.doomCluster, t + span) * creep * heavy;
+				(w.phase === 1 ? [...doom.cluster.notes, ...doom.cluster.open] : doom.cluster.notes).forEach((n, i) => push(t, doom.cluster.hz * 2 ** (n / 12), "sine", cluster, (i % 3 - 1) * .35, {
+					voice: "choir",
+					span,
+					wobbleHz: 3.2,
+					wobble: .012,
+					...room
+				}));
+			}
+			const drumHit = pick(w.phase === 1 ? doom.drum.phase2 : doom.drum.bars, bar)[s];
+			if (drumHit !== ".") {
+				const span = slot * (doom.drum.voice === "timpani" ? 4 : 2);
+				push(t, doom.drum.hz, "sine", level(TRACK_LEVELS.open.doomDrum, TRACK_LEVELS.ducked.doomDrum, t + span) * (drumHit === "X" ? 1 : .7) * heavy, 0, {
+					voice: doom.drum.voice,
+					hzTo: doom.drum.hz * .72,
+					filterHz: doom.drum.voice === "timpani" ? 420 : 900,
+					span,
+					...room
+				});
+			}
+			const every = w.phase === 1 ? Math.max(1, Math.ceil(doom.bell.every / 2)) : doom.bell.every;
+			const impact = w.phase === 1 && w.phaseBar === 1 && s === 0;
+			if (s === doom.bell.slot && bar % every === 0 && bar > 0 || impact) {
+				const span = slot * 9;
+				push(t, doom.bell.hz, "sine", level(TRACK_LEVELS.open.doomBell, TRACK_LEVELS.ducked.doomBell, t + span) * heavy * (impact ? 1.3 : 1), 0, {
+					voice: doom.bell.voice,
+					filterHz: 1300,
+					span,
+					echo: .4,
+					echoSeconds: 2.8
+				});
+			}
+			if (w.phase === 1 && w.phaseBar === 0 && s % 2 === 0) {
+				const seg = s / 2;
+				const span = slot * 2;
+				push(t, 0, "sine", level(TRACK_LEVELS.open.doomRiser, TRACK_LEVELS.ducked.doomRiser, t + span) * (.4 + .2 * seg), 0, {
+					noise: true,
+					voice: "riser",
+					filterHz: 180 * 2 ** (seg * 1.1),
+					filterTo: 180 * 2 ** ((seg + 1) * 1.1),
+					span
+				});
+			}
+		}
+		const kc = pick(kickBars, bar)[s];
+		if (kc !== "." && energy >= ENERGY.kick && (w.tension > .2 || bar % 2 === 0 || drop)) {
+			const strong = kc === "X" ? 1 : .75;
+			const span = Math.min(.16, slot * .8);
+			const quiet = quietAt(t, t + span);
+			push(t, 150, "sine", level(TRACK_LEVELS.open.kick, TRACK_LEVELS.ducked.kick, t + span) * strong, 0, {
+				hzTo: 48,
+				span,
+				...drums("kick")
+			});
+			if (!quiet) push(t, 0, "sine", TRACK_LEVELS.open.hat * w.level * strong, 0, {
+				noise: true,
+				filterHz: 2500,
+				filterTo: 900,
+				span: .02
+			});
+		}
+		if (snareBars && energy >= ENERGY.kick) {
+			const hit = pick(snareBars, bar)[s];
+			if (hit !== ".") {
+				const span = Math.min(.2, slot * .9);
+				push(t, 0, "sine", level(TRACK_LEVELS.open.snare, TRACK_LEVELS.ducked.snare, t + span) * (hit === "X" ? 1 : .7), .1, {
+					noise: true,
+					filterHz: 3800,
+					filterTo: 1800,
+					span,
+					...drums("snare")
+				});
+			}
+		}
+		if (shakerBars && energy >= ENERGY.kick) {
+			const hit = pick(shakerBars, bar)[s];
+			if (hit !== ".") {
+				const span = .06;
+				push(t, 0, "sine", level(TRACK_LEVELS.open.shaker, TRACK_LEVELS.ducked.shaker, t + span) * (hit === "X" ? 1 : .65), s % 2 === 0 ? -.35 : .35, {
+					noise: true,
+					filterHz: 6500,
+					filterTo: 8500,
+					span,
+					...drums("shaker")
+				});
+			}
+		}
+		if (hatBars && energy >= ENERGY.hat && (w.tension >= .35 || drop)) {
+			const hc = pick(hatBars, bar)[s];
+			if (hc !== ".") {
+				const span = .04;
+				push(t, 0, "sine", level(TRACK_LEVELS.open.hat, TRACK_LEVELS.ducked.hat, t + span) * (hc === "X" ? 1 : .7), s % 2 === 0 ? .3 : -.3, {
+					noise: true,
+					filterHz: 7e3,
+					filterTo: 9e3,
+					span,
+					...drums("hat")
+				});
+			}
+		}
+	}
+	return out;
+}
+// ../../skeleton/src/channels/audio.ts
+var DEFAULT_AUDIO = {
+	ambience: true,
+	music: true,
+	approach: true,
+	effects: true,
+	keyHz: 110,
+	track: null,
+	trackSlot: .25,
+	recipes: {}
+};
+var clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+/** Semitones above the base note for each step of a streak: a major pentatonic scale, then up an octave. */
+var SCALE = [
+	0,
+	2,
+	4,
+	7,
+	9,
+	12,
+	14,
+	16,
+	19,
+	21,
+	24
+];
+/** An angle in degrees, folded into [-180, 180). 0 is straight ahead, positive is to the right. */
+function foldAngle(angle) {
+	return ((angle + 180) % 360 + 360) % 360 - 180;
+}
+/** Eight plain words for where something is: "ahead", "ahead right", "right", "behind right", "behind"... */
+function compassWord(angle) {
+	const a = foldAngle(angle);
+	const abs = Math.abs(a);
+	if (abs <= 22.5) return "ahead";
+	if (abs >= 157.5) return "behind";
+	const side = a > 0 ? "right" : "left";
+	if (abs <= 67.5) return `ahead ${side}`;
+	if (abs < 112.5) return side;
+	return `behind ${side}`;
+}
+/**
+* Give an event `x` (-1 left to 1 right) for a simple left-right pan, or `angle`
+* (degrees, 0 ahead, 90 right, 180 behind) for a full circle, plus `distance`
+* (0 close to 1 far). A sound from behind is also a little quieter and duller,
+* which is how ears tell front from back.
+*/
+function placementOf(event) {
+	const distance = clamp(dataNumber(event, "distance") ?? .5, 0, 1);
+	const near = 1 - .6 * distance;
+	const bright = 600 + 3400 * (1 - distance);
+	const angle = dataNumber(event, "angle");
+	if (angle !== void 0) {
+		const rad = foldAngle(angle) * Math.PI / 180;
+		const behind = (1 - Math.cos(rad)) / 2;
+		return {
+			pan: Math.sin(rad),
+			gainScale: near * (1 - .25 * behind),
+			filterHz: bright * (1 - .5 * behind),
+			space: {
+				x: Math.sin(rad),
+				y: 0,
+				z: -Math.cos(rad)
+			}
+		};
+	}
+	return {
+		pan: clamp(dataNumber(event, "x") ?? 0, -1, 1),
+		gainScale: near,
+		filterHz: bright
+	};
+}
+/** Words for text slots: where something is, so a deaf player reads what a blind player hears. */
+function directionWords(event) {
+	const words = {};
+	const angle = dataNumber(event, "angle");
+	const x = dataNumber(event, "x");
+	const distance = dataNumber(event, "distance");
+	if (angle !== void 0) words.side = compassWord(angle);
+	else if (x !== void 0) words.side = x < -.25 ? "left" : x > .25 ? "right" : "ahead";
+	if (distance !== void 0) words.range = distance < .34 ? "close" : distance < .67 ? "near" : "far";
+	return words;
+}
+/**
+* Shares of the cue gain. Two bars overlap at any moment, so the worst-case bed
+* total is 2 x (ambience + music) + approach = 2 x (0.075 + 0.07) + 0.2 = 0.49,
+* just under the 0.5 that the 6 dB rule allows. These are a first guess made
+* without ears: tune the overall loudness with the web adapter's `sound.masterGain`.
+*/
+var BED_SHARE = {
+	approach: .2,
+	ambience: .075,
+	musicRoot: .04,
+	musicFifth: .02,
+	musicOctave: .01,
+	/** Wind and room tone when no cue can sound under the bar (the game said when its cues are). */
+	ambienceOpen: .16
+};
+var BAR_OVERLAP = 1.25;
+var clamp01 = (n) => Math.max(0, Math.min(1, n));
+/** The sound commands for the world and the player's body. Beeps and chimes stay in the sound channel. */
+function worldSound(event, profile, options, voice) {
+	const cues = profile.volume.cues;
+	const centre = profile.mono;
+	const sound = (role, hz, wave, gain, pan, shape) => ({
+		channel: "sound",
+		senses: ["hearing"],
+		at: event.at,
+		role,
+		hz,
+		wave,
+		gain,
+		pan: centre ? 0 : pan,
+		shape: centre && shape ? {
+			...shape,
+			panTo: void 0
+		} : shape
+	});
+	/** Apply the developer's own recipe over a default sound. A bed can never be louder than its share. */
+	const withRecipe = (key, cmd) => {
+		const r = options.recipes[key];
+		if (!r || cmd.channel !== "sound") return [cmd];
+		const ceiling = cmd.role === "approach" ? BED_SHARE.approach * cues : cues;
+		const shape = {
+			...cmd.shape,
+			...r.shape
+		};
+		return [{
+			...cmd,
+			hz: r.hz ?? cmd.hz,
+			wave: r.wave ?? cmd.wave,
+			gain: r.gain !== void 0 ? Math.min(r.gain * cues, ceiling) : cmd.gain,
+			pan: centre ? 0 : cmd.pan,
+			shape: centre ? {
+				...shape,
+				panTo: void 0
+			} : shape
+		}];
+	};
+	switch (event.type) {
+		case EVENT_TYPES.approaching: {
+			if (!options.approach) return [];
+			const span = dataNumber(event, "span") ?? 1.2;
+			return withRecipe("approach", sound("approach", voice.hz / 2, voice.wave, BED_SHARE.approach * cues, .8, {
+				hzTo: voice.hz / 2 * 1.5,
+				panTo: 0,
+				filterHz: 300,
+				filterTo: 2200,
+				span
+			}));
+		}
+		case EVENT_TYPES.jumped:
+			if (!options.effects) return [];
+			return [...withRecipe("jumped", sound("effect", 0, "sine", .7 * cues, 0, {
+				noise: true,
+				filterHz: 500,
+				filterTo: 3e3,
+				seconds: .28
+			})), ...options.track && !options.recipes.jumped ? [sound("effect", options.track.rootHz * 2, "triangle", .3 * cues, 0, {
+				voice: "pluck",
+				filterHz: 2400,
+				seconds: .35
+			})] : []];
+		case EVENT_TYPES.landed: return options.effects ? withRecipe("landed", options.track ? sound("effect", options.track.rootHz, "sine", .6 * cues, 0, {
+			hzTo: options.track.rootHz / 2,
+			voice: "sub",
+			seconds: .22
+		}) : sound("effect", 95, "sine", .6 * cues, 0, {
+			hzTo: 45,
+			seconds: .2
+		})) : [];
+		case EVENT_TYPES.judged: {
+			if (!options.effects) return [];
+			const streak = Math.max(1, dataNumber(event, "streak") ?? 1);
+			const hz = 523.25 * 2 ** (SCALE[Math.min(streak, SCALE.length) - 1] / 12);
+			const grade = dataString(event, "grade");
+			if (grade === "perfect") return [sound("reward", hz, "sine", .5 * cues, 0, { seconds: .18 }), sound("reward", hz * 1.5, "sine", .35 * cues, 0, { seconds: .26 })];
+			if (grade === "good") return [sound("reward", hz, "sine", .45 * cues, 0, { seconds: .16 })];
+			return [sound("effect", 300, "triangle", .3 * cues, 0, { seconds: .08 })];
+		}
+		case EVENT_TYPES.passed: return options.effects ? [sound("effect", 0, "sine", .3 * cues, 0, {
+			noise: true,
+			filterHz: 300,
+			filterTo: 900,
+			seconds: .22
+		})] : [];
+		case EVENT_TYPES.fallReason: return options.effects ? withRecipe("fall", sound("effect", 150, "triangle", .7 * cues, 0, {
+			hzTo: 60,
+			seconds: .35
+		})) : [];
+		case EVENT_TYPES.atmosphere: {
+			const tension = clamp01(dataNumber(event, "tension") ?? .3);
+			const bar = dataNumber(event, "bar") ?? 0;
+			const barSpan = dataNumber(event, "span") ?? 2;
+			const span = barSpan * BAR_OVERLAP;
+			const rawQuiet = event.data?.quiet;
+			const quiet = Array.isArray(rawQuiet) ? rawQuiet.filter((q) => Array.isArray(q) && typeof q[0] === "number" && typeof q[1] === "number") : void 0;
+			const open = quiet !== void 0 && !quiet.some(([a, b]) => b > event.at && a < event.at + span);
+			const level = cues * profile.volume.music;
+			const out = [];
+			if (options.ambience) out.push(sound("ambience", 0, "sine", (open ? BED_SHARE.ambienceOpen : BED_SHARE.ambience) * level, bar % 2 === 0 ? -.5 : .5, {
+				noise: true,
+				filterHz: 350 + 500 * tension,
+				filterTo: 500 + 500 * tension,
+				span
+			}));
+			if (options.music) {
+				const key = options.keyHz;
+				out.push(sound("music", key, "sine", BED_SHARE.musicRoot * level, 0, { span }));
+				if (tension > .35) out.push(sound("music", key * 1.5, "triangle", BED_SHARE.musicFifth * level * tension, 0, { span }));
+				if (tension > .7) out.push(sound("music", key * 2, "sine", BED_SHARE.musicOctave * level * tension, 0, { span }));
+			}
+			if (options.track && options.music) out.push(...trackNotes(options.track, {
+				from: event.at,
+				to: event.at + barSpan,
+				tension,
+				level,
+				mono: centre,
+				slot: options.trackSlot,
+				quiet,
+				offset: dataNumber(event, "pulse") ?? 0,
+				...dataNumber(event, "energy") !== void 0 ? { energy: clamp01(dataNumber(event, "energy")) } : {},
+				...dataNumber(event, "streak") !== void 0 ? { streak: dataNumber(event, "streak") } : {},
+				...dataNumber(event, "phase") !== void 0 ? { phase: dataNumber(event, "phase") } : {},
+				...dataNumber(event, "phaseBar") !== void 0 ? { phaseBar: dataNumber(event, "phaseBar") } : {}
+			}));
+			return out;
+		}
+		default: return [];
+	}
+}
+/** The voice an object sounds with, for the approach tone. */
+function voiceOf(event, lookup, fallback) {
+	return lookup.get(dataString(event, "object") ?? "")?.sound ?? fallback;
+}
+// ../../skeleton/src/channels/index.ts
+var BUILT_IN_EVENTS = new Set(Object.values(EVENT_TYPES));
+var FALL_PHRASE = {
+	early: "fallEarly",
+	late: "fallLate",
+	none: "fallNone",
+	wrong: "fallWrong"
+};
+var fallReasonOf = (event) => {
+	const reason = dataString(event, "reason");
+	return reason === "early" || reason === "late" || reason === "wrong" ? reason : "none";
+};
+var GRADE_PHRASE = {
+	perfect: "perfect",
+	good: "good",
+	ok: "ok"
+};
+var gradeOf = (event) => dataString(event, "grade") === "perfect" ? "perfect" : dataString(event, "grade") === "good" ? "good" : "ok";
+/** Text slots for your own events: every string or number in the event's data. */
+function slotsOf(event) {
+	const slots = { ...directionWords(event) };
+	for (const [key, value] of Object.entries(event.data ?? {})) if (typeof value === "string" || typeof value === "number") slots[key] = String(value);
+	return slots;
+}
+/** The context as this player sees it: the plain-words column when Keep it simple is on. */
+function viewFor(ctx, profile) {
+	return profile.simple ? {
+		...ctx,
+		strings: ctx.simpleStrings
+	} : ctx;
+}
+/** What an event says, shown or spoken, in the words the player's profile asks for. */
+function sayOf(custom, profile) {
+	return profile.simple && custom.simple?.say !== void 0 ? custom.simple.say : custom.say;
+}
+function captionOf(custom, profile) {
+	return profile.simple && custom.simple?.caption !== void 0 ? custom.simple.caption : custom.caption;
+}
+/** The later parts of an event, in plain words where the event has them. */
+function alsoOf(custom, profile) {
+	const parts = custom.also ?? [];
+	if (!profile.simple || !custom.simple?.also) return parts;
+	return parts.map((p, i) => {
+		const plain = custom.simple.also[i];
+		return plain ? {
+			...p,
+			say: plain.say,
+			...plain.caption !== void 0 ? { caption: plain.caption } : {}
+		} : p;
+	});
+}
+/** Who speaks: the named character (its id may use {slots}), or the narrator if the kit has one. Unknown ids are the narrator too. */
+function speakerOf(ctx, template, slots) {
+	const id = template === void 0 ? NARRATOR : template.replace(/\{(\w+)\}/g, (_m, slot) => slots[slot] ?? "");
+	const who = ctx.characters[id] ?? ctx.characters["narrator"];
+	return who ? speakerView(ctx.characters[id] ? id : NARRATOR, who) : void 0;
+}
+/** True when every {slot} in the template has a value. */
+function fills(template, slots) {
+	return [...template.matchAll(/\{(\w+)\}/g)].every((m) => slots[m[1]] !== void 0 && slots[m[1]] !== "");
+}
+/** The presentation of one of the developer's own events, if it is not a built-in one. */
+function customOf(ctx, event) {
+	return BUILT_IN_EVENTS.has(event.type) ? void 0 : ctx.events?.presentation(event.type);
+}
+/** Words for built-in events that are not about one object: speech and captions share them. */
+function plainLine(ctx, event) {
+	switch (event.type) {
+		case EVENT_TYPES.fallReason: {
+			const reason = phrase(FALL_PHRASE[fallReasonOf(event)], {}, ctx.strings);
+			const lesson = dataString(event, "explain");
+			const attempt = dataNumber(event, "attempt");
+			if (dataBool(event, "again") && attempt !== void 0) return `${reason} ${phrase("fallAttempt", { attempt: String(attempt) }, ctx.strings)}`;
+			return lesson ? `${reason} ${lesson}` : reason;
+		}
+		case EVENT_TYPES.cleared: return phrase("cleared", {}, ctx.strings);
+		case EVENT_TYPES.hurt: return phrase("hurt", {}, ctx.strings);
+		case EVENT_TYPES.levelComplete: return phrase("levelComplete", {}, ctx.strings);
+		case EVENT_TYPES.menuOption: return dataString(event, "label");
+		case EVENT_TYPES.coach: {
+			const value = dataNumber(event, "value");
+			const here = dataNumber(event, "here");
+			const move = dataString(event, "move") ?? "jump";
+			const name = ctx.objects.get(dataString(event, "object") ?? "")?.caption ?? dataString(event, "object") ?? "Something";
+			return phrase("coach", {
+				what: here !== void 0 && value !== void 0 ? `${here} or ${value}` : value !== void 0 ? String(value) : name,
+				move: here !== void 0 ? "choose" : value !== void 0 ? "decide" : move
+			}, ctx.strings);
+		}
+		case EVENT_TYPES.portal: {
+			const move = dataString(event, "move");
+			return phrase(move === "flip" ? "portalFlip" : move === "switch" ? "portalSwitch" : "portalJump", {}, ctx.strings);
+		}
+		default: return;
+	}
+}
+/** Whether words of this priority are said and shown at the player's announce level (Requirement 25.2). */
+function heard(priority, profile) {
+	const p = priority ?? "important";
+	if (p === "critical" || p === "important") return true;
+	if (p === "information") return profile.announce !== "minimal";
+	return profile.announce === "detailed";
+}
+/** A gate's two numbers in words: "7 or 12?" spoken, "Stay 7 · Switch 12" shown. Undefined when the event is not a gate. */
+function gateWords(ctx, event, key = "gate") {
+	const here = dataNumber(event, "here");
+	const there = dataNumber(event, "value");
+	if (here === void 0 || there === void 0) return void 0;
+	return phrase(key, {
+		here: String(here),
+		there: String(there)
+	}, ctx.strings);
+}
+/** Sound: the countdown beeps, one voice per object type. Beat 4 is silent: that is the press. */
+function soundChannel(ctx) {
+	return {
+		id: "sound",
+		render(event, profile) {
+			const custom = customOf(ctx, event);
+			if (custom?.sound) {
+				const spot = custom.spatial ? placementOf(event) : void 0;
+				const shape = {
+					...custom.sound.shape,
+					...spot ? { filterHz: spot.filterHz } : {}
+				};
+				return [{
+					channel: "sound",
+					senses: ["hearing"],
+					at: event.at,
+					role: custom.sound.role ?? "cue",
+					hz: custom.sound.hz,
+					wave: custom.sound.wave,
+					gain: (custom.sound.gain ?? 1) * profile.volume.cues * (spot?.gainScale ?? 1),
+					pan: profile.mono ? 0 : spot?.pan ?? 0,
+					...Object.keys(shape).length > 0 ? { shape: profile.mono ? {
+						...shape,
+						panTo: void 0
+					} : shape } : {},
+					...spot?.space && !profile.mono ? { space: spot.space } : {}
+				}];
+			}
+			if (event.type === EVENT_TYPES.menuOption) return [{
+				channel: "sound",
+				senses: ["hearing"],
+				at: event.at,
+				role: "effect",
+				hz: 660,
+				wave: "sine",
+				gain: .35 * profile.volume.cues,
+				pan: 0,
+				shape: {
+					hzTo: 720,
+					seconds: .06
+				}
+			}];
+			if (event.type === EVENT_TYPES.portal) {
+				const move = dataString(event, "move");
+				const top = move === "flip" ? 1320 : move === "switch" ? 990 : 660;
+				return [{
+					channel: "sound",
+					senses: ["hearing"],
+					at: event.at,
+					role: "effect",
+					hz: 220,
+					wave: "triangle",
+					gain: .8 * profile.volume.cues,
+					pan: 0,
+					shape: {
+						hzTo: top,
+						filterHz: 900,
+						filterTo: 3e3,
+						seconds: .9
+					}
+				}];
+			}
+			if (event.type === EVENT_TYPES.cleared) return [{
+				channel: "sound",
+				senses: ["hearing"],
+				at: event.at,
+				role: "reward",
+				hz: 880,
+				wave: "sine",
+				gain: profile.volume.cues,
+				pan: 0
+			}];
+			const voice = voiceOf(event, ctx.objects, ctx.fallback);
+			if (event.type !== EVENT_TYPES.beat) return worldSound(event, profile, ctx.audio, voice);
+			const beat = beatOf(event);
+			if (beat === void 0 || beat === 4) return [];
+			return [{
+				channel: "sound",
+				senses: ["hearing"],
+				at: event.at,
+				role: "cue",
+				hz: voice.hz,
+				wave: voice.wave,
+				gain: profile.volume.cues,
+				pan: 0
+			}];
+		}
+	};
+}
+/**
+* Speech: always produced. The adapter writes it to the aria-live text every
+* time and speaks it aloud only when profile.voice is on (Requirements 4.1, 4.2).
+*/
+function speechChannel(base) {
+	return {
+		id: "speech",
+		render(event, profile) {
+			const ctx = viewFor(base, profile);
+			const narrator = speakerOf(ctx, void 0, {});
+			const speak = (text, mode, tone, speaker = narrator) => {
+				const how = tone ?? (speaker ? {
+					pitch: speaker.pitch,
+					rate: speaker.rate
+				} : void 0);
+				return [{
+					channel: "speech",
+					senses: ["hearing"],
+					at: event.at,
+					text,
+					...mode ? { mode } : {},
+					...mode === "latest" ? { key: event.type } : {},
+					...how ? { tone: how } : {},
+					...speaker ? { speaker } : {}
+				}];
+			};
+			const custom = customOf(ctx, event);
+			if (custom) {
+				const said = sayOf(custom, profile);
+				if (said === void 0 || !heard(custom.priority, profile)) return [];
+				const mode = custom.speech ?? (custom.priority === "critical" ? "cut-in" : void 0);
+				const slots = slotsOf(event);
+				const first = speak(fillSlots(said, slots), mode, custom.voice, speakerOf(ctx, custom.speaker, slots));
+				const more = alsoOf(custom, profile).flatMap((part) => fills(part.say, slots) ? speak(fillSlots(part.say, slots), "wait", void 0, speakerOf(ctx, part.speaker, slots)) : []);
+				return [...first, ...more];
+			}
+			if (event.type === EVENT_TYPES.menuOption) {
+				const label = dataString(event, "label");
+				return label === void 0 ? [] : speak(label, "latest");
+			}
+			if (event.type === EVENT_TYPES.approaching) {
+				const gate = gateWords(ctx, event);
+				if (gate) return speak(gate);
+				const value = dataNumber(event, "value");
+				if (value !== void 0) return speak(phrase("number", { value: String(value) }, ctx.strings));
+				if (!dataBool(event, "first")) return [];
+				const name = ctx.objects.get(dataString(event, "object") ?? "")?.say ?? dataString(event, "object");
+				return name === void 0 ? [] : speak(phrase("approaching", { name }, ctx.strings));
+			}
+			if (event.type === EVENT_TYPES.judged) {
+				if (!heard("information", profile)) return [];
+				const streak = dataNumber(event, "streak") ?? 0;
+				if (streak > 0 && streak % 5 === 0) return speak(phrase("streak", { streak: String(streak) }, ctx.strings));
+				return gradeOf(event) === "perfect" ? speak(phrase("perfect", {}, ctx.strings)) : [];
+			}
+			if (event.type === EVENT_TYPES.cleared) return [];
+			const line = plainLine(ctx, event);
+			return line === void 0 ? [] : speak(line);
+		}
+	};
+}
+/** Captions: the object's name, and four pips for the countdown (Requirement 5). */
+function captionsChannel(base) {
+	return {
+		id: "captions",
+		render(event, profile) {
+			const ctx = viewFor(base, profile);
+			const show = (text, pip) => [pip === void 0 ? {
+				channel: "captions",
+				senses: ["sight"],
+				at: event.at,
+				text
+			} : {
+				channel: "captions",
+				senses: ["sight"],
+				at: event.at,
+				text,
+				pip
+			}];
+			const custom = customOf(ctx, event);
+			if (custom) {
+				if (!heard(custom.priority, profile)) return [];
+				const slots = slotsOf(event);
+				const named = (text, speaker) => labelled(text, speakerOf(ctx, speaker, slots));
+				const caption = captionOf(custom, profile);
+				const first = caption === void 0 ? [] : show(named(fillSlots(caption, slots), custom.speaker));
+				const more = alsoOf(custom, profile).flatMap((part) => part.caption !== void 0 && fills(part.caption, slots) && fills(part.say, slots) ? show(named(fillSlots(part.caption, slots), part.speaker)) : []);
+				return [...first, ...more];
+			}
+			const value = dataNumber(event, "value");
+			if (event.type === EVENT_TYPES.beat) {
+				const beat = beatOf(event);
+				if (beat === void 0) return [];
+				if (beat === 4) return show(phrase(value === void 0 ? "pressNow" : "yourMove", {}, ctx.strings), 4);
+				const object = dataString(event, "object") ?? "";
+				return show(gateWords(ctx, event, "gateCaption") ?? (value === void 0 ? ctx.objects.get(object)?.caption ?? object : String(value)), beat);
+			}
+			if (event.type === EVENT_TYPES.approaching) {
+				const object = dataString(event, "object") ?? "";
+				return show(gateWords(ctx, event, "gateCaption") ?? (value === void 0 ? ctx.objects.get(object)?.caption ?? object : String(value)));
+			}
+			if (event.type === EVENT_TYPES.judged) return show(phrase(GRADE_PHRASE[gradeOf(event)], {}, ctx.strings));
+			const line = plainLine(ctx, event);
+			return line === void 0 ? [] : show(line);
+		}
+	};
+}
+/**
+* Visual sound indicator: a marker for every sound cue, so a deaf player sees
+* each beep. With reduced motion it is steady, not flashing (Requirements 3a.6, 5.6).
+*/
+function indicatorChannel(ctx) {
+	return {
+		id: "indicator",
+		render(event, profile) {
+			const marker = () => [{
+				channel: "indicator",
+				senses: ["sight"],
+				at: event.at,
+				flash: !profile.reducedMotion
+			}];
+			const custom = customOf(ctx, event);
+			if (custom) return custom.sound ? marker() : [];
+			if (event.type === EVENT_TYPES.cleared || event.type === EVENT_TYPES.jumped || event.type === EVENT_TYPES.fallReason || event.type === EVENT_TYPES.judged || event.type === EVENT_TYPES.passed || event.type === EVENT_TYPES.portal || event.type === EVENT_TYPES.menuOption) return marker();
+			if (event.type !== EVENT_TYPES.beat) return [];
+			const beat = beatOf(event);
+			return beat === void 0 || beat === 4 ? [] : marker();
+		}
+	};
+}
+/** Haptics: a vibration for every beep, in the object's own pattern, so touch carries the same cue. */
+function hapticsChannel(ctx) {
+	return {
+		id: "haptics",
+		render(event) {
+			const buzz = (pattern) => pattern.length === 0 ? [] : [{
+				channel: "haptics",
+				senses: ["touch"],
+				at: event.at,
+				pattern: [...pattern]
+			}];
+			const custom = customOf(ctx, event);
+			if (custom) return custom.haptic === void 0 ? [] : buzz(custom.haptic);
+			if (event.type === EVENT_TYPES.jumped) return buzz([40]);
+			if (event.type === EVENT_TYPES.landed) return buzz([30]);
+			if (event.type === EVENT_TYPES.fallReason) return buzz([250]);
+			if (event.type === EVENT_TYPES.portal) return buzz([
+				40,
+				40,
+				40,
+				40,
+				120
+			]);
+			if (event.type === EVENT_TYPES.menuOption) return buzz([15]);
+			if (event.type === EVENT_TYPES.judged) return gradeOf(event) === "perfect" ? buzz([
+				30,
+				30,
+				30
+			]) : [];
+			if (event.type !== EVENT_TYPES.beat) return [];
+			const beat = beatOf(event);
+			if (beat === void 0) return [];
+			if (beat === 4) return buzz([60]);
+			return buzz(ctx.objects.get(dataString(event, "object") ?? "")?.haptic ?? []);
+		}
+	};
+}
+/**
+* The channels for a game. Change anything through `options`: your own words,
+* your own events, a channel swapped for yours, or a channel left out.
+*/
+function createChannels(objects, options = {}) {
+	if (options.audio?.track) validateTrack(options.audio.track);
+	const ctx = {
+		objects,
+		strings: options.strings ?? createStrings(),
+		simpleStrings: options.simpleStrings ?? createSimpleStrings(),
+		events: options.events,
+		fallback: options.fallbackSound ?? {
+			hz: VOICE_TABLE[0].hz,
+			wave: VOICE_TABLE[0].wave
+		},
+		audio: {
+			...DEFAULT_AUDIO,
+			...stripUndefinedAudio(options.audio ?? {})
+		},
+		characters: options.characters ?? {}
+	};
+	const builtIn = [
+		soundChannel(ctx),
+		speechChannel(ctx),
+		captionsChannel(ctx),
+		indicatorChannel(ctx),
+		hapticsChannel(ctx)
+	];
+	const omitted = new Set(options.omit ?? []);
+	return builtIn.filter((channel) => !omitted.has(channel.id)).map((channel) => options.replace?.[channel.id] ?? channel);
+}
+function stripUndefinedAudio(options) {
+	return Object.fromEntries(Object.entries(options).filter(([, v]) => v !== void 0));
+}
+/** Render one event through every channel the profile has turned on. */
+function renderEvent(event, profile, channels) {
+	return channels.filter((c) => profile.channels[c.id]).flatMap((c) => c.render(event, profile));
+}
+// ../../skeleton/src/events/index.ts
+function checkPresentation(type, p) {
+	for (const field of ["say", "caption"]) {
+		const text = p[field];
+		if (text !== void 0 && text.trim() === "") throw new Error(`Event '${type}' has an empty ${field}.`);
+	}
+	if (!(p.sound === void 0 || Number.isFinite(p.sound.hz) && (p.sound.shape?.noise ? p.sound.hz >= 0 : p.sound.hz > 0))) throw new Error(`Event '${type}' needs a sound pitch above zero.`);
+}
+function createEventRegistry() {
+	const types = /* @__PURE__ */ new Set();
+	const presentations = /* @__PURE__ */ new Map();
+	return {
+		define(type, presentation) {
+			if (type.trim() === "") throw new Error("An event needs a name.");
+			if (presentation !== void 0) {
+				checkPresentation(type, presentation);
+				presentations.set(type, presentation);
+			}
+			types.add(type);
+			return (at, data) => data === void 0 ? {
+				type,
+				at
+			} : {
+				type,
+				at,
+				data
+			};
+		},
+		list: () => [...types],
+		has: (type) => types.has(type),
+		presentation: (type) => presentations.get(type)
+	};
+}
+// ../../skeleton/src/simple/index.ts
+/** No two decisions closer than this, in real ms, at the speed the player chose (R1.2). */
+var SIMPLE_GAP_MS = 2500;
+/** Running seconds that make `SIMPLE_GAP_MS` of real time at a speed's rate. */
+var simplePressGap = (rate) => SIMPLE_GAP_MS / 1e3 * rate;
+/** The options a generator takes for a Keep it simple player at a speed, for a timing. */
+function simpleLevelOptions(timing, speed, ease) {
+	return {
+		minPressGap: simplePressGap(timing.rates[speed]),
+		ease
+	};
+}
 // ../../skeleton/src/types.ts
 var SPEEDS$2 = [
 	"slow",
@@ -2297,7 +2979,7 @@ function defaultProfile() {
 		volume: {
 			cues: 1,
 			speech: 1,
-			music: .6
+			music: .85
 		},
 		mono: false,
 		voice: true,
@@ -2313,9 +2995,20 @@ function defaultProfile() {
 		holdToConfirm: false,
 		setupDone: false,
 		coachLeadMs: 0,
-		announce: "normal"
+		announce: "normal",
+		voiceSpeed: 1,
+		simple: false
 	};
 }
+/** The voice speeds the scanned menu offers: each is reachable with one switch. */
+var VOICE_SPEEDS = [
+	.5,
+	.75,
+	1,
+	1.25,
+	1.5,
+	2
+];
 /** Apply a patch without mutating the base. Nested volume/channels merge. */
 function mergeProfile(base, patch) {
 	const { volume, channels, ...rest } = patch;
@@ -2410,7 +3103,7 @@ function levelEvents(level, timingOverrides = {}) {
 			const at = bar * 2;
 			const next = presses.find((p) => p > at);
 			const tension = next === void 0 ? .1 : Math.max(0, Math.min(1, 1 - (next - at) / TENSION_RUN_UP));
-			const reach = at + 2.5;
+			const reach = at + 5;
 			const quiet = presses.map((p) => [p - 3 * timing.beat - QUIET_LEAD, p + QUIET_TAIL]).filter(([from, to]) => to > at && from < reach);
 			const pulse = (presses[0] % timing.beat + timing.beat) % timing.beat;
 			const part = sectionAt(level, at + 1) ?? sectionAt(level, at);
@@ -2437,15 +3130,23 @@ function levelEvents(level, timingOverrides = {}) {
 function createKit(config = {}) {
 	const timing = resolveTiming(config.timing);
 	const strings = createStrings(config.strings);
+	const simpleStrings = createSimpleStrings(config.strings, config.simpleStrings);
 	const registry = createRegistry({
 		...config.voices ? { voices: config.voices } : {},
 		...config.haptics ? { haptics: config.haptics } : {}
 	});
+	const characters = config.characters ?? {};
+	validateCharacters(characters);
 	const events = createEventRegistry();
-	for (const [type, presentation] of Object.entries(config.events ?? {})) events.define(type, presentation);
+	for (const [type, presentation] of Object.entries(config.events ?? {})) {
+		for (const who of [presentation.speaker, ...(presentation.also ?? []).map((p) => p.speaker)]) if (who !== void 0 && !who.includes("{") && !characters[who]) throw new Error(`Event '${type}' names the speaker '${who}', but no character has that id. Add it to \`characters\`.`);
+		events.define(type, presentation);
+	}
 	const channels = createChannels(registry, {
 		strings,
+		simpleStrings,
 		events,
+		characters,
 		...config.channels?.omit ? { omit: config.channels.omit } : {},
 		...config.channels?.replace ? { replace: config.channels.replace } : {},
 		audio: {
@@ -2459,14 +3160,17 @@ function createKit(config = {}) {
 	if (config.song) validateSong(config.song, [], lesson, { kindsLater: true });
 	const runSettings = resolveRunSettings(config.run);
 	const song = config.song;
+	const retryWordsMs = 0;
 	const extra = [
 		...lesson ? [lessonProperty(lesson)] : [],
 		...song ? songProperties(lesson) : [],
+		...runSettings.explainOnce ? [retryInTime(runSettings, retryWordsMs)] : [],
 		...config.properties ?? []
 	];
-	const proofInput = (label) => ({
+	const proofInput = (label, voiceSpeed) => ({
 		objects: registry,
 		timing,
+		...voiceSpeed !== void 0 ? { voiceSpeed } : {},
 		...label !== void 0 ? { label } : {},
 		...config.floorsMs ? { floorsMs: config.floorsMs } : {},
 		...extra.length > 0 ? { extra } : {}
@@ -2478,6 +3182,7 @@ function createKit(config = {}) {
 		timing,
 		registry,
 		events,
+		characters,
 		channels,
 		newProfile,
 		defineObstacle: (name, options) => registry.define(name, options),
@@ -2610,21 +3315,24 @@ function createKit(config = {}) {
 		generate(seed, options = {}) {
 			const kinds = registry.kinds();
 			if (kinds.length === 0) throw new Error("Define at least one obstacle before generating a level.");
+			const keep = options.simple ? simpleLevelOptions(timing, options.simple.speed, options.simple.ease ?? 1) : {};
 			if (song) return generateSong(seed, song, {
 				kinds,
 				timing,
-				...lesson ? { lesson } : {}
+				...lesson ? { lesson } : {},
+				...keep
 			});
 			return generateLevel(seed, {
 				kinds,
 				timing,
 				...options.count !== void 0 ? { count: options.count } : {},
-				...lesson ? { lesson } : {}
+				...lesson ? { lesson } : {},
+				...keep
 			});
 		},
 		levelEvents: (level) => levelEvents(level, timing),
 		render: (event, profile = newProfile()) => renderEvent(event, profile, channels),
-		prove: (level, label) => prove(level, proofInput(label)),
+		prove: (level, label, voiceSpeed) => prove(level, proofInput(label, voiceSpeed)),
 		refuseIfFailing(level, label) {
 			const failures = prove(level, proofInput(label)).filter((r) => !r.pass);
 			if (failures.length > 0) throw new LevelRefused(failures);
@@ -2670,8 +3378,12 @@ function createKit(config = {}) {
 				}), timing.rates.fast, true, `Level ${sample.seed}, reduced motion`);
 				results.push(worst ?? still);
 			}
+			if (song) results.push(pulsesGentle([timing.beat], timing, `Tempo ${timing.beat} s`));
 			results.push(this.proveEvents(profile), themesHaveContrast(), noHoldOrChord());
-			const spoken = (sample ? this.renderLevel(sample, profile) : []).flatMap((c) => c.channel === "speech" ? [c.text] : []);
+			const spoken = (sample ? [...this.renderLevel(sample, profile), ...this.renderLevel(sample, {
+				...profile,
+				simple: true
+			})] : []).flatMap((c) => c.channel === "speech" ? [c.text] : []);
 			results.push(linesInScript(spoken, this.lineScript()));
 			return results;
 		},
@@ -2684,35 +3396,151 @@ function createKit(config = {}) {
 					from
 				});
 			};
-			for (const kind of registry.kinds()) add(phrase("approaching", { name: registry.get(kind.name).say }, strings), `${kind.name}, the first time it appears`);
-			for (const key of [
-				"fallEarly",
-				"fallLate",
-				"fallNone",
-				"hurt",
-				"levelComplete",
-				"perfect"
-			]) add(phrase(key, {}, strings), key);
-			if (lesson) {
-				add(phrase("fallWrong", {}, strings), "fallWrong");
-				add(strings.number, "the number on each obstacle");
-				add(strings.streak, "a streak of five or ten");
-			}
-			if (config.coach) add(strings.coach, "the coach, before each countdown");
-			if (song) {
-				const moves = new Set(song.sections.map((s) => s.move).filter((m) => m !== void 0));
-				if (moves.has("jump") || moves.size > 0) add(phrase("portalJump", {}, strings), "a portal back to jump mode");
-				if (moves.has("flip")) add(phrase("portalFlip", {}, strings), "a portal to flip mode");
-				if (moves.has("switch")) {
-					add(phrase("portalSwitch", {}, strings), "a portal to gate mode");
-					add(strings.gate, "each number gate");
+			for (const [strs, how] of [[strings, ""], [simpleStrings, " (plain words)"]]) {
+				for (const kind of registry.kinds()) add(phrase("approaching", { name: registry.get(kind.name).say }, strs), `${kind.name}, the first time it appears${how}`);
+				for (const key of [
+					"fallEarly",
+					"fallLate",
+					"fallNone",
+					"hurt",
+					"levelComplete",
+					"perfect"
+				]) add(phrase(key, {}, strs), `${key}${how}`);
+				if (runSettings.explainOnce) for (const key of [
+					"fallEarly",
+					"fallLate",
+					"fallNone",
+					"fallWrong"
+				]) add(`${phrase(key, {}, strs)} ${strs.fallAttempt}`, `a repeat fall at the same obstacle${how}`);
+				if (lesson) {
+					add(phrase("fallWrong", {}, strs), `fallWrong${how}`);
+					add(strs.number, `the number on each obstacle${how}`);
+					add(strs.streak, `a streak of five or ten${how}`);
+				}
+				if (config.coach) add(strs.coach, `the coach, before each countdown${how}`);
+				if (song) {
+					const moves = new Set(song.sections.map((s) => s.move).filter((m) => m !== void 0));
+					if (moves.has("jump") || moves.size > 0) add(phrase("portalJump", {}, strs), `a portal back to jump mode${how}`);
+					if (moves.has("flip")) add(phrase("portalFlip", {}, strs), `a portal to flip mode${how}`);
+					if (moves.has("switch")) {
+						add(phrase("portalSwitch", {}, strs), `a portal to gate mode${how}`);
+						add(strs.gate, `each number gate${how}`);
+					}
 				}
 			}
-			for (const [type, presentation] of Object.entries(config.events ?? {})) if (presentation.say) add(presentation.say.charAt(0).toUpperCase() + presentation.say.slice(1), `event '${type}'`);
+			for (const [type, presentation] of Object.entries(config.events ?? {})) {
+				if (presentation.say) add(presentation.say.charAt(0).toUpperCase() + presentation.say.slice(1), `event '${type}'`);
+				for (const part of presentation.also ?? []) add(part.say.charAt(0).toUpperCase() + part.say.slice(1), `event '${type}', said by ${part.speaker ?? "the narrator"}`);
+				const plain = presentation.simple;
+				if (plain?.say) add(plain.say.charAt(0).toUpperCase() + plain.say.slice(1), `event '${type}' (plain words)`);
+				for (const part of plain?.also ?? []) add(part.say.charAt(0).toUpperCase() + part.say.slice(1), `event '${type}', later part (plain words)`);
+			}
 			return [...lines.values()];
 		}
 	};
 }
+// ../../skeleton/src/navigation/events.ts
+/** Eight or more events. Every one of them is told by sound, caption and speech by the game. */
+var ROOM_EVENTS = [
+	{
+		id: "door-slam",
+		weight: 2,
+		scary: true,
+		effect: {
+			kind: "noise",
+			level: 3
+		}
+	},
+	{
+		id: "chains-rattle",
+		weight: 2,
+		scary: true,
+		effect: {
+			kind: "noise",
+			level: 2
+		}
+	},
+	{
+		id: "cold-draught",
+		weight: 3,
+		scary: false,
+		effect: { kind: "hint" }
+	},
+	{
+		id: "whispers-in-the-walls",
+		weight: 2,
+		scary: false,
+		effect: { kind: "ghost-place" }
+	},
+	{
+		id: "music-box",
+		weight: 3,
+		scary: false,
+		effect: { kind: "none" }
+	},
+	{
+		id: "lights-gutter",
+		weight: 3,
+		scary: false,
+		effect: { kind: "none" }
+	},
+	{
+		id: "portrait-watches",
+		weight: 2,
+		scary: true,
+		effect: { kind: "none" }
+	},
+	{
+		id: "clock-strikes",
+		weight: 2,
+		scary: false,
+		effect: { kind: "none" }
+	},
+	{
+		id: "cold-hand",
+		weight: 1,
+		scary: true,
+		effect: { kind: "none" }
+	},
+	{
+		id: "scratching",
+		weight: 2,
+		scary: true,
+		effect: { kind: "none" }
+	}
+];
+var TOTAL_WEIGHT = ROOM_EVENTS.reduce((sum, e) => sum + e.weight, 0);
+/** The event of one room of one house, or null. The same house and room always give the same answer. */
+function rollRoomEvent(seed, room) {
+	const rand = mulberry32((seed ^ 15198183) + Math.imul(room + 1, 2654435761) >>> 0);
+	rand();
+	if (rand() >= .45) return null;
+	let pick = rand() * TOTAL_WEIGHT;
+	for (const event of ROOM_EVENTS) {
+		pick -= event.weight;
+		if (pick < 0) return event;
+	}
+	return ROOM_EVENTS[ROOM_EVENTS.length - 1];
+}
+// ../../skeleton/src/navigation/perks.ts
+/** Every perk, in the order they are offered. */
+var PERK_IDS = [
+	"soft-steps",
+	"free-ask",
+	"second-chance"
+];
+/**
+* Soft steps: every noise the player makes is one level quieter (walking 1 to 0, running 2 to 1, a search 3 to 2).
+* Silence stays silence. Any other perk leaves the noise as it is.
+*/
+function perkNoise(perk, level) {
+	return perk === "soft-steps" && level > 0 ? level - 1 : level;
+}
+/**
+* The perks that change how the phantom behaves on the best route, so the proof of 205 has to play them.
+* The others only change what Listen and hints cost, or what a catch counts for: the best route uses neither.
+*/
+var PHANTOM_PERKS = ["soft-steps"];
 // ../../skeleton/src/navigation/maze.ts
 var DIRS = [
 	{
@@ -2752,14 +3580,56 @@ var DEFAULT_MAZE = {
 * until the last relic is found, then at the chase rate, always by the shortest way to the player.
 * Returns the nearest it came (in rooms, along the passages), and where.
 */
-function simulateRitual(m) {
+function simulateRitual(m, costs = {}) {
+	const perks = costs.perk !== void 0 ? [costs.perk] : [null, ...PHANTOM_PERKS];
+	if (costs.searches !== void 0) {
+		let worst = {
+			nearest: Infinity,
+			at: 0,
+			caught: false
+		};
+		for (const perk of perks) {
+			const result = simulateOnce(m, costs.searches, costs.events ?? true, perk);
+			if (result.caught) return result;
+			if (result.nearest < worst.nearest) worst = result;
+		}
+		return worst;
+	}
 	const route = m.ritualRoute;
-	const lastRelicStep = m.relics.length === 0 ? Infinity : Math.max(...m.relics.map((r) => route.findIndex((c) => sameCell(c, r))));
+	const searchable = m.relics.map((r) => route.findIndex((c) => sameCell(c, r))).sort((a, b) => a - b).slice(0, -1).map((_, i) => i);
+	let worst = {
+		nearest: Infinity,
+		at: 0,
+		caught: false
+	};
+	for (const perk of perks) for (let mask = 0; mask < 1 << searchable.length; mask++) {
+		const result = simulateOnce(m, searchable.filter((_, i) => (mask & 1 << i) !== 0), costs.events ?? true, perk);
+		if (result.caught) return result;
+		if (result.nearest < worst.nearest) worst = result;
+	}
+	return worst;
+}
+function simulateOnce(m, searchAt, events, perk = null) {
+	const route = m.ritualRoute;
+	const relicSteps = m.relics.map((r) => route.findIndex((c) => sameCell(c, r))).sort((a, b) => a - b);
+	const lastRelicStep = m.relics.length === 0 ? Infinity : Math.max(...relicSteps);
+	const searchSteps = new Set(searchAt.map((i) => relicSteps[i]));
 	let phantom = phantomStart(m);
 	let nearest = Infinity;
 	let at = 0;
+	const rolled = /* @__PURE__ */ new Set();
+	const roomOf = (c) => m.rooms.findIndex((r) => sameCell(r, c));
+	rolled.add(roomOf(route[0]));
+	const near = (k, player) => {
+		const g = distancesFrom(m, player)[indexOf(m, phantom.at)];
+		if (g < nearest) {
+			nearest = g;
+			at = k;
+		}
+	};
 	for (let k = 1; k < route.length; k++) {
 		const player = route[k];
+		const chasing = k > lastRelicStep;
 		if (sameCell(player, phantom.at)) return {
 			nearest: 0,
 			at: k,
@@ -2767,7 +3637,8 @@ function simulateRitual(m) {
 		};
 		const turn = phantomTurn(m, phantom, player, {
 			hidden: false,
-			chasing: k > lastRelicStep
+			chasing,
+			noise: perkNoise(perk, chasing ? NOISE.run : NOISE.walk)
 		});
 		phantom = turn.state;
 		if (turn.caught) return {
@@ -2775,10 +3646,29 @@ function simulateRitual(m) {
 			at: k,
 			caught: true
 		};
-		const g = distancesFrom(m, player)[indexOf(m, phantom.at)];
-		if (g < nearest) {
-			nearest = g;
-			at = k;
+		near(k, player);
+		if (events && !chasing) {
+			const room = roomOf(player);
+			if (room >= 0 && !rolled.has(room)) {
+				rolled.add(room);
+				const event = rollRoomEvent(m.seed, room);
+				if (event?.effect.kind === "noise") phantom = phantomHears(m, phantom, player, perkNoise(perk, event.effect.level), true).state;
+			}
+		}
+		if (!chasing && searchSteps.has(k)) {
+			const search = phantomTurn(m, phantom, player, {
+				hidden: false,
+				chasing: false,
+				force: true,
+				noise: perkNoise(perk, NOISE.search)
+			});
+			phantom = search.state;
+			if (search.caught) return {
+				nearest: 0,
+				at: k,
+				caught: true
+			};
+			near(k, player);
 		}
 	}
 	return {
@@ -2787,6 +3677,20 @@ function simulateRitual(m) {
 		caught: false
 	};
 }
+/**
+* How loud each thing you do is. The phantom hears a noise of level `n` within `hearRadius(n)` rooms and hunts you;
+* a little farther (`INVESTIGATE_EXTRA` more rooms) it only hears something, and goes to look. Listening and
+* hiding make no noise.
+*/
+var NOISE = {
+	listen: 0,
+	hide: 0,
+	walk: 1,
+	run: 2,
+	search: 3
+};
+/** The rooms within which it hears a noise of this level, and hunts. Walking (1) is 3, as always. Silence is 1: only beside you. */
+var hearRadius = (level) => level <= 0 ? 1 : 2 + level;
 var nextRng = (r) => Math.imul(r, 1664525) + 1013904223 >>> 0;
 var prowls = (m) => m.relics.length > 0 && m.rooms.length > 0;
 function phantomStart(m) {
@@ -2798,7 +3702,43 @@ function phantomStart(m) {
 		target,
 		acc: 0,
 		quiet: 0,
-		rng
+		rng,
+		heard: null
+	};
+}
+/**
+* A noise of `level` made at `player`. If the phantom is in earshot it remembers the place, when the noise is at
+* least as loud as what it remembers (so it follows the loudest recent noise). `now` makes it hunt on the spot
+* if the noise is within `hearRadius`. A plain maze's phantom already knows where you are.
+*/
+function phantomHears(m, state, player, level, now = false) {
+	const s = { ...state };
+	const news = [];
+	if (level <= 0 || !prowls(m)) return {
+		state: s,
+		news
+	};
+	const d = distancesFrom(m, s.at)[indexOf(m, player)];
+	if (d < 0 || d > hearRadius(level) + 2) return {
+		state: s,
+		news
+	};
+	if (!s.heard || level >= s.heard.level - s.heard.age) {
+		if (!s.heard && level >= 2 && d > hearRadius(level) && s.mode === "prowl") news.push("heard");
+		s.heard = {
+			at: player,
+			level,
+			age: 0
+		};
+	}
+	if (now && s.mode === "prowl" && d <= hearRadius(level)) {
+		s.mode = "hunt";
+		s.quiet = 0;
+		news.push("hunts");
+	}
+	return {
+		state: s,
+		news
 	};
 }
 /**
@@ -2807,8 +3747,10 @@ function phantomStart(m) {
 * `force` makes exactly one move, whatever the speed (time spent at a crossing to listen or ask).
 */
 function phantomTurn(m, state, player, how) {
-	const s = { ...state };
-	const news = [];
+	const level = how.hidden ? NOISE.hide : how.noise ?? NOISE.walk;
+	const heard = phantomHears(m, state, player, level);
+	const s = heard.state;
+	const news = [...heard.news];
 	const rate = how.chasing ? m.chase : {
 		moves: 1,
 		per: m.ghostEvery
@@ -2830,7 +3772,7 @@ function phantomTurn(m, state, player, how) {
 	for (let i = 0; i < moves; i++) {
 		if (prowls(m)) {
 			const d = distancesFrom(m, s.at)[indexOf(m, player)];
-			if (how.chasing || !how.hidden && d >= 0 && d <= 3) {
+			if (how.chasing || !how.hidden && d >= 0 && d <= hearRadius(level)) {
 				if (s.mode !== "hunt") news.push("hunts");
 				s.mode = "hunt";
 				s.quiet = 0;
@@ -2843,7 +3785,7 @@ function phantomTurn(m, state, player, how) {
 				}
 			}
 		}
-		const goal = s.mode === "hunt" ? player : s.target;
+		const goal = s.mode === "hunt" ? player : s.heard?.at ?? s.target;
 		const next = stepToward(m, s.at, goal);
 		if (next) s.at = next;
 		if (sameCell(s.at, player)) {
@@ -2855,9 +3797,17 @@ function phantomTurn(m, state, player, how) {
 			news.push("searched");
 			s.mode = "prowl";
 			s.quiet = 0;
+			s.heard = null;
+			newTarget();
+		} else if (s.mode === "prowl" && s.heard && sameCell(s.at, s.heard.at)) {
+			s.heard = null;
 			newTarget();
 		} else if (s.mode === "prowl" && sameCell(s.at, s.target)) newTarget();
 	}
+	if (s.heard) s.heard = s.heard.age + 1 >= 5 ? null : {
+		...s.heard,
+		age: s.heard.age + 1
+	};
 	return {
 		state: s,
 		caught: false,
@@ -2956,7 +3906,7 @@ function generateMaze(seed, options = {}) {
 		...stripUndefined(options)
 	};
 	if (o.width < 4 || o.height < 4) throw new Error("A house needs to be at least 4 by 4 rooms.");
-	const attempts = o.relics > 0 ? 160 : 40;
+	const attempts = o.relics > 0 ? 400 : 40;
 	for (let attempt = 0; attempt < attempts; attempt++) {
 		const rand = mulberry32(seed + attempt * 7919 >>> 0);
 		const { width: w, height: h } = o;
@@ -3018,6 +3968,18 @@ function generateMaze(seed, options = {}) {
 		const ritual = o.relics > 0 ? planRitual(base, start, exit, o, rand) : null;
 		if (o.relics > 0 && !ritual) continue;
 		const ritualRoute = ritual?.route ?? route;
+		if (o.fit && !o.fit({
+			seed,
+			width: w,
+			height: h,
+			open,
+			start,
+			exit,
+			rooms: ritual?.rooms ?? [],
+			relics: ritual?.relics ?? [],
+			hides: ritual?.hides ?? [],
+			ritualRoute
+		})) continue;
 		const onRitual = new Set(ritualRoute.map((c) => indexOf(base, c)));
 		let best = null;
 		for (let i = 0; i < w * h; i++) {
@@ -3135,21 +4097,257 @@ function planRitual(base, start, exit, o, rand) {
 function stripUndefined(obj) {
 	return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== void 0));
 }
+// ../../skeleton/src/navigation/walk.ts
+var DEFAULT_WALK_SETTINGS = {
+	stepMs: {
+		slow: 800,
+		medium: 600,
+		fast: 450
+	},
+	hearRange: 6,
+	ghostCall: "changed",
+	ghostCallNear: 3,
+	freeHintAfterCatches: 2,
+	exitRange: 8,
+	listenRange: 12,
+	listenCooldown: 4,
+	catchPauseMs: 2600,
+	creakEvery: 7,
+	ghostSenseEvery: 2,
+	exitSenseEvery: 5,
+	relicSenseEvery: 3,
+	listenLabel: "Listen: no noise, the phantom moves once",
+	searchLabel: "Search: very loud, the phantom moves once",
+	hideLabel: "Hide: no noise, you wait, and it may search here",
+	hintLabel: "Ask for a hint: the phantom moves once",
+	freeListenLabel: "Listen: free this once, no noise, the phantom does not move",
+	freeHintLabel: "Ask for a hint: free this once, the phantom does not move",
+	comeOutLabel: "Come out",
+	againLabel: "Say that again",
+	whereLabel: "Where am I? What next?",
+	moreLabel: "More choices: listen, hide, ask Mabel",
+	lessLabel: "Back to the ways",
+	ghostStepsHeard: 4
+};
+// ../../skeleton/src/navigation/explorer.ts
+var DEFAULT_RUN_LINES = {
+	intro: 17e3,
+	roomFirst: 4400,
+	roomAgain: 1700,
+	relic: 4100,
+	ritual: 5800,
+	sealed: 7400,
+	ghostCall: 1e3
+};
+/** The runs this game is built for: every speed, and the scanning dwell from quickest to slowest. */
+var RUN_SPEEDS = [
+	"slow",
+	"medium",
+	"fast"
+];
+var RUN_DWELLS = [
+	1500,
+	2200,
+	4e3
+];
+var RUN_PROFILES = RUN_SPEEDS.flatMap((speed) => RUN_DWELLS.map((dwellMs) => ({
+	speed,
+	dwellMs
+})));
+/** A typical run lasts between these, in ms. */
+var RUN_BAND = {
+	minMs: 3e5,
+	maxMs: 48e4
+};
+var RELATIVE = [
+	{
+		rel: 0,
+		label: "Ahead"
+	},
+	{
+		rel: 3,
+		label: "Left"
+	},
+	{
+		rel: 1,
+		label: "Right"
+	},
+	{
+		rel: 2,
+		label: "Turn back"
+	}
+];
+/** Walk a house as a player who does not know it, and count the time. */
+function exploreHouse(maze, options) {
+	const lines = {
+		...DEFAULT_RUN_LINES,
+		...options.lines
+	};
+	const reaction = options.reactionMs ?? 400;
+	const first = options.firstStrideRatio ?? .6;
+	const stride = DEFAULT_WALK_SETTINGS.stepMs[options.speed];
+	const roomAt = new Set(maze.rooms.map((r) => indexOf(maze, r)));
+	const ritual = maze.relics.length > 0;
+	const hearRange = DEFAULT_WALK_SETTINGS.exitRange;
+	const vs = options.voiceSpeed !== void 0 && options.voiceSpeed >= .5 && options.voiceSpeed <= 2 ? options.voiceSpeed : 1;
+	/** A spoken line's time at the voice speed (the lines are written for speed 1). */
+	const said = (ms) => ms / vs;
+	const parts = {
+		walking: 0,
+		speaking: said(lines.intro),
+		choosing: 0
+	};
+	let steps = 0;
+	let stops = 0;
+	let cell = maze.start;
+	let facing = openings(maze, maze.start)[0];
+	const seen = /* @__PURE__ */ new Set();
+	const taken = /* @__PURE__ */ new Set();
+	const tried = /* @__PURE__ */ new Set();
+	/** The way back down the tree: the room and heading to return by. */
+	const trail = [];
+	const key = (c, d) => `${indexOf(maze, c)}:${d}`;
+	/** The ways offered at a stop, in the order the game reads them. */
+	const waysHere = () => {
+		const ways = openings(maze, cell);
+		return RELATIVE.flatMap(({ rel, label }) => {
+			const d = (facing + rel) % 4;
+			return ways.includes(d) ? [{
+				dir: d,
+				label
+			}] : [];
+		});
+	};
+	/** What the player pays to choose option `index` of `labels`: each earlier option is lit its full time. */
+	const choose = (labels, index) => {
+		let ms = 0;
+		for (let i = 0; i < index; i++) ms += dwellFor({
+			id: String(i),
+			label: labels[i]
+		}, options.dwellMs, vs);
+		return ms + reaction;
+	};
+	const optionLabels = () => {
+		const labels = waysHere().map((w) => w.label);
+		labels.push("Listen");
+		if (ritual) labels.push("Ask Mabel");
+		return labels;
+	};
+	const relicsLeft = () => maze.relics.filter((r) => !taken.has(indexOf(maze, r)));
+	/** Stand in a room: say it, read the ways, return the label list and the way chosen later. */
+	const arrive = () => {
+		stops += 1;
+		const firstTime = !seen.has(indexOf(maze, cell));
+		seen.add(indexOf(maze, cell));
+		parts.speaking += said(firstTime ? lines.roomFirst : lines.roomAgain);
+		if (maze.relics.findIndex((r) => sameCell(r, cell)) >= 0 && !taken.has(indexOf(maze, cell))) {
+			taken.add(indexOf(maze, cell));
+			const last = relicsLeft().length === 0;
+			parts.speaking += said(last ? lines.relic + lines.ritual : lines.relic);
+		}
+		if (ritual && sameCell(cell, maze.exit) && relicsLeft().length > 0) parts.speaking += said(lines.sealed);
+		parts.speaking += said(lines.ghostCall);
+	};
+	/** Choose a way out of this room. */
+	const pick = () => {
+		const ways = waysHere();
+		const left = relicsLeft();
+		let want;
+		if (ritual && left.length === 0) {
+			const next = pathBetween(maze, cell, maze.exit)[1];
+			want = openings(maze, cell).find((d) => sameCell(neighbour(cell, d), next));
+		} else {
+			const fresh = ways.filter((w) => !tried.has(key(cell, w.dir)) && !seen.has(indexOf(maze, neighbour(cell, w.dir))));
+			const humming = left.filter((r) => Math.hypot(r.x - cell.x, r.y - cell.y) <= hearRange);
+			let chosen = fresh[0]?.dir;
+			if (fresh.length > 1 && humming.length > 0) {
+				const near = humming.sort((a, b) => Math.hypot(a.x - cell.x, a.y - cell.y) - Math.hypot(b.x - cell.x, b.y - cell.y))[0];
+				const score = (d) => Math.hypot(neighbour(cell, d).x - near.x, neighbour(cell, d).y - near.y);
+				chosen = [...fresh].sort((a, b) => score(a.dir) - score(b.dir))[0].dir;
+			}
+			if (chosen === void 0) {
+				const back = trail.pop();
+				const next = back ? pathBetween(maze, cell, back.cell)[1] : void 0;
+				chosen = next ? openings(maze, cell).find((d) => sameCell(neighbour(cell, d), next)) : opposite(facing);
+				const labels = optionLabels();
+				const index = waysHere().findIndex((w) => w.dir === chosen);
+				parts.choosing += choose(labels, index);
+				return chosen;
+			}
+			want = chosen;
+		}
+		tried.add(key(cell, want));
+		const index = ways.findIndex((w) => w.dir === want);
+		parts.choosing += choose(optionLabels(), index);
+		if (!(ritual && left.length === 0)) trail.push({ cell });
+		return want;
+	};
+	/** Walk from this room along `dir` to the next room. */
+	const walkTo = (dir) => {
+		facing = dir;
+		let n = 0;
+		do {
+			cell = neighbour(cell, facing);
+			n += 1;
+			steps += 1;
+			if (roomAt.has(indexOf(maze, cell))) break;
+			const ways = openings(maze, cell).filter((d) => d !== opposite(facing));
+			if (ways.length === 0) break;
+			facing = ways[0];
+		} while (n < maze.width * maze.height);
+		tried.add(key(cell, opposite(facing)));
+		parts.walking += stride * (n - 1 + first);
+	};
+	arrive();
+	for (let guard = 0; guard < maze.width * maze.height * 6; guard++) {
+		if (sameCell(cell, maze.exit) && relicsLeft().length === 0) break;
+		walkTo(pick());
+		arrive();
+	}
+	return {
+		ms: Math.round(parts.walking + parts.speaking + parts.choosing),
+		steps,
+		stops,
+		roomsVisited: seen.size,
+		relicsFound: taken.size,
+		parts: {
+			walking: Math.round(parts.walking),
+			speaking: Math.round(parts.speaking),
+			choosing: Math.round(parts.choosing)
+		}
+	};
+}
+/** The estimated length of a clean run, in ms. */
+var estimateRunMs = (maze, profile, lines) => exploreHouse(maze, lines ? {
+	...profile,
+	lines
+} : profile).ms;
+/** `{ minutes, seconds }` in words, for captions and reports. */
+function runLengthWords(ms) {
+	const total = Math.round(ms / 1e3);
+	const m = Math.floor(total / 60);
+	const s = total % 60;
+	return m === 0 ? `${s} seconds` : s === 0 ? `${m} minute${m === 1 ? "" : "s"}` : `${m} minute${m === 1 ? "" : "s"} ${s} seconds`;
+}
 // ../../skeleton/src/navigation/proof.ts
 var where = (c) => `column ${c.x + 1}, row ${c.y + 1}`;
-/**
-* The navigation pattern's proof: can this house always be escaped? Four properties,
-* numbered 201 to 204. A house that fails any of them is never served.
-*
-*  201 Exit reachable: there is a way from the start to the exit.
-*  202 Shortest route safe: a player who takes the shortest route is never caught,
-*      with steps to spare. This is the finishability guarantee.
-*  203 Fair start: the phantom does not start too close.
-*  204 Well formed: every passage can be walked both ways, and none leaves the house.
-*  205 Ritual route safe (houses with relics): fetching every relic the best way, then running the chase, is never caught.
-*  206 Ritual well placed: relics and hiding places are reachable rooms, and the exit is a room.
-*/
-function proveMaze(maze, label = `House ${maze.seed}`) {
+/** Property 207. Exported so a game can judge a house by its own profiles and words. */
+function proveRunLength(maze, label, options = {}) {
+	const band = options.band ?? RUN_BAND;
+	const profiles = options.profiles ?? RUN_PROFILES;
+	const problems = [];
+	for (const profile of profiles) {
+		const ms = estimateRunMs(maze, profile, options.lines);
+		if (ms < band.minMs || ms > band.maxMs) problems.push(`${label}: at ${profile.speed} speed with a ${profile.dwellMs} ms dwell a clean run takes about ${runLengthWords(ms)}. A run must take ${runLengthWords(band.minMs)} to ${runLengthWords(band.maxMs)}.`);
+	}
+	return proofResult(207, "Run length fits", problems);
+}
+function proveMaze(maze, label = `House ${maze.seed}`, options = {}) {
+	const results = proveStructure(maze, label);
+	if (options.runLength) results.push(proveRunLength(maze, label, options.runLength === true ? {} : options.runLength));
+	return results;
+}
+function proveStructure(maze, label) {
 	const fromStart = distancesFrom(maze, maze.start);
 	const fromGhost = distancesFrom(maze, maze.ghost);
 	const reach = [];
@@ -3193,9 +4391,12 @@ function proveMaze(maze, label = `House ${maze.seed}`) {
 	];
 	if (maze.relics.length === 0) return results;
 	const ritual = [];
-	const sim = simulateRitual(maze);
-	if (sim.caught) ritual.push(`${label}: a player doing the ritual the best way is caught at step ${sim.at}, at ${where(maze.ritualRoute[sim.at])}.`);
-	else if (sim.nearest < maze.ritualGap) ritual.push(`${label}: on the best ritual route the phantom comes within ${sim.nearest} room${sim.nearest === 1 ? "" : "s"} at step ${sim.at}. It must stay ${maze.ritualGap} away.`);
+	for (const perk of [null, ...PERK_IDS]) {
+		const sim = simulateRitual(maze, { perk });
+		const under = perk === null ? "" : ` with the ${perk} perk`;
+		if (sim.caught) ritual.push(`${label}: a player doing the ritual the best way${under} is caught at step ${sim.at}, at ${where(maze.ritualRoute[sim.at])}.`);
+		else if (sim.nearest < maze.ritualGap) ritual.push(`${label}: on the best ritual route${under} the phantom comes within ${sim.nearest} room${sim.nearest === 1 ? "" : "s"} at step ${sim.at}. It must stay ${maze.ritualGap} away.`);
+	}
 	const placed = [];
 	const isRoom = (c) => maze.rooms.some((r) => sameCell(r, c));
 	const seen = /* @__PURE__ */ new Set();
@@ -3611,6 +4812,17 @@ var near = (a, b) => Math.abs(a - b) < 1e-6;
 	label: ms === 0 ? "Off" : `${ms / 1e3} ${ms === 1e3 ? "second" : "seconds"} early`,
 	patch: { coachLeadMs: ms },
 	is: (p) => p.coachLeadMs === ms
+})), VOICE_SPEEDS.map((v) => ({
+	label: {
+		.5: "Half speed",
+		.75: "Three quarters",
+		1: "Normal",
+		1.25: "A quarter faster",
+		1.5: "One and a half times",
+		2: "Twice as fast"
+	}[v] ?? `${v} times`,
+	patch: { voiceSpeed: v },
+	is: (p) => near(p.voiceSpeed, v)
 }));
 // src/game.ts
 /** A bad argument, in words a person can fix. */
@@ -3792,6 +5004,101 @@ function parseBrief(text) {
 		players: field(lines, "Players") ?? "",
 		features
 	};
+}
+// ../../skeleton/src/advisor/guidelines.ts
+var gag = (title, level, area, url) => ({
+	source: "Game Accessibility Guidelines",
+	title,
+	level,
+	area,
+	url
+});
+var xbox = (n, title) => ({
+	source: "Xbox Accessibility Guidelines",
+	title,
+	url: `https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/${n}`
+});
+var wcag = (title, url) => ({
+	source: "WCAG 2.2",
+	title,
+	url
+});
+var GAG = {
+	simpleControls: gag("Ensure controls are as simple as possible, or provide a simpler alternative", "basic", "motor", "https://gameaccessibilityguidelines.com/ensure-controls-are-as-simple-as-possible-or-provide-a-simpler-alternative/"),
+	switchControls: gag("Provide very simple control schemes that are compatible with assistive technology devices, such as switch or eye tracking", "advanced", "motor", "https://gameaccessibilityguidelines.com/provide-very-simple-control-schemes-that-are-compatible-with-assistive-technology-devices-such-as-switch-or-eye-tracking/"),
+	remap: gag("Allow controls to be remapped / reconfigured", "basic", "motor", "https://gameaccessibilityguidelines.com/allow-controls-to-be-remapped-reconfigured/"),
+	noHolds: gag("Avoid / provide alternatives to requiring buttons to be held down", "intermediate", "motor", "https://gameaccessibilityguidelines.com/avoid-provide-alternatives-to-requiring-buttons-to-be-held-down/"),
+	noRepeats: gag("Avoid repeated inputs (button-mashing/quick time events)", "intermediate", "motor", "https://gameaccessibilityguidelines.com/avoid-repeated-inputs-button-mashing-quick-time-events/"),
+	preciseTiming: gag("Do not make precise timing essential to gameplay – offer alternatives, actions that can be carried out while paused, or a skip mechanism", "advanced", "motor", "https://gameaccessibilityguidelines.com/do-not-make-precise-timing-essential-to-gameplay-offer-alternatives-actions-that-can-be-carried-out-while-paused-or-a-skip-mechanism/"),
+	gameSpeed: gag("Include an option to adjust the game speed", "basic", "motor", "https://gameaccessibilityguidelines.com/include-an-option-to-adjust-the-game-speed/"),
+	assistModes: gag("Include assist modes such as auto-aim and assisted steering", "intermediate", "general", "https://gameaccessibilityguidelines.com/include-assist-modes-such-as-auto-aim-and-assisted-steering/"),
+	distinctSounds: gag("Ensure sound / music choices for each key objects / events are distinct from each other", "intermediate", "vision", "https://gameaccessibilityguidelines.com/ensure-sound-music-choices-for-each-key-objects-events-are-distinct-from-each-other/"),
+	distinctDesign: gag("Use distinct sound / music design for all objects and events", "advanced", "vision", "https://gameaccessibilityguidelines.com/use-distinct-sound-music-design-for-all-objects-and-events/"),
+	surround: gag("Use surround sound", "intermediate", "vision", "https://gameaccessibilityguidelines.com/use-surround-sound/"),
+	volume: gag("Provide separate volume controls or mutes for effects, speech and background / music", "basic", "hearing", "https://gameaccessibilityguidelines.com/provide-separate-volume-controls-or-mutes-for-effects-speech-and-background-music/"),
+	quietSpeech: gag("Keep background noise to minimum during speech", "intermediate", "hearing", "https://gameaccessibilityguidelines.com/keep-background-noise-to-minimum-during-speech/"),
+	monoToggle: gag("Provide a stereo/mono toggle", "intermediate", "hearing", "https://gameaccessibilityguidelines.com/provide-a-stereo-mono-toggle/"),
+	screenReader: gag("Ensure screen reader support, including menus & installers", "advanced", "vision", "https://gameaccessibilityguidelines.com/ensure-screenreader-support-including-menus-installers/"),
+	captionsBackground: gag("Provide captions or visuals for significant background sounds", "intermediate", "hearing", "https://gameaccessibilityguidelines.com/provide-captions-or-visuals-for-significant-background-sounds/"),
+	noSoundAlone: gag("Ensure no essential information is conveyed by sounds alone", "basic", "hearing", "https://gameaccessibilityguidelines.com/ensure-no-essential-information-is-conveyed-by-sounds-alone/"),
+	supplementaryInfo: gag("Ensure that all important supplementary information (eg. the direction you are being shot from) conveyed by audio is replicated in text / visuals", "intermediate", "hearing", "https://gameaccessibilityguidelines.com/ensure-that-all-important-supplementary-information-eg-the-direction-you-are-being-shot-from-conveyed-by-audio-is-replicated-in-text-visuals/"),
+	whoSpeaking: gag("Provide a visual indication of who is currently speaking", "intermediate", "hearing", "https://gameaccessibilityguidelines.com/provide-a-visual-indication-of-who-is-currently-speaking/"),
+	highContrast: gag("Provide high contrast between text/UI and background", "basic", "vision", "https://gameaccessibilityguidelines.com/provide-high-contrast-between-text-ui-and-background/"),
+	fixedColour: gag("Ensure no essential information is conveyed by a fixed colour alone", "basic", "vision", "https://gameaccessibilityguidelines.com/ensure-no-essential-information-is-conveyed-by-a-fixed-colour-alone/"),
+	fontSize: gag("Allow the font size to be adjusted", "advanced", "vision", "https://gameaccessibilityguidelines.com/allow-the-font-size-to-be-adjusted/"),
+	flicker: gag("Avoid flickering images and repetitive patterns", "basic", "cognitive", "https://gameaccessibilityguidelines.com/avoid-flickering-images-and-repetitive-patterns/"),
+	backgroundMovement: gag("Provide an option to turn off / hide background movement", "intermediate", "cognitive", "https://gameaccessibilityguidelines.com/provide-an-option-to-turn-off-hide-background-movement/"),
+	practice: gag("Include a means of practicing without failure, such as a practice level or sandbox mode", "intermediate", "cognitive", "https://gameaccessibilityguidelines.com/include-a-means-of-practicing-without-failure-such-as-a-practice-level-or-sandbox-mode/"),
+	contextHelp: gag("Include contextual in-game help / guidance / tips", "intermediate", "cognitive", "https://gameaccessibilityguidelines.com/include-contextual-in-game-helpguidancetips/"),
+	objectives: gag("Indicate / allow reminder of current objectives during gameplay", "intermediate", "cognitive", "https://gameaccessibilityguidelines.com/indicate-allow-reminder-of-current-objectives-during-gameplay/"),
+	controlsReminder: gag("Indicate / allow reminder of controls during gameplay", "intermediate", "cognitive", "https://gameaccessibilityguidelines.com/indicate-allow-reminder-of-controls-during-gameplay/"),
+	progressSummaries: gag("If using a long overarching narrative, provide summaries of progress", "intermediate", "cognitive", "https://gameaccessibilityguidelines.com/if-using-a-long-overarching-narrative-provide-summaries-of-progress/"),
+	playtest: gag("Include some people with impairments amongst play-testing participants", "intermediate", "general", "https://gameaccessibilityguidelines.com/include-some-people-with-impairments-amongst-play-testing-participants/"),
+	autosave: gag("Provide an autosave feature", "intermediate", "general", "https://gameaccessibilityguidelines.com/provide-an-autosave-feature/"),
+	manualSave: gag("Provide a manual save feature", "intermediate", "general", "https://gameaccessibilityguidelines.com/provide-a-manual-save-feature/"),
+	accessDetails: gag("Provide details of accessibility features in-game", "basic", "general", "https://gameaccessibilityguidelines.com/provide-details-of-accessibility-features-in-game/"),
+	settingsSaved: gag("Ensure that all settings are saved/remembered", "basic", "general", "https://gameaccessibilityguidelines.com/ensure-that-all-settings-are-saved-remembered/"),
+	startNoMenus: gag("Allow the game to be started without the need to navigate through multiple levels of menus", "basic", "cognitive", "https://gameaccessibilityguidelines.com/allow-the-game-to-be-started-without-the-need-to-navigate-through-multiple-levels-of-menus/"),
+	replay: gag("Allow all narrative and instructions to be replayed", "advanced", "cognitive", "https://gameaccessibilityguidelines.com/allow-all-narrative-and-instructions-to-be-replayed/"),
+	textOwnPace: gag("Allow players to progress through text prompts at their own pace", "basic", "cognitive", "https://gameaccessibilityguidelines.com/allow-players-to-progress-through-text-prompts-at-their-own-pace/"),
+	noSudden: gag("Avoid any sudden unexpected movement or events", "advanced", "cognitive", "https://gameaccessibilityguidelines.com/avoid-any-sudden-unexpected-movement-or-events/"),
+	noGore: gag("Provide an option to disable blood and gore", "advanced", "cognitive", "https://gameaccessibilityguidelines.com/provide-an-option-to-disable-blood-and-gore/"),
+	simpleLanguage: gag("Use simple clear language", "basic", "cognitive", "https://gameaccessibilityguidelines.com/use-simple-clear-language/"),
+	tutorials: gag("Include interactive tutorials", "basic", "cognitive", "https://gameaccessibilityguidelines.com/include-interactive-tutorials/"),
+	textChat: gag("Support text chat as well as voice for multiplayer", "intermediate", "hearing", "https://gameaccessibilityguidelines.com/support-text-chat-as-well-as-voice-for-multiplayer/"),
+	transcription: gag("Realtime text <-> speech transcription", "advanced", "general", "https://gameaccessibilityguidelines.com/realtime-text-speech-transcription/"),
+	difficulty: gag("Offer a wide choice of difficulty levels", "basic", "general", "https://gameaccessibilityguidelines.com/offer-a-wide-choice-of-difficulty-levels/")
+};
+var XBOX = {
+	textDisplay: xbox(101, "Text display"),
+	contrast: xbox(102, "Contrast"),
+	channels: xbox(103, "Additional channels for visual and audio cues"),
+	captions: xbox(104, "Subtitles and captions"),
+	audio: xbox(105, "Audio accessibility"),
+	narration: xbox(106, "Screen narration"),
+	input: xbox(107, "Input"),
+	difficulty: xbox(108, "Game difficulty options"),
+	objectives: xbox(109, "Objective clarity"),
+	timeLimits: xbox(116, "Time limits"),
+	motion: xbox(117, "Visual distractions and motion settings"),
+	photosensitivity: xbox(118, "Photosensitivity"),
+	communication: xbox(120, "Communication experiences"),
+	mentalHealth: xbox(123, "Mental health best practices")
+};
+var WCAG = {
+	flashes: wcag("2.3.1 Three Flashes or Below Threshold (Level A)", "https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html"),
+	contrast: wcag("1.4.3 Contrast (Minimum) (Level AA)", "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html"),
+	graphics: wcag("1.4.11 Non-text Contrast (Level AA)", "https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html")
+};
+[
+	...Object.values(GAG),
+	...Object.values(XBOX),
+	...Object.values(WCAG)
+];
+/** A reference as one line: title, level and area where it has them, and the link. */
+function referenceLine(r) {
+	const where = r.level ? ` (${r.level}, ${r.area})` : "";
+	return `${r.source}: ${r.title}${where}, ${r.url}`;
 }
 // ../../skeleton/src/advisor/palette.ts
 var PALETTE_ROLES = [
@@ -4209,7 +5516,8 @@ var RULES = [
 		title: () => "Every action, menus included, can be done with one switch",
 		why: "Some players use a single button, a head switch or a sip-and-puff switch. If one press can do everything, they can play the whole game.",
 		helps: "one-switch players, and anyone playing with one hand",
-		guideline: "Game Accessibility Guidelines (motor): make the game playable with a single button; Xbox Accessibility Guidelines: Input",
+		guideline: GAG.switchControls,
+		alsoSee: [GAG.simpleControls, XBOX.input],
 		esa: [
 			"Playable with Buttons Only",
 			"Playable with Keyboard Only",
@@ -4225,7 +5533,8 @@ var RULES = [
 		title: () => "Nothing needs holding, two buttons at once, or fast repeated presses",
 		why: "Holding and mashing are hard or painful for many players, and they shut out switch users entirely.",
 		helps: "players who tire quickly, and one-switch players",
-		guideline: "Game Accessibility Guidelines (motor): avoid repeated inputs and holds; Xbox Accessibility Guidelines: Input",
+		guideline: GAG.noHolds,
+		alsoSee: [GAG.noRepeats, XBOX.input],
 		esa: ["Playable without Button Holds", "Playable without Rapid Button Presses"],
 		how: (c) => builtOr(c, "Proof property 10 checks it: one tap is one press, and key repeat adds none.", "Turn every hold into a toggle and every mash into one press.")
 	},
@@ -4236,7 +5545,8 @@ var RULES = [
 		title: () => "Let players remap every control",
 		why: "Players use what their bodies allow: a different key, a foot pedal, one side of a pad.",
 		helps: "players with their own controllers or layouts",
-		guideline: "Game Accessibility Guidelines (motor, basic): allow controls to be remapped",
+		guideline: GAG.remap,
+		alsoSee: [XBOX.input],
 		esa: ["Basic Input Remapping", "Full Input Remapping"],
 		how: () => ({
 			kind: "by-hand",
@@ -4250,7 +5560,8 @@ var RULES = [
 		title: () => "Timing help: a press anywhere in the countdown counts",
 		why: "Pressing on an exact beat is hard when your hands are slow to answer. Timing help keeps the choice yours and takes the stopwatch away.",
 		helps: "players who need more time to press",
-		guideline: "Game Accessibility Guidelines (motor): include an option to adjust the game speed or timing",
+		guideline: GAG.preciseTiming,
+		alsoSee: [GAG.gameSpeed],
 		esa: ["Difficulty Levels"],
 		how: (c) => c.marrow ? {
 			kind: "from-plan",
@@ -4268,7 +5579,8 @@ var RULES = [
 		title: () => "Aim help: lock on to the nearest target, and say where it is",
 		why: "Fine aiming needs steady hands and sharp eyes. Lock-on keeps the action and drops the precision.",
 		helps: "players who aim slowly, and players who play by sound",
-		guideline: "Xbox Accessibility Guidelines: Input (assist options)",
+		guideline: GAG.assistModes,
+		alsoSee: [XBOX.input],
 		esa: ["Difficulty Levels"],
 		how: () => ({
 			kind: "by-hand",
@@ -4282,7 +5594,8 @@ var RULES = [
 		title: () => "Steering and speed help",
 		why: "Holding a line and the throttle at once is two hard things. Help with one leaves the race.",
 		helps: "players who press slowly, and one-switch players",
-		guideline: "Xbox Accessibility Guidelines: Input (assist options)",
+		guideline: GAG.assistModes,
+		alsoSee: [XBOX.input],
 		esa: ["Difficulty Levels"],
 		how: () => ({
 			kind: "by-hand",
@@ -4296,7 +5609,8 @@ var RULES = [
 		title: (c) => `Countdown cues as ${c.palette.sounds.cueLow.words} and ${c.palette.sounds.cueHigh.words}`,
 		why: "A cue you can hear coming lets players time a move by ear. Making the cues part of the world keeps the mood instead of breaking it.",
 		helps: "players who play by sound, and everyone in a busy moment",
-		guideline: "Xbox Accessibility Guidelines: Audio accessibility; Game Accessibility Guidelines (vision): use distinct sound for each important thing",
+		guideline: GAG.distinctSounds,
+		alsoSee: [XBOX.audio],
 		esa: [],
 		how: (c) => c.marrow ? {
 			kind: "from-plan",
@@ -4314,7 +5628,8 @@ var RULES = [
 		title: (c) => `World sounds that fit: ${c.palette.sounds.step.words} for steps, ${c.palette.sounds.reward.words} for a reward, ${c.palette.sounds.fall.words} for a fall`,
 		why: "Every action should be heard, and heard as part of the game. Random beeps tire the ear; sounds from the world tell a story.",
 		helps: "players who play by sound, and anyone who likes a game that sounds alive",
-		guideline: "Game Accessibility Guidelines (vision): ensure all key actions have a sound",
+		guideline: GAG.distinctDesign,
+		alsoSee: [XBOX.audio],
 		esa: [],
 		how: (c) => c.marrow ? {
 			kind: "from-plan",
@@ -4337,7 +5652,8 @@ var RULES = [
 		title: () => "Sounds come from where things are, quieter when far away",
 		why: "Direction and distance by ear let a player find the way, and the danger, without seeing.",
 		helps: "players who play by sound",
-		guideline: "Xbox Accessibility Guidelines: Audio accessibility (spatial audio)",
+		guideline: GAG.surround,
+		alsoSee: [XBOX.audio],
 		esa: ["Stereo Sound", "Surround Sound"],
 		how: (c) => builtOr(c, "Events with spatial: true are placed in 3D on headphones and panned in mono-safe stereo; nearest() keeps only the closest few.", "Use your engine’s 3D audio for every important thing, and a mono option.")
 	},
@@ -4348,7 +5664,8 @@ var RULES = [
 		title: () => "Music steps aside for every cue, and never shares its pitch",
 		why: "Music sets the mood, but a cue lost under it is a cue missed.",
 		helps: "players who play by sound, and players who hear less in some pitches",
-		guideline: "Game Accessibility Guidelines (hearing): separate volume for music, speech and effects",
+		guideline: GAG.volume,
+		alsoSee: [GAG.quietSpeech],
 		esa: ["Multiple Volume Controls"],
 		how: (c) => builtOr(c, "Tracks duck under cues and stay below them (proofs 13 and 14); the music volume is a setting.", "Duck the music under every cue, and keep separate volumes for music, speech and effects.")
 	},
@@ -4359,7 +5676,8 @@ var RULES = [
 		title: () => "A mono setting",
 		why: "Players who hear with one ear, or with one earbud, miss half of a stereo mix.",
 		helps: "players who hear with one ear",
-		guideline: "Game Accessibility Guidelines (hearing): provide a stereo/mono toggle",
+		guideline: GAG.monoToggle,
+		alsoSee: [XBOX.audio],
 		esa: ["Mono Sound"],
 		how: (c) => builtOr(c, "Sound: Mono, in the settings menu.", "Add a mono toggle that mixes left and right.")
 	},
@@ -4370,7 +5688,8 @@ var RULES = [
 		title: () => "Everything said is also written, for screen readers, and the voice can be turned off",
 		why: "Screen-reader and braille users get every line; players who use their own reader avoid hearing it twice.",
 		helps: "players who play by sound, and screen-reader and braille users",
-		guideline: "Xbox Accessibility Guidelines: Screen narration; Game Accessibility Guidelines (vision): screen reader support",
+		guideline: GAG.screenReader,
+		alsoSee: [XBOX.narration],
 		esa: ["Narrated Menus"],
 		how: (c) => builtOr(c, "Every spoken line goes to an aria-live region; Voice is a setting.", "Write every spoken line to the platform’s screen reader API, and offer a voice-off setting.")
 	},
@@ -4381,7 +5700,8 @@ var RULES = [
 		title: (c) => c.timed ? "Captions for every sound, with countdown pips you can see" : "Captions for every sound that matters",
 		why: "If a sound tells you something, a caption must tell you the same thing.",
 		helps: "players who play by sight, and anyone playing with the sound off",
-		guideline: "Xbox Accessibility Guidelines: Subtitles and captions; Game Accessibility Guidelines (hearing): subtitles for all important sounds",
+		guideline: GAG.captionsBackground,
+		alsoSee: [GAG.noSoundAlone, XBOX.captions],
 		esa: ["Large & Clear Subtitles"],
 		how: (c) => builtOr(c, "Every event reaches at least two senses (proof 8); captions wrap rather than shrink.", "Caption every meaningful sound with what it is and where it is.")
 	},
@@ -4397,7 +5717,8 @@ var RULES = [
 		title: () => "Players choose how much is announced: minimal, normal or detailed",
 		why: "A busy game can say too much. Letting players choose keeps it clear for those who need less, and rich for those who want more.",
 		helps: "players who want fewer words, and players who want every detail",
-		guideline: "Game Accessibility Guidelines (cognitive): allow players to reduce distractions",
+		guideline: "none",
+		alsoSee: [],
 		esa: [],
 		how: (c) => c.marrow ? {
 			kind: "from-plan",
@@ -4415,7 +5736,8 @@ var RULES = [
 		title: () => "A marker you can see for every sound",
 		why: "A player who plays by sight still needs to know a sound happened, and roughly when.",
 		helps: "players who play by sight",
-		guideline: "Xbox Accessibility Guidelines: Additional channels for visual and audio cues",
+		guideline: GAG.noSoundAlone,
+		alsoSee: [GAG.captionsBackground, XBOX.channels],
 		esa: [],
 		how: (c) => builtOr(c, "The sound marker in the caption box lights for every cue; it holds steady with reduced motion.", "Show an on-screen indicator for each important sound, with its direction.")
 	},
@@ -4426,7 +5748,15 @@ var RULES = [
 		title: () => "High contrast, large text, and colours every eye can tell apart, never colour alone",
 		why: "Low contrast and small text lock out many players; meaning carried by colour alone locks out more.",
 		helps: "players who see less, and players who see colour differently",
-		guideline: "WCAG 2.2 AA contrast; Xbox Accessibility Guidelines: Text display, Contrast",
+		guideline: GAG.highContrast,
+		alsoSee: [
+			GAG.fixedColour,
+			GAG.fontSize,
+			WCAG.contrast,
+			WCAG.graphics,
+			XBOX.textDisplay,
+			XBOX.contrast
+		],
 		esa: [
 			"Clear Text",
 			"Large Text",
@@ -4441,7 +5771,13 @@ var RULES = [
 		title: () => "Reduced motion, and nothing flashes more than three times a second",
 		why: "Motion can make players sick, and flashing can cause seizures.",
 		helps: "players sensitive to motion or light",
-		guideline: "WCAG 2.3.1 three flashes; Game Accessibility Guidelines (general): avoid flickering images",
+		guideline: GAG.flicker,
+		alsoSee: [
+			GAG.backgroundMovement,
+			WCAG.flashes,
+			XBOX.photosensitivity,
+			XBOX.motion
+		],
 		esa: ["Camera Comfort"],
 		how: (c) => builtOr(c, "Motion is a setting (it follows the OS); proof 7 checks flashing at every speed.", "Cap flashes at three per second and add a reduced-motion setting.")
 	},
@@ -4452,7 +5788,8 @@ var RULES = [
 		title: () => "The whole game can be played with the picture off",
 		why: "If it can be finished by sound alone, players who cannot see can finish it, and sighted testers can check it.",
 		helps: "players who play by sound",
-		guideline: "Game Accessibility Guidelines (vision): ensure the game is playable without sight",
+		guideline: "none",
+		alsoSee: [GAG.distinctDesign, GAG.screenReader],
 		esa: ["Narrated Menus"],
 		how: (c) => builtOr(c, "Picture: Off, in the settings; the audio-only bot checks levels can be cleared by sound.", "Test with the screen off; every needed fact must also be heard.")
 	},
@@ -4463,7 +5800,8 @@ var RULES = [
 		title: () => "Gentle failure: say why, then try again just before",
 		why: "Losing progress is the fastest way to lose a player. Knowing why turns a mistake into learning.",
 		helps: "everyone, and players who need more tries",
-		guideline: "Game Accessibility Guidelines (cognitive): avoid punishing mistakes; give clear feedback",
+		guideline: "none",
+		alsoSee: [GAG.practice],
 		esa: [],
 		how: (c) => builtOr(c, "Falls say why (\"Pressed a little early\"), wait until it is heard, and retry just before the obstacle. No lives, no game over.", "Checkpoint often, explain failures in plain words, and never take away more than a few seconds.")
 	},
@@ -4474,7 +5812,8 @@ var RULES = [
 		title: () => "A game speed setting, starting slow",
 		why: "Speed changes how hard it is without changing what it is.",
 		helps: "players who need more time",
-		guideline: "Game Accessibility Guidelines (motor, cognitive): allow the game speed to be changed",
+		guideline: GAG.gameSpeed,
+		alsoSee: [],
 		esa: ["Difficulty Levels"],
 		how: (c) => builtOr(c, "Game speed is a setting; Slow is the default, and the proof checks the timing window at every speed.", "Add a speed setting that slows the whole game, not just the player.")
 	},
@@ -4485,7 +5824,8 @@ var RULES = [
 		title: () => "A coach who says what is coming before each countdown",
 		why: "A heads-up gives time to think and get ready, without changing the cues.",
 		helps: "players who need more warning, and players new to the game",
-		guideline: "Game Accessibility Guidelines (cognitive): give advance warning of events",
+		guideline: GAG.contextHelp,
+		alsoSee: [GAG.objectives, XBOX.objectives],
 		esa: [],
 		how: (c) => c.marrow ? {
 			kind: "from-plan",
@@ -4503,7 +5843,8 @@ var RULES = [
 		title: () => "Every level is proved finishable before it is served",
 		why: "A level that cannot be finished with one switch, or by sound, excludes someone without anyone noticing.",
 		helps: "everyone",
-		guideline: "Marrow proof properties; Game Accessibility Guidelines (general): test with the players you want to include",
+		guideline: GAG.playtest,
+		alsoSee: [],
 		esa: ["Playable with Buttons Only"],
 		how: (c) => c.marrow ? {
 			kind: "built-in",
@@ -4520,7 +5861,8 @@ var RULES = [
 		title: () => "Checkpoints close together, and a practice mode",
 		why: "Long stretches between saves turn one hard jump into a wall.",
 		helps: "players who need more tries",
-		guideline: "Game Accessibility Guidelines (cognitive): save progress often",
+		guideline: GAG.autosave,
+		alsoSee: [GAG.manualSave, GAG.practice],
 		esa: ["Save Anytime"],
 		how: () => ({
 			kind: "by-hand",
@@ -4534,7 +5876,8 @@ var RULES = [
 		title: () => "A first-run setup that asks how you like to play",
 		why: "Good settings help only if players find them. Asking once, at the start, in ways of playing, gets them on.",
 		helps: "everyone, first of all new players",
-		guideline: "Game Accessibility Guidelines (general): offer settings before the game starts",
+		guideline: GAG.accessDetails,
+		alsoSee: [GAG.settingsSaved, GAG.startNoMenus],
 		esa: ["Narrated Menus"],
 		how: (c) => builtOr(c, "Just play, Play by sound, Play by sight, More time, More settings: the first time only.", "Show a short setup before play: ways of playing, not conditions, each changing a group of settings.")
 	},
@@ -4550,7 +5893,8 @@ var RULES = [
 		title: () => "A sound guide: every important sound, and what it means, before play",
 		why: "Players who play by ear learn the sounds faster when they can hear each one on its own, named.",
 		helps: "players who play by sound",
-		guideline: "Game Accessibility Guidelines (vision): provide a sound test or glossary",
+		guideline: "none",
+		alsoSee: [GAG.distinctSounds],
 		esa: ["Narrated Menus"],
 		how: () => ({
 			kind: "by-hand",
@@ -4564,7 +5908,8 @@ var RULES = [
 		title: () => "Captions with speaker names, and a voice for each character",
 		why: "In speech and text, who is talking is half the meaning.",
 		helps: "players who play by sight, and players who play by sound",
-		guideline: "Xbox Accessibility Guidelines: Subtitles and captions (speaker identification)",
+		guideline: GAG.whoSpeaking,
+		alsoSee: [XBOX.captions],
 		esa: ["Large & Clear Subtitles"],
 		how: (c) => builtOr(c, "Put the name in the caption, and give the character a voice with voice: { pitch, rate } on the event (as Mabel has).", "Prefix captions with the speaker, and use a distinct voice or colour plus name.")
 	},
@@ -4575,7 +5920,8 @@ var RULES = [
 		title: () => "Lines can be heard again, and story waits for the player",
 		why: "A missed line is a missed clue. Text that moves on by itself leaves slow readers behind.",
 		helps: "players who read or listen slowly",
-		guideline: "Game Accessibility Guidelines (cognitive): allow text and speech to be replayed; no timed text",
+		guideline: GAG.replay,
+		alsoSee: [GAG.textOwnPace],
 		esa: [],
 		how: () => ({
 			kind: "by-hand",
@@ -4589,7 +5935,8 @@ var RULES = [
 		title: (c) => `Every boss attack warned with ${c.palette.sounds.danger.words} and a caption, before it lands`,
 		why: "Boss fights are the peak of a game. A warning by sound and sight lets every player read the fight.",
 		helps: "players who play by sound, by sight, or need more warning",
-		guideline: "Xbox Accessibility Guidelines: Additional channels for visual and audio cues",
+		guideline: GAG.noSudden,
+		alsoSee: [GAG.supplementaryInfo, XBOX.channels],
 		esa: [],
 		how: (c) => c.marrow ? {
 			kind: "by-hand",
@@ -4606,7 +5953,8 @@ var RULES = [
 		title: () => "Timers can be slowed or switched off",
 		why: "A clock is pressure some players cannot work under. Content should not be locked behind speed.",
 		helps: "players who need more time",
-		guideline: "Game Accessibility Guidelines (cognitive): avoid time limits, or allow them to be adjusted",
+		guideline: GAG.gameSpeed,
+		alsoSee: [GAG.preciseTiming, XBOX.timeLimits],
 		esa: ["Difficulty Levels"],
 		how: () => ({
 			kind: "by-hand",
@@ -4620,7 +5968,8 @@ var RULES = [
 		title: (c) => `Pickups heard where they are, as ${c.palette.sounds.reward.words}, nearest few only`,
 		why: "Collectibles reward exploring. Placing them by sound lets players who cannot see go looking too.",
 		helps: "players who play by sound",
-		guideline: "Xbox Accessibility Guidelines: Audio accessibility",
+		guideline: GAG.surround,
+		alsoSee: [GAG.distinctDesign, XBOX.audio],
 		esa: ["Stereo Sound"],
 		how: (c) => builtOr(c, "A spatial event per pickup with the reward sound; nearest(items, 3, distance) keeps it clear.", "Give each pickup a placed sound, and only sound the nearest few.")
 	},
@@ -4631,7 +5980,8 @@ var RULES = [
 		title: () => "Hints on request, and one offered after a few tries",
 		why: "Being stuck ends more games than being hurt. A hint keeps players moving at their own pace.",
 		helps: "players who need more help, and players who play by sound",
-		guideline: "Game Accessibility Guidelines (cognitive): offer hints",
+		guideline: GAG.contextHelp,
+		alsoSee: [],
 		esa: ["Difficulty Levels"],
 		how: (c) => builtOr(c, "Ask for a hint is a choice at every stop, and one is given free after two catches (walk settings).", "Add a hint button with escalating hints, and offer one after repeated failure.")
 	},
@@ -4642,7 +5992,8 @@ var RULES = [
 		title: () => "Wrong answers are explained, in plain words, before the next question",
 		why: "An explanation turns a mistake into learning; waiting for it means nobody misses it.",
 		helps: "learners, and players who think at their own pace",
-		guideline: "Game Accessibility Guidelines (cognitive): explain mistakes",
+		guideline: GAG.simpleLanguage,
+		alsoSee: [GAG.tutorials],
 		esa: [],
 		how: (c) => builtOr(c, "A lesson in the kit (explainWrong, explainMiss); the run waits until the explanation is said.", "Show and say why an answer was wrong, and wait for a press before going on.")
 	},
@@ -4653,12 +6004,105 @@ var RULES = [
 		title: () => "Chat read aloud, and speech turned into text",
 		why: "Talking with others is part of the game. Every player should get to join in.",
 		helps: "players who play by sound, and players who play by sight",
-		guideline: "Xbox Accessibility Guidelines: Communication experiences",
+		guideline: GAG.transcription,
+		alsoSee: [GAG.textChat, XBOX.communication],
 		esa: ["Chat Speech-to-Text & Text-to-Speech"],
 		how: () => ({
 			kind: "by-hand",
 			detail: "Speak incoming text chat, caption incoming voice chat, and offer quick phrases one press can send."
 		})
+	},
+	{
+		id: "keep-it-simple",
+		area: "difficulty",
+		applies: () => true,
+		title: () => "A \"Keep it simple\" way to play: one decision at a time, plain words, quieter music",
+		why: "A busy game asks for too much at once. Keep it simple spaces every decision at least 2.5 seconds apart, offers one choice at a time, picks easier numbers that adapt to how the player is doing, and keeps music and ambience low under speech.",
+		helps: "players who find a busy game hard, players who are tired, and anyone new to the game",
+		guideline: GAG.simpleControls,
+		alsoSee: [
+			GAG.simpleLanguage,
+			GAG.difficulty,
+			XBOX.difficulty
+		],
+		esa: [],
+		how: (c) => builtOr(c, "Keep it simple is offered in first-run setup and the settings, and can be combined with the other ways of playing. The \"One thing at a time\" proof checks that no two decisions come within 2.5 s of each other in every level.", "Add one setting that spaces decisions out, offers one choice at a time, slows or removes pressure, and uses plain words. Prove the spacing with a test over your levels.")
+	},
+	{
+		id: "character-voices",
+		area: "story",
+		applies: (c) => c.brief.genre === "story" || has(c, /dialog|talk|character|story|narrat|cutscene|ghost|voice/),
+		title: () => "Each character sounds different: a name, a pitch and pace, a place in the stereo, and a short signature sound",
+		why: "Following a story by ear means knowing who is talking without looking. A name in the caption, a different pitch and pace, a place left or right and a short sound before each line tell characters apart by sound, by text and by screen reader.",
+		helps: "players who play by sound, players who play by sight, and screen-reader users",
+		guideline: GAG.whoSpeaking,
+		alsoSee: [GAG.distinctSounds, XBOX.captions],
+		esa: ["Large & Clear Subtitles"],
+		how: (c) => builtOr(c, "A characters table in the kit gives each speaker a name, preferred voices, pitch, rate, stereo position and a signature under 300 ms. The \"Characters apart\" proof checks every pair differs in at least two ways. The browser voice cannot be placed or filtered, so position applies to the signature only.", "Give each character a name, pitch, pace and a short signature sound; put the name in the caption; put no filter or echo on the words.")
+	},
+	{
+		id: "voice-speed",
+		area: "words",
+		applies: () => true,
+		title: () => "Voice speed the player sets, from half speed to double",
+		why: "Fast speech is hard to follow for some players, and slow speech is a wait for others. A speed setting lets each player choose, and every timing in the game has to hold at every speed.",
+		helps: "players who need speech slower, and players who want it faster",
+		guideline: "none",
+		alsoSee: [XBOX.narration],
+		esa: [],
+		how: (c) => builtOr(c, "Voice speed from 0.5x to 2.0x is a step in the scanned settings menu, saved in the profile and used for the voice and for every estimate of how long a line takes. The \"Timing at every voice speed\" proof passes at 0.5x, 1.0x and 2.0x.", "Let the player set the speech rate, use it in every estimate of how long a line takes, and test your timings at the slowest and fastest settings.")
+	},
+	{
+		id: "say-it-again",
+		area: "story",
+		applies: () => true,
+		title: () => "A \"Say that again\" choice that repeats the last line, at any time",
+		why: "A missed line is a missed clue or a missed instruction. One press to hear it again, with the same voice, costs the player nothing.",
+		helps: "players who missed a line, players who listen slowly, and players who got distracted",
+		guideline: GAG.replay,
+		alsoSee: [GAG.textOwnPace, XBOX.narration],
+		esa: [],
+		how: (c) => builtOr(c, "\"Say that again\" is a choice reachable with one switch in play and in menus. It speaks the last line again with its speaker, is written as a caption and to the aria-live region, and never changes a countdown or costs anything.", "Keep the last spoken line, and add an always-reachable action that speaks it again with the same voice and caption, without changing the game.")
+	},
+	{
+		id: "where-am-i",
+		area: "words",
+		applies: () => true,
+		title: () => "A \"Where am I / What next?\" choice that says the place and the goal in one line",
+		why: "Losing your place is the usual way to give up. One short line with where you are and what to do next gets the player back in without a menu hunt.",
+		helps: "players who lost their place, players who play by sound, and players who come back after a break",
+		guideline: GAG.objectives,
+		alsoSee: [
+			GAG.progressSummaries,
+			GAG.controlsReminder,
+			XBOX.objectives
+		],
+		esa: [],
+		how: (c) => builtOr(c, "\"Where am I / What next?\" is reachable with one switch at any time and speaks one line with the place and the goal. It is captioned and written to the aria-live region, and it never changes the game.", "Add an always-reachable action that says the current place and goal in one short line, spoken and written.")
+	},
+	{
+		id: "plain-words",
+		area: "words",
+		applies: () => true,
+		title: () => "A plain-words version of every line: short sentences, everyday words, no idioms",
+		why: "Short sentences with everyday words are easier to follow by ear and by eye, and they translate better too.",
+		helps: "players who find long sentences hard, players who read in a second language, and everyone in a busy moment",
+		guideline: GAG.simpleLanguage,
+		alsoSee: [],
+		esa: [],
+		how: (c) => builtOr(c, "Every line has a plain-words entry in the strings table, used while Keep it simple is on.", "Write a plain version of every line, keep both in one table so they cannot drift apart, and use it when the player asks for simpler words.")
+	},
+	{
+		id: "gentle-scares",
+		area: "sound",
+		applies: (c) => c.brief.theme === "haunted" || c.brief.genre === "story" || has(c, /scare|ghost|monster|horror|haunt|creep|phantom|spook|boss|jump/),
+		title: () => "Gentle scares: no sudden loud sound or sudden full-screen change for a fright",
+		why: "Some players are startled easily, and a jump scare takes the game away from them. Turning scares gentle keeps the mood without the shock, and still tells the player everything the scare told.",
+		helps: "players who are startled easily, players who use headphones, and anyone playing late at night",
+		guideline: GAG.noSudden,
+		alsoSee: [XBOX.mentalHealth],
+		esa: [],
+		how: (c) => builtOr(c, "Gentle scares is a profile setting, on by default when Keep it simple is on. The \"Gentle loudness\" proof checks that no sound rises more than 12 dB within 200 ms, and what a scare told the player is still heard and read.", "Offer a setting that removes jump scares, limits how fast any sound can get louder, and keeps the information a scare carried in text and sound.")
 	}
 ];
 /** The context a brief gives every rule. */
@@ -4681,6 +6125,7 @@ function suggestionsFor(brief) {
 		why: r.why,
 		helps: r.helps,
 		guideline: r.guideline,
+		alsoSee: r.alsoSee,
 		esa: r.esa,
 		how: r.how(c)
 	})));
@@ -4751,7 +6196,8 @@ function planMarkdown(plan) {
 			lines.push(`  - Why: ${i.why}`);
 			lines.push(`  - Helps: ${i.helps}.`);
 			lines.push(`  - How: ${HOW_WORDS[i.how.kind]}. ${i.how.detail}`);
-			lines.push(`  - Guideline: ${i.guideline}.`);
+			lines.push(`  - Guideline: ${i.guideline === "none" ? "none (no matching guideline item)" : referenceLine(i.guideline)}`);
+			if (i.alsoSee.length > 0) lines.push(`  - Also see: ${i.alsoSee.map(referenceLine).join("; ")}`);
 			lines.push(`  - ESA tag: ${i.esa.length > 0 ? i.esa.join(", ") : "none (no ESA tag covers this yet)"}.`);
 			lines.push(`  - Note: ${i.note}`);
 		}
@@ -4795,7 +6241,8 @@ function parsePlan(markdown, brief) {
 			title,
 			why: "",
 			helps: "",
-			guideline: "",
+			guideline: "none",
+			alsoSee: [],
 			esa: [],
 			how: {
 				kind: "by-hand",
@@ -5275,6 +6722,10 @@ var proveHouseTool = {
 				minimum: 0,
 				maximum: 5,
 				description: "Relics to find before the exit opens (adds the ritual proof, 205 and 206)."
+			},
+			runLength: {
+				type: "boolean",
+				description: "Also prove the run length (207): a clean run, by a player who does not know the house, takes 5 to 8 minutes at every speed (slow, medium, fast) and every scanning dwell (1500, 2200, 4000 ms). Séance Escape serves 12 by 10 houses with 3 relics, and skips the ones that fail."
 			}
 		},
 		required: ["seed"]
@@ -5296,7 +6747,18 @@ var proveHouseTool = {
 		}).filter(([, v]) => v !== void 0));
 		let results;
 		try {
-			results = proveMaze(generateMaze(seed, options), `House ${seed}`);
+			if (args.runLength !== void 0 && typeof args.runLength !== "boolean") throw new ArgumentError("'runLength' must be true or false.");
+			let house;
+			try {
+				house = generateMaze(seed, args.runLength === true ? {
+					...options,
+					fit: (h) => proveRunLength(h, "").pass
+				} : options);
+			} catch (error) {
+				if (args.runLength !== true) throw error;
+				house = generateMaze(seed, options);
+			}
+			results = proveMaze(house, `House ${seed}`, args.runLength === true ? { runLength: true } : {});
 		} catch (error) {
 			throw new ArgumentError(error instanceof Error ? error.message : String(error));
 		}
@@ -5530,6 +6992,8 @@ var TOOLS = [
 						id: i.id,
 						area: i.area,
 						title: i.title,
+						guideline: i.guideline,
+						alsoSee: i.alsoSee,
 						esa: i.esa,
 						how: i.how.kind,
 						decision: i.decision,

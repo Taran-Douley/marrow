@@ -1,4 +1,4 @@
-import { mergeProfile } from '../profile';
+import { VOICE_SPEEDS, mergeProfile } from '../profile';
 import { dwellFor, scanningAudible } from '../scanning';
 import type { ProofResult } from '../proof';
 import type { Profile, ProfilePatch } from '../types';
@@ -48,6 +48,8 @@ export interface Menu {
   lit(): MenuLit | null;
   /** The scan speed changed: it applies from the next entry. */
   setDwell(ms: number): void;
+  /** Keep the lit entry lit for `ms` more, so a line said now (a help line) is heard before the highlight moves on. */
+  hold(nowMs: number, ms: number): void;
   pause(): void;
   resume(nowMs: number): void;
 }
@@ -113,6 +115,9 @@ export function createMenu(options: MenuOptions): Menu {
     lit: litNow,
     setDwell(ms) {
       dwell = ms;
+    },
+    hold(nowMs, ms) {
+      litAt = Math.max(litAt, nowMs + Math.max(0, ms));
     },
     pause() {
       paused = true;
@@ -230,6 +235,24 @@ export const PROFILE_SETTINGS: readonly ProfileSetting[] = [
     })),
   },
   {
+    id: 'voicespeed',
+    name: 'Voice speed',
+    // Each choice is said at the speed it sets, so the player hears what they chose.
+    choices: VOICE_SPEEDS.map((v) => ({
+      label: ({ 0.5: 'Half speed', 0.75: 'Three quarters', 1: 'Normal', 1.25: 'A quarter faster', 1.5: 'One and a half times', 2: 'Twice as fast' } as Record<number, string>)[v] ?? `${v} times`,
+      patch: { voiceSpeed: v },
+      is: (p: Profile) => near(p.voiceSpeed, v),
+    })),
+  },
+  {
+    id: 'simple',
+    name: 'Keep it simple',
+    choices: [
+      { label: 'Off', patch: { simple: false }, is: (p: Profile) => !p.simple },
+      { label: 'On: one thing at a time, plain words', patch: { simple: true }, is: (p: Profile) => p.simple },
+    ],
+  },
+  {
     id: 'mono',
     name: 'Sound',
     choices: [
@@ -279,8 +302,17 @@ export const SETUP_CHOICES = [
   { id: 'setup:more', label: 'More settings', patch: {} as ProfilePatch, says: '' },
 ] as const;
 
-export function setupEntries(): MenuEntry[] {
-  return SETUP_CHOICES.map((c) => ({ kind: 'action', id: c.id, label: c.label }));
+/**
+ * The setup entries. Given the profile, "Keep it simple" is offered too, as a setting that is pressed
+ * on and off and can be combined with any way to play above it (Requirement 1.1). It names no condition.
+ * Choosing any way to play afterwards keeps it.
+ */
+export function setupEntries(profile?: () => Profile): MenuEntry[] {
+  const ways: MenuEntry[] = SETUP_CHOICES.map((c) => ({ kind: 'action', id: c.id, label: c.label }));
+  if (!profile) return ways;
+  const simple = profileEntries(profile, ['simple'])[0]!;
+  // Before "More settings", which is last.
+  return [...ways.slice(0, -1), simple, ...ways.slice(-1)];
 }
 
 /** Apply a setup choice. Returns the new profile and what to say; `more` means open the settings menu. */
@@ -293,12 +325,40 @@ export function applySetup(profile: Profile, id: string): { profile: Profile; sa
 
 // ---- menus inside menus ------------------------------------------------------------
 
+// ---- say that again, and where am I (Requirement 4) ------------------------------------
+
+export const HELP_AGAIN = 'help:again';
+export const HELP_WHERE = 'help:where';
+export const HELP_AGAIN_LABEL = 'Say that again';
+export const HELP_WHERE_LABEL = 'Where am I? What next?';
+
+/** The two lines a player can ask for at any time. Neither changes the game or costs anything. */
+export function helpEntries(): MenuEntry[] {
+  return [
+    { kind: 'action', id: HELP_AGAIN, label: HELP_AGAIN_LABEL },
+    { kind: 'action', id: HELP_WHERE, label: HELP_WHERE_LABEL },
+  ];
+}
+
+export const isHelpId = (id: string): boolean => id === HELP_AGAIN || id === HELP_WHERE;
+
 /** The id of the "Back" entry a sub-menu gets first, so leaving it is always one press away. */
 export const BACK_ID = 'menu:back';
 
 export interface MenuStackOptions {
   /** The player's scan speed now. */
   dwellMs(): number;
+  /**
+   * Offer "Say that again" and "Where am I? What next?" at the end of every menu (Requirement 4.3). A
+   * press on one comes back from `press` as an action with the id `HELP_AGAIN` or `HELP_WHERE`; the game
+   * speaks the line and calls `hold` so the highlight waits for it.
+   */
+  help?: boolean;
+  /**
+   * A setting changed. Called before its new value is said, so the game can apply it first: the new
+   * value is then said in the new voice speed, with the new words.
+   */
+  apply?(result: Extract<MenuResult, { kind: 'changed' }>): void;
   /**
    * Say and show a lit entry. `opening` is the menu's title when the menu has just opened: say it
    * first, in the same line ("Settings. Back"), so nothing cuts it off.
@@ -307,8 +367,10 @@ export interface MenuStackOptions {
 }
 
 export interface MenuStack {
-  /** Open a menu on top. A sub-menu (any menu after the first) gets a "Back" entry first. */
-  open(options: Omit<MenuOptions, 'dwellMs'>, nowMs: number, at?: string, intro?: string): void;
+  /** Open a menu on top. A sub-menu (any menu after the first) gets a "Back" entry first. `help: false` leaves the help entries out of this one. */
+  open(options: Omit<MenuOptions, 'dwellMs'> & { help?: boolean }, nowMs: number, at?: string, intro?: string): void;
+  /** Keep the lit entry of the top menu lit for `ms` more (see `Menu.hold`). */
+  hold(nowMs: number, ms: number): void;
   /** Close the top menu and return to the one under it, at the entry that opened it. */
   back(nowMs: number): void;
   /** Close every menu. */
@@ -339,7 +401,8 @@ export function createMenuStack(options: MenuStackOptions): MenuStack {
   return {
     open(o, nowMs, at, intro) {
       const sub = stack.length > 0;
-      const entries: MenuEntry[] = sub ? [{ kind: 'action', id: BACK_ID, label: 'Back' }, ...o.entries] : [...o.entries];
+      const help = (o.help ?? options.help === true) ? helpEntries() : [];
+      const entries: MenuEntry[] = sub ? [{ kind: 'action', id: BACK_ID, label: 'Back' }, ...o.entries, ...help] : [...o.entries, ...help];
       const menu = createMenu({ ...o, entries, dwellMs: options.dwellMs() });
       stack.push({ menu, from: stack.at(-1)?.menu.lit()?.id });
       show(menu, nowMs, at, intro);
@@ -371,9 +434,13 @@ export function createMenuStack(options: MenuStackOptions): MenuStack {
         this.back(nowMs);
         return null;
       }
-      if (result.kind === 'changed') options.say(result.lit);
+      if (result.kind === 'changed') {
+        options.apply?.(result);
+        options.say(result.lit);
+      }
       return result;
     },
+    hold: (nowMs, ms) => stack.at(-1)?.menu.hold(nowMs, ms),
     top: () => stack.at(-1)?.menu ?? null,
     view() {
       const top = stack.at(-1)?.menu;

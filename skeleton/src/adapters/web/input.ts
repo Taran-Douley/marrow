@@ -26,6 +26,10 @@ const SCROLL_KEYS = new Set([' ', 'Spacebar', 'ArrowUp', 'ArrowDown', 'ArrowLeft
 export interface InputHandlers {
   onPress(): void;
   onEscape(): void;
+  /** The R key (when the adapter has `helpKeys`): say the last line again. Not a press. */
+  onAgain?(): void;
+  /** The W key (when the adapter has `helpKeys`): where am I, what next. Not a press. */
+  onWhere?(): void;
 }
 
 /** True when the event came from a form control or a link, which must keep working normally. */
@@ -43,6 +47,8 @@ export function bindInput(target: EventTargetLike, machine: InputMachine, handle
   const dispatch = (out: InputEvent | null): void => {
     if (out === 'press') handlers.onPress();
     else if (out === 'escape') handlers.onEscape();
+    else if (out === 'again') handlers.onAgain?.();
+    else if (out === 'where') handlers.onWhere?.();
   };
 
   const onKeyDown = (e: KeyLike): void => {

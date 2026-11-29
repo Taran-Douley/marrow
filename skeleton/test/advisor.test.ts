@@ -18,6 +18,7 @@ import {
   type Decision,
   type Plan,
 } from '../src/advisor';
+import { ALL_REFERENCES, GAG, RULE_IDS, referenceLine } from '../src/advisor';
 import { createKit } from '../src/kit';
 
 const HAUNTED_RUNNER = `# Game brief
@@ -60,7 +61,7 @@ describe('suggestions that fit the game', () => {
   it('every suggestion has a title, why, who it helps, a guideline and a how, and never names a disability', () => {
     for (const genre of ['runner', 'rhythm', 'maze', 'shooter', 'story', 'racing', 'puzzle', 'platformer', 'quiz', 'card', 'other']) {
       for (const s of suggestionsFor(parseBrief(`Name: X\nGenre: ${genre}\nFeatures:\n- a boss\n- a timer\n- dialogue\n- coins\n- chat`))) {
-        for (const text of [s.title, s.why, s.helps, s.guideline, s.how.detail]) expect(text.length, `${genre} ${s.id}`).toBeGreaterThan(5);
+        for (const text of [s.title, s.why, s.helps, s.guideline === 'none' ? 'no matching guideline item' : s.guideline.title, s.how.detail]) expect(text.length, `${genre} ${s.id}`).toBeGreaterThan(5);
         expect(`${s.title} ${s.why} ${s.helps}`.toLowerCase(), s.id).not.toMatch(/\b(blind|deaf|disab|impair|handicap|suffer)/);
         expect(`${s.title} ${s.why}`.toLowerCase(), s.id).not.toMatch(/fully accessible/);
       }
@@ -223,5 +224,113 @@ describe('ESA tags', () => {
     const md = planMarkdown(advise(parseBrief('Name: Y\nGenre: rhythm')));
     expect(md).toMatch(/`mono` [\s\S]*?- ESA tag: Mono Sound\./);
     expect(md).toMatch(/`coach` [\s\S]*?- ESA tag: none \(no ESA tag covers this yet\)\./);
+  });
+});
+
+// Simple and voices, task 7 (R7): seven new rules, and a checked guideline and ESA field on every rule.
+describe('guideline citations and the seven new rules', () => {
+  const NEW_RULES = ['keep-it-simple', 'character-voices', 'voice-speed', 'say-it-again', 'where-am-i', 'plain-words', 'gentle-scares'];
+  /** A brief with every feature that switches a rule on, so every rule is in the plan. */
+  const everything = suggestionsFor(
+    parseBrief('Name: Everything\nGenre: shooter\nTheme: haunted\nFeatures:\n- a boss\n- a timer\n- dialogue with a ghost\n- coins\n- chat\n- checkpoints\n- lessons\n- music\n- hints'),
+  )
+    .concat(suggestionsFor(parseBrief('Name: R\nGenre: racing')))
+    .concat(suggestionsFor(parseBrief('Name: M\nGenre: maze')))
+    .concat(suggestionsFor(parseBrief('Name: Q\nGenre: quiz\nFeatures:\n- lessons')))
+    .concat(suggestionsFor(parseBrief('Name: P\nGenre: platformer\nEngine: Unity')));
+  const byId = (id: string) => everything.find((s) => s.id === id)!;
+
+  it('the rule list holds the seven new rules after the 33 it had', () => {
+    expect(RULE_IDS).toHaveLength(40);
+    for (const id of NEW_RULES) expect(RULE_IDS, id).toContain(id);
+  });
+
+  it('every rule has a guideline field: a checked item (title, level, link) or "none", and an ESA field', () => {
+    const ids = new Set(everything.map((s) => s.id));
+    expect([...ids].sort()).toEqual([...RULE_IDS].sort());
+    for (const s of everything) {
+      expect(s.guideline === 'none' || typeof s.guideline === 'object', s.id).toBe(true);
+      if (s.guideline !== 'none') {
+        expect(s.guideline.source, s.id).toBe('Game Accessibility Guidelines');
+        expect(s.guideline.title.length, s.id).toBeGreaterThan(5);
+        expect(['basic', 'intermediate', 'advanced'], s.id).toContain(s.guideline.level);
+        expect(s.guideline.url, s.id).toMatch(/^https:\/\/gameaccessibilityguidelines\.com\/[a-z0-9-]+\/$/);
+      }
+      expect(Array.isArray(s.esa), s.id).toBe(true);
+      expect(Array.isArray(s.alsoSee), s.id).toBe(true);
+    }
+  });
+
+  it('no title is invented: every cited item is one of the checked references', () => {
+    const known = new Set(ALL_REFERENCES.map((r) => `${r.source}|${r.title}|${r.url}`));
+    for (const s of everything) {
+      for (const r of [...(s.guideline === 'none' ? [] : [s.guideline]), ...s.alsoSee]) expect(known.has(`${r.source}|${r.title}|${r.url}`), `${s.id}: ${r.title}`).toBe(true);
+    }
+    // The links go to the site's own pages, and Xbox and WCAG links to their own sites.
+    for (const r of ALL_REFERENCES) {
+      if (r.source === 'Game Accessibility Guidelines') expect(r.url).toMatch(/^https:\/\/gameaccessibilityguidelines\.com\//);
+      if (r.source === 'Xbox Accessibility Guidelines') expect(r.url).toMatch(/^https:\/\/learn\.microsoft\.com\/en-us\/gaming\/accessibility\/xbox-accessibility-guidelines\/1\d\d$/);
+      if (r.source === 'WCAG 2.2') expect(r.url).toMatch(/^https:\/\/www\.w3\.org\/WAI\/WCAG22\/Understanding\//);
+    }
+  });
+
+  it('where no guideline item fits, the rule says "none" and the plan says "no matching guideline item"', () => {
+    const none = everything.filter((s) => s.guideline === 'none').map((s) => s.id);
+    expect([...new Set(none)].sort()).toEqual(['announce', 'gentle-failure', 'play-by-sound', 'sound-guide', 'voice-speed']);
+    const md = planMarkdown(advise(parseBrief('Name: Y\nGenre: runner')));
+    expect(md).toMatch(/`play-by-sound` [\s\S]*?- Guideline: none \(no matching guideline item\)/);
+    expect(md).toMatch(/`mono` [\s\S]*?- Guideline: Game Accessibility Guidelines: Provide a stereo\/mono toggle \(intermediate, hearing\), https:\/\/gameaccessibilityguidelines\.com\/provide-a-stereo-mono-toggle\//);
+  });
+
+  it('the new rules cite the matching items', () => {
+    expect(byId('keep-it-simple').guideline).toBe(GAG.simpleControls);
+    expect(byId('plain-words').guideline).toBe(GAG.simpleLanguage);
+    expect(byId('say-it-again').guideline).toBe(GAG.replay);
+    expect(byId('where-am-i').guideline).toBe(GAG.objectives);
+    expect(byId('gentle-scares').guideline).toBe(GAG.noSudden);
+    expect(byId('character-voices').guideline).toBe(GAG.whoSpeaking);
+    expect(byId('voice-speed').guideline).toBe('none');
+    expect(referenceLine(GAG.replay)).toBe('Game Accessibility Guidelines: Allow all narrative and instructions to be replayed (advanced, cognitive), https://gameaccessibilityguidelines.com/allow-all-narrative-and-instructions-to-be-replayed/');
+  });
+
+  it('the new rules fire on fitting briefs, and only where they fit', () => {
+    const ids = (text: string) => suggestionsFor(parseBrief(text)).map((s) => s.id);
+    const plain = ids('Name: X\nGenre: runner\nTheme: space');
+    for (const id of ['keep-it-simple', 'voice-speed', 'say-it-again', 'where-am-i', 'plain-words']) expect(plain, id).toContain(id);
+    expect(plain).not.toContain('character-voices');
+    expect(plain).not.toContain('gentle-scares');
+    expect(ids('Name: X\nGenre: story\nTheme: space\nFeatures:\n- dialogue between two robots')).toContain('character-voices');
+    expect(ids('Name: X\nGenre: runner\nTheme: haunted')).toContain('gentle-scares');
+    expect(ids('Name: X\nGenre: puzzle\nTheme: forest\nFeatures:\n- a monster in the cave')).toContain('gentle-scares');
+  });
+
+  it('the new rules say what Marrow builds and proves, and what a game of any engine does by hand', () => {
+    const marrow = suggestionsFor(parseBrief('Name: X\nGenre: runner\nTheme: haunted\nFeatures:\n- dialogue with a ghost'));
+    const hand = suggestionsFor(parseBrief('Name: X\nGenre: platformer\nTheme: haunted\nEngine: Unity\nFeatures:\n- dialogue with a ghost'));
+    for (const id of NEW_RULES) {
+      expect(marrow.find((s) => s.id === id)?.how.kind, id).toBe('built-in');
+      expect(hand.find((s) => s.id === id)?.how.kind, id).toBe('by-hand');
+    }
+    expect(marrow.find((s) => s.id === 'keep-it-simple')!.how.detail).toMatch(/One thing at a time/);
+    expect(marrow.find((s) => s.id === 'character-voices')!.how.detail).toMatch(/cannot be placed or filtered/);
+    expect(marrow.find((s) => s.id === 'voice-speed')!.how.detail).toMatch(/0\.5x, 1\.0x and 2\.0x/);
+    expect(marrow.find((s) => s.id === 'gentle-scares')!.how.detail).toMatch(/12 dB within 200 ms/);
+  });
+
+  it('the new rules and their ESA tags: only the claim the tag asks for, otherwise "none"', () => {
+    expect(byId('character-voices').esa).toEqual(['Large & Clear Subtitles']);
+    for (const id of ['keep-it-simple', 'voice-speed', 'say-it-again', 'where-am-i', 'plain-words', 'gentle-scares']) expect(byId(id).esa, id).toEqual([]);
+  });
+
+  it('the plan with the new rules and their citations still round-trips decisions and notes', () => {
+    const brief = parseBrief('Name: Grave Dash\nGenre: runner\nTheme: haunted\nFeatures:\n- dialogue with a ghost');
+    const base = advise(brief);
+    const plan: Plan = { ...base, items: base.items.map((i, n) => ({ ...i, decision: (['accepted', 'rejected', 'undecided'] as const)[n % 3]!, note: `note ${n}` })) };
+    const md = planMarkdown(plan);
+    expect(md).toMatch(/`keep-it-simple` [\s\S]*?- Guideline: Game Accessibility Guidelines: Ensure controls are as simple as possible, or provide a simpler alternative \(basic, motor\), https:\/\/gameaccessibilityguidelines\.com\//);
+    expect(md).toMatch(/- Also see: .*Xbox Accessibility Guidelines: Game difficulty options, https:\/\/learn\.microsoft\.com\//);
+    const back = parsePlan(md, brief);
+    expect(back.items.map((i) => [i.id, i.decision, i.note])).toEqual(plan.items.map((i) => [i.id, i.decision, i.note]));
+    expect(plan.items.map((i) => i.id)).toEqual(expect.arrayContaining(NEW_RULES));
   });
 });

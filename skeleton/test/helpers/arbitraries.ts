@@ -25,6 +25,8 @@ export const profileArb: fc.Arbitrary<Profile> = fc.record({
   setupDone: fc.boolean(),
   coachLeadMs: fc.constantFrom(0, 1000, 2000, 3000),
   announce: fc.constantFrom('minimal' as const, 'normal' as const, 'detailed' as const),
+  voiceSpeed: fc.constantFrom(0.5, 0.75, 1, 1.25, 1.5, 2),
+  simple: fc.boolean(),
 });
 
 /** Seeds for the level generator. */

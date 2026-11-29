@@ -1,6 +1,19 @@
 // Marrow public API. Apps import only from here (see structure.md).
 // The surface grows task by task; design.md section 4 is the target.
 export { createKit } from './kit';
+export { EASE_SHARES, EASE_START, adaptEase, easePool } from './lesson';
+export {
+  SIMPLE_GAP_MS,
+  SIMPLE_MUSIC_DUCK,
+  SIMPLE_QUIET_SHARE,
+  SIMPLE_SPEECH_SHARE,
+  SIMPLE_STOP_GAP_MS,
+  decisionTimesMs,
+  decisionsTooClose,
+  simpleLevelOptions,
+  simplePressGap,
+} from './simple';
+export { SIMPLE_PHRASES, createSimpleStrings } from './channels';
 export { generateLevel, resolveTiming, takeoffWindow, idealPress, windowMs, isSolid, cueTimes, MOVES } from './level';
 export { defaultProfile } from './profile';
 export { defineObstacle, createRegistry } from './registry';
@@ -9,7 +22,8 @@ export { createSessionLog } from './log';
 export { EVENT_TYPES } from './channels';
 export { themeFor, contrastRatio } from './theme';
 export { mergeProfile } from './profile';
-export { createScanner, scanningAudible, setClipDurations, speechMs, dwellFor } from './scanning';
+export { createScanner, scanningAudible, setClipDurations, setVoiceSpeed, speechMs, voiceSpeedNow, withVoiceSpeed, dwellFor } from './scanning';
+export { VOICE_SPEEDS, VOICE_SPEED_RANGE, validVoiceSpeed } from './profile';
 export {
   NARRATOR,
   SIGNATURE_GAP_MS,
@@ -99,6 +113,7 @@ export { coachTimes, wordsHoldMs } from './run';
 export { MAX_PULSES_PER_SECOND, PULSE_MAX_ALPHA, pulseAt, pulsesPerSecond } from './pulse';
 export { RETRY_LIMIT_MS, lockedToTheSong, pulsesGentle, retryDelays, retryInTime } from './proof';
 export type { CoachLine } from './run';
+export { HELP_AGAIN, HELP_AGAIN_LABEL, HELP_WHERE, HELP_WHERE_LABEL, helpEntries, isHelpId } from './menu';
 export { BACK_ID, PROFILE_SETTINGS, SETUP_CHOICES, createMenuStack, applySetting, applySetup, createMenu, entryLabel, menuAudible, profileEntries, setupEntries } from './menu';
 export type { Menu, MenuStack, MenuStackOptions, MenuChoice, MenuEntry, MenuLit, MenuOptions, MenuResult } from './menu';
 export { barSeconds, generateSong, moveAt, sectionAt, sideBefore, validateSong } from './song';

@@ -1,16 +1,30 @@
 import {
+  EASE_START,
   EVENT_TYPES,
+  HELP_AGAIN,
+  HELP_AGAIN_LABEL,
+  HELP_WHERE,
+  HELP_WHERE_LABEL,
   LevelRefused,
+  adaptEase,
   applySetting,
   applySetup,
   createMenuStack,
+  createScanner,
+  isHelpId,
+  moveAt,
   profileEntries,
+  sectionAt,
   setupEntries,
+  speechMs,
+  validVoiceSpeed,
   type MenuEntry,
   createSessionLog,
   mergeProfile,
   totalSpokenMs,
   wordsHoldMs,
+  type ScanOption,
+  type Scanner,
   type Attempt,
   type Kit,
   type Level,
@@ -60,6 +74,7 @@ const TABLE_KEY = 'ghastly.table';
 const STAGE_KEY = 'ghastly.stage';
 const PROGRESS_KEY = 'ghastly.progress';
 const FAR_KEY = 'ghastly.far';
+const EASE_KEY = 'ghastly.ease';
 
 /** Read a saved choice, if storage lets us. A blocked or empty store just means the default. */
 function saved(key: string): string | null {
@@ -123,6 +138,12 @@ let bossTries = 0;
 let popup: { text: string; at: number } | null = null;
 let hud = '';
 const log = createSessionLog();
+/**
+ * Keep it simple: how easy the numbers are, 0 (the stage's whole range), 1 or 2 (its lower end). It moves
+ * after each level by how that level went (`adaptEase`), and is kept between visits.
+ */
+const savedEase = Number(saved(EASE_KEY));
+let ease = Number.isFinite(savedEase) && savedEase >= 0 && savedEase <= 2 ? Math.round(savedEase) : EASE_START;
 
 // Which browser voice speaks. Empty means "pick the most natural one". A game could instead plug in
 // its own AI voice or recordings with `voice: { provider }` or `voice: { clips }`; see docs/voices.md.
@@ -140,6 +161,8 @@ const adapter = createWebAdapter({
   voice: { browser: browserVoice, clips: (text) => voiceClips.lookup(text) },
   // The band is several notes at once (string, keys, pad, bass, drums, bed), so it needs more voices than the default.
   sound: { maxVoices: 40 },
+  // R says the last line again and W says where you are. They are not the switch.
+  helpKeys: true,
 });
 
 let profile: Profile = adapter.withOsPreferences(adapter.loadProfile() ?? kit.newProfile());
@@ -194,6 +217,8 @@ function trackBest(snap: RunSnapshot): void {
 const speedSelect = element<HTMLSelectElement>('speed');
 const pictureBox = element<HTMLInputElement>('picture');
 const voiceBox = element<HTMLInputElement>('voice');
+const voiceSpeedSelect = element<HTMLSelectElement>('voicespeed');
+const simpleBox = element<HTMLInputElement>('simple');
 // Timing help: a press any time in the countdown counts, and the move is made on the beat. The maths is still yours.
 const ASSIST_KEY = 'ghastly.assist';
 const assistBox = element<HTMLInputElement>('assist');
@@ -209,6 +234,8 @@ function syncForm(): void {
   speedSelect.value = profile.speed;
   pictureBox.checked = profile.picture;
   voiceBox.checked = profile.voice;
+  voiceSpeedSelect.value = String(profile.voiceSpeed);
+  simpleBox.checked = profile.simple;
   canvas.hidden = !profile.picture;
 }
 
@@ -244,6 +271,11 @@ stageSelect.addEventListener('change', () => {
 speedSelect.addEventListener('change', () => change({ speed: speedSelect.value as Profile['speed'] }));
 pictureBox.addEventListener('change', () => change({ picture: pictureBox.checked }));
 voiceBox.addEventListener('change', () => change({ voice: voiceBox.checked }));
+voiceSpeedSelect.addEventListener('change', () => {
+  change({ voiceSpeed: validVoiceSpeed(Number(voiceSpeedSelect.value)) });
+  say(`Voice speed: ${voiceSpeedSelect.selectedOptions[0]?.text ?? ''}.`); // heard at once, at the new speed
+});
+simpleBox.addEventListener('change', () => change({ simple: simpleBox.checked }));
 // The Start button plays at once: a mouse user does not need the scanning menu.
 element('start').addEventListener('click', () => {
   adapter.unlock();
@@ -411,7 +443,10 @@ function start(what: Kind): void {
   const count = stage ? (kind === 'boss' ? stage.boss.count : stage.count) : undefined;
   try {
     // The game never serves a level the proof refuses (Requirement 8.9).
-    level = kit.refuseIfFailing(kit.generate(seed, count ? { count } : {}), `Level ${seed}`);
+    // Keep it simple: this player's level is spaced so no two decisions are within 2.5 s at their speed, with
+    // easier numbers. The seed gives everyone else the same level as ever.
+    const keep = profile.simple ? { simple: { speed: profile.speed, ease } } : {};
+    level = kit.refuseIfFailing(kit.generate(seed, { ...(count ? { count } : {}), ...keep }), `Level ${seed}`);
   } catch (error) {
     if (error instanceof LevelRefused) {
       say(error.message);
@@ -483,6 +518,11 @@ function finish(): void {
   const rank = level ? kit.rank(level, score).rank : 'C';
   const played = stage;
   const was = kind;
+  // Keep it simple: the numbers get easier after misses and harder after a clean run, never past the stage's own range.
+  if (profile.simple) {
+    ease = adaptEase(ease, log.entries().slice(attemptsAtStart).map(isRight));
+    save(EASE_KEY, String(ease));
+  }
   lastSnapshot = run?.snapshot() ?? null;
   mode = 'menu';
   run = null;
@@ -540,6 +580,7 @@ function finish(): void {
 
 /** Escape: stop everything and come back to the start. */
 function toMenu(): void {
+  helpScan = null;
   mode = 'menu';
   run = null;
   lastSnapshot = null;
@@ -561,6 +602,12 @@ function toMenu(): void {
  */
 const menus = createMenuStack({
   dwellMs: () => profile.dwellMs,
+  // "Say that again" and "Where am I? What next?" are the last entries of every menu.
+  help: true,
+  // A setting is applied before its new value is said, so a new voice speed is heard at the new speed.
+  apply: (r) => {
+    if (r.id.startsWith('profile:')) setProfile(applySetting(profile, r.id, r.choice));
+  },
   say: (lit, opening) => announce(EVENT_TYPES.menuOption, { label: opening ? `${opening} ${lit.label}` : lit.label, index: lit.index, count: lit.count }),
 });
 
@@ -591,7 +638,7 @@ const mainTitle = (): string => `Ghastly Moves. ${describeNext(progress)}`;
 
 function openMenus(now: number): void {
   menus.close();
-  if (!profile.setupDone) menus.open({ title: 'Welcome. How would you like to play?', entries: setupEntries() }, now);
+  if (!profile.setupDone) menus.open({ title: 'Welcome. How would you like to play?', entries: setupEntries(() => profile) }, now);
   else menus.open({ title: mainTitle(), entries: mainEntries() }, now);
 }
 
@@ -599,7 +646,10 @@ function menuPress(now: number): void {
   const r = menus.press(now);
   if (!r) return;
   if (r.kind === 'action') {
-    if (r.id === 'play') {
+    if (isHelpId(r.id)) {
+      // Said at once, free, and the highlight waits for it before it moves on.
+      menus.hold(now, r.id === HELP_AGAIN ? helpAgain() : helpWhere());
+    } else if (r.id === 'play') {
       menus.close();
       play();
     } else if (r.id === 'settings') {
@@ -648,12 +698,140 @@ function play(): void {
   }
 }
 
+// ---- say that again, and where am I ------------------------------------------------------
+
+/**
+ * Both lines are free: they change nothing in the game, and cost nothing. Say one at once, as the
+ * narrator, and return how long it takes, so a menu can wait for it. A help line is not itself
+ * something "Say that again" repeats, unless it is an answer worth hearing twice.
+ */
+function sayHelp(text: string, again = false): number {
+  const cmds: OutputCommand[] = [
+    { channel: 'speech', senses: ['hearing'], at: 0, text, mode: 'cut-in', ...(again ? {} : { recall: false }) },
+    { channel: 'captions', senses: ['sight'], at: 0, text },
+  ];
+  adapter.perform(cmds, { now: 0, rate: 1 }, profile);
+  return wordsHoldMs(speechMs(text));
+}
+
+/** Say the last spoken line again, with its speaker. If there is none yet, say so in one short line. */
+function helpAgain(): number {
+  const said = adapter.repeatLast(profile);
+  if (said) return wordsHoldMs(speechMs(said.text));
+  return sayHelp(profile.simple ? 'There is nothing to say again yet.' : 'Nothing to repeat yet.');
+}
+
+/** One plain line: where you are, how far, and what to press on. */
+function whereLine(): string {
+  if (mode === 'playing' && level && run) {
+    const snap = lastSnapshot ?? run.snapshot();
+    const place = stage ? `Stage ${stage.id}, ${stage.name}.` : `Free practice, the ${selectedTable()} times table.`;
+    const fight = kind === 'boss' && stage ? ` Boss fight: ${stage.boss.name}${boss ? `, ${boss.health} hits to go` : ''}.` : '';
+    const part = sectionAt(level, snap.t)?.name;
+    const move = moveAt(level, snap.t);
+    const press = move === 'flip' ? ' A press flips.' : move === 'switch' ? ' A press switches lane.' : ' Press on the fourth beat.';
+    const goal = kit.lesson?.prompt ?? 'Press on the fourth beat.';
+    return `${place}${fight} ${part ? `The ${part} part of the song. ` : ''}${percentNow(snap)} percent done. ${goal}${move === 'jump' ? '' : press}`.replace(/\s+/g, ' ');
+  }
+  if (mode === 'card') {
+    const s = upNext === 'boss' ? stage : selectedStage();
+    if (s) {
+      return upNext === 'boss'
+        ? `Next is the fight with ${s.boss.name}. ${bossTries > 0 ? `You have tried ${bossTries} times. ` : ''}Press any key to fight.`
+        : `Stage ${s.id}, ${s.name}. Today: ${s.rule}. Press any key to begin.`;
+    }
+  }
+  const chosen = selectedStage();
+  const goal = chosen ? `Stage ${chosen.id}, ${chosen.name}, is chosen: ${chosen.rule}.` : `Free practice, the ${selectedTable()} times table, is chosen.`;
+  return `You are at the menu. ${describeNext(progress)} ${goal} Choose Play to start.`;
+}
+
+function helpWhere(): number {
+  return sayHelp(whereLine(), true);
+}
+
+/** Keep it simple, and every player: the help scan during play. It is offered only in the quiet. */
+const HELP_OPEN_MS = 3000;
+const HELP_KEEP_MS = 1800;
+const HELP_OPTIONS: ScanOption[] = [
+  { id: HELP_AGAIN, label: HELP_AGAIN_LABEL },
+  { id: HELP_WHERE, label: HELP_WHERE_LABEL },
+  { id: 'help:carry-on', label: 'Carry on' },
+];
+let helpScan: Scanner | null = null;
+
+/**
+ * Real ms until anything in the level will be heard or ask for a press: the next line, countdown or boss
+ * tell. Zero while a countdown is running; large in a rest, after a fall, and while the introduction is said.
+ * Help is offered only while this is long, so it never sits on a countdown and never moves one.
+ */
+function calmNow(now: number): number {
+  if (!run || mode !== 'playing') return 0;
+  const snap = lastSnapshot ?? run.snapshot();
+  // A pattern boss's tell comes before its countdown: it is a sound to be heard too.
+  const nextTell = boss && tellIndex < tells.length ? Math.max(0, ((tells[tellIndex]!.at - TELL_LOOKAHEAD - snap.t) / rate()) * 1000) : Infinity;
+  // After a fall in a fight with tells, the tells come back with the restart: no help until play is under way.
+  if (snap.phase === 'recover' && stage?.boss.pattern && kind === 'boss') return 0;
+  return Math.min(run.calmMs(now), nextTell);
+}
+
+function announceHelpOption(lit: ScanOption): void {
+  announce(EVENT_TYPES.menuOption, { label: lit.label, index: HELP_OPTIONS.findIndex((o) => o.id === lit.id) + 1, count: HELP_OPTIONS.length });
+}
+
+function openHelp(now: number): void {
+  helpScan = createScanner({ options: HELP_OPTIONS, dwellMs: profile.dwellMs });
+  const lit = helpScan.start(now);
+  if (lit) announceHelpOption(lit);
+}
+
+function chooseHelp(): void {
+  const chosen = helpScan?.press();
+  helpScan = null;
+  if (chosen?.id === HELP_AGAIN) helpAgain();
+  else if (chosen?.id === HELP_WHERE) helpWhere();
+}
+
+/** The keys R and W: any time except inside a countdown. They are not the switch. */
+function helpKey(which: 'again' | 'where'): void {
+  const now = performance.now();
+  if (mode === 'playing' && calmNow(now) < HELP_KEEP_MS) return; // never inside a countdown
+  helpScan = null;
+  const ms = which === 'again' ? helpAgain() : helpWhere();
+  menus.hold(now, ms);
+}
+
+function helpTick(now: number): void {
+  if (!helpScan) return;
+  if (mode !== 'playing' || calmNow(now) < HELP_KEEP_MS) {
+    helpScan = null; // a countdown is near: the switch is the jump again
+    return;
+  }
+  const lit = helpScan.tick(now);
+  if (!lit) return;
+  if (calmNow(now) < HELP_OPEN_MS) helpScan = null;
+  else announceHelpOption(lit);
+}
+
 function press(): void {
   const now = performance.now();
   if (now < lockoutUntil) return;
   adapter.unlock();
   soundUnlocked = true;
   if (mode === 'playing') {
+    if (helpScan) {
+      // A press chooses what is lit. It is never a jump: the scan closes before any countdown.
+      if (calmNow(now) >= HELP_KEEP_MS) {
+        chooseHelp();
+        return;
+      }
+      helpScan = null;
+    } else if (calmNow(now) >= HELP_OPEN_MS) {
+      // In a rest, after a fall, or while the introduction is said, a press offers help. Before a
+      // countdown a press does nothing anyway (the run treats it as a harmless hop).
+      openHelp(now);
+      return;
+    }
     run?.press(now);
     return;
   }
@@ -779,6 +957,7 @@ function frame(): void {
     menuMusic(now);
     if (mode === 'menu') menus.tick(now);
   }
+  helpTick(now);
   if (profile.picture) {
     if (mode === 'playing') {
       drawScene(ctx!, kit, profile, {
@@ -805,7 +984,7 @@ function frame(): void {
   requestAnimationFrame(frame);
 }
 
-adapter.bind({ onPress: press, onEscape: toMenu });
+adapter.bind({ onPress: press, onEscape: toMenu, onAgain: () => helpKey('again'), onWhere: () => helpKey('where') });
 syncForm();
 fillVoices();
 announceMenu(false); // written, not spoken: browsers allow speech only after a press

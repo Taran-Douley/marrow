@@ -1,10 +1,14 @@
 import { createInput } from '../../input';
 import { withOsPreferences, type OsPreferences } from '../../profile';
-import { SIGNATURE_GAP_MS } from '../../speech';
+import { SIMPLE_MUSIC_DUCK, SIMPLE_QUIET_SHARE, SIMPLE_SPEECH_SHARE } from '../../simple';
+import { setVoiceSpeed } from '../../scanning';
+import { SIGNATURE_GAP_MS, labelled } from '../../speech';
 import type { OutputCommand, Profile, SpeakerView, SpeechTone } from '../../types';
 
 /** Browsers accept pitch and rate from 0.1 to 2 or so; stay well inside. */
 const clampTone = (v: number): number => Math.max(0.5, Math.min(2, v));
+/** The voice rate a browser gets: the character's pace times the player's voice speed. Browsers accept 0.1 to 10. */
+const clampRate = (v: number): number => Math.max(0.25, Math.min(4, v));
 import { createHaptics, type Haptics, type RumblePadLike } from './haptics';
 import { bindInput, createGamepadPoller, type EventTargetLike, type GamepadLike, type InputHandlers } from './input';
 import { createSoundPlayer, type AudioContextLike, type SoundOptions, type SoundPlayer } from './sound';
@@ -52,9 +56,14 @@ export interface WebAdapterOptions {
   region: HTMLElement;
   /** Where key and pointer events come from. Default: the window. */
   target?: EventTargetLike;
+  /**
+   * Keep the keys R ("Say that again") and W ("Where am I? What next?") for those two lines, so a keyboard
+   * player can ask at any time. They are then not the switch; every other key still is. Default false.
+   */
+  helpKeys?: boolean;
   audioContext?: AudioContextLike;
   synth?: SynthLike;
-  makeUtterance?: (text: string, volume: number, tone?: SpeechTone, voices?: readonly string[]) => unknown;
+  makeUtterance?: (text: string, volume: number, tone?: SpeechTone, voices?: readonly string[], speed?: number) => unknown;
   storage?: StorageLike;
   storageKey?: string;
   getPads?: () => readonly (GamepadLike & RumblePadLike | null)[];
@@ -87,9 +96,14 @@ export interface WebAdapterOptions {
 }
 
 /** Play a recording with an audio element. `done` rejects if the file cannot play. */
-const playClipWithAudioElement: PlayClip = (url, volume): ClipHandle => {
+const playClipWithAudioElement: PlayClip = (url, volume, _pan, speed): ClipHandle => {
   const audio = new Audio(url);
   audio.volume = volume;
+  // The player's voice speed: faster or slower, at the same pitch.
+  if (speed !== undefined && speed !== 1) {
+    audio.playbackRate = speed;
+    (audio as HTMLAudioElement & { preservesPitch?: boolean }).preservesPitch = true;
+  }
   const done = new Promise<void>((resolve, reject) => {
     audio.addEventListener('ended', () => resolve());
     audio.addEventListener('error', () => reject(new Error(`Could not play ${url}`)));
@@ -116,6 +130,11 @@ export interface WebAdapter {
   perform(commands: readonly OutputCommand[], timing: PerformTiming, profile: Profile): void;
   /** True while the voice is saying a line or has lines waiting. */
   speaking(): boolean;
+  /**
+   * Say the last spoken line again, with its speaker (signature, voice and name), and show it as a caption.
+   * Returns what was said, or null if nothing has been said yet. It changes nothing in the game.
+   */
+  repeatLast(profile: Profile): { text: string; name?: string | undefined } | null;
   /** Drop everything scheduled but not yet played. Pass `silence` to also stop speech. */
   cancelPending(options?: { silence?: boolean }): void;
   /** Start listening for key, pointer and gamepad presses. Returns a function that stops. */
@@ -162,7 +181,7 @@ export function createWebAdapter(options: WebAdapterOptions): WebAdapter {
     synth,
     makeUtterance:
       options.makeUtterance ??
-      ((text, volume, tone, voices) => {
+      ((text, volume, tone, voices, speed) => {
         const u = new SpeechSynthesisUtterance(text);
         u.volume = volume;
         const own = options.voice?.browser ?? {};
@@ -181,6 +200,8 @@ export function createWebAdapter(options: WebAdapterOptions): WebAdapter {
         // A character's voice is relative to the player's chosen voice.
         if (tone?.rate !== undefined) u.rate = clampTone((own.rate ?? 1) * tone.rate);
         if (tone?.pitch !== undefined) u.pitch = clampTone((own.pitch ?? 1) * tone.pitch);
+        // The player's voice speed, on top of the character's pace (Requirement 3.2).
+        if (speed !== undefined && speed !== 1) u.rate = clampRate((u.rate || 1) * speed);
         return u;
       }),
     provider: options.voice?.provider,
@@ -201,7 +222,7 @@ export function createWebAdapter(options: WebAdapterOptions): WebAdapter {
     schedule: (fn, ms) => (ms <= 0 ? fn() : timers.set(fn, ms)),
   });
 
-  const machine = createInput();
+  const machine = createInput({ helpKeys: options.helpKeys === true });
   let handlers: InputHandlers | undefined;
   const poller = createGamepadPoller(getPads, machine, {
     onPress: () => handlers?.onPress(),
@@ -245,14 +266,34 @@ export function createWebAdapter(options: WebAdapterOptions): WebAdapter {
 
   let unbind: (() => void) | undefined;
   let ducking = false;
+  let simpleNow = false;
+
+  /** Tell the estimates and the sound how the player plays: their voice speed and Keep it simple. */
+  const follow = (profile: Profile): Profile => {
+    setVoiceSpeed(profile.voiceSpeed);
+    simpleNow = profile.simple;
+    return profile;
+  };
+
+  /**
+   * Keep it simple, in sound (Requirement 1.8): music and ambience play quieter, and while a line is
+   * spoken the softer sounds step back too. Cues, rewards and the approach tone are never touched.
+   */
+  const quieter = <C extends OutputCommand>(cmd: C, profile: Profile): C => {
+    if (!profile.simple || cmd.channel !== 'sound') return cmd;
+    if (cmd.role === 'music' || cmd.role === 'ambience') return { ...cmd, gain: cmd.gain * SIMPLE_QUIET_SHARE };
+    if (cmd.role === 'effect' && speaker.busy()) return { ...cmd, gain: cmd.gain * SIMPLE_SPEECH_SHARE };
+    return cmd;
+  };
 
   return {
     perform(commands, timing, profile) {
+      follow(profile);
       for (const cmd of commands) {
         const delayMs = Math.max(0, ((cmd.at - timing.now) / timing.rate) * 1000);
         switch (cmd.channel) {
           case 'sound':
-            getAudio()?.play(cmd, delayMs / 1000, profile.mono, timing.rate);
+            getAudio()?.play(quieter(cmd, profile), delayMs / 1000, profile.mono, timing.rate);
             break;
           case 'speech':
             later(delayMs, () =>
@@ -262,6 +303,8 @@ export function createWebAdapter(options: WebAdapterOptions): WebAdapter {
                 mode: cmd.mode,
                 key: cmd.key,
                 tone: cmd.tone,
+                speed: profile.voiceSpeed,
+                ...(cmd.recall === false ? { recall: false } : {}),
                 ...(cmd.speaker
                   ? {
                       voices: cmd.speaker.voices,
@@ -286,6 +329,12 @@ export function createWebAdapter(options: WebAdapterOptions): WebAdapter {
       }
     },
     speaking: () => speaker.busy(),
+    repeatLast(profile) {
+      follow(profile);
+      const said = speaker.repeat();
+      if (said) visual.caption(labelled(said.text, said), undefined);
+      return said;
+    },
     cancelPending({ silence = false } = {}) {
       for (const handle of pending) timers.clear(handle);
       pending.clear();
@@ -310,10 +359,17 @@ export function createWebAdapter(options: WebAdapterOptions): WebAdapter {
     duckMusic(on) {
       if (on === ducking) return;
       ducking = on;
-      audio?.duck(on);
+      audio?.duck(on, simpleNow ? SIMPLE_MUSIC_DUCK : undefined);
     },
-    loadProfile: () => store.load(),
-    saveProfile: (profile) => store.save(profile),
+    loadProfile() {
+      const loaded = store.load();
+      if (loaded) follow(loaded);
+      return loaded;
+    },
+    saveProfile(profile) {
+      follow(profile);
+      store.save(profile);
+    },
     osPreferences() {
       if (typeof matchMedia === 'undefined') return {};
       return {
@@ -322,7 +378,7 @@ export function createWebAdapter(options: WebAdapterOptions): WebAdapter {
       };
     },
     withOsPreferences(profile) {
-      return withOsPreferences(profile, this.osPreferences());
+      return follow(withOsPreferences(profile, this.osPreferences()));
     },
     visual,
     drawCaptionBox: (ctx, profile, rect) => drawCaptionBox(ctx, visual.state, profile, rect, now(), options.style),
