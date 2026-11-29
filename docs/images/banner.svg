@@ -1,0 +1,228 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-labelledby="t d">
+  <title id="t">marrow: Every game playable by everyone</title>
+  <desc id="d">A friendly white ghost holding a glowing amber lantern floats through a moonlit pumpkin patch at night, beside the title marrow.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#080a24"/>
+      <stop offset="0.55" stop-color="#161848"/>
+      <stop offset="1" stop-color="#2a2867"/>
+    </linearGradient>
+    <radialGradient id="moonGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#c9d2ff" stop-opacity="0.55"/>
+      <stop offset="0.35" stop-color="#8d9cf0" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#5a62c8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="moon" cx="0.42" cy="0.38" r="0.65">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.7" stop-color="#e6e9ff"/>
+      <stop offset="1" stop-color="#c3c9f2"/>
+    </radialGradient>
+    <radialGradient id="warm" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffc861" stop-opacity="0.75"/>
+      <stop offset="0.4" stop-color="#ff9a2e" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#ff8a1f" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ghostGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#e9edff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#a9b4ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ghostBody" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.75" stop-color="#f1f2ff"/>
+      <stop offset="1" stop-color="#d4d8f6"/>
+    </linearGradient>
+    <radialGradient id="pumpkin" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#ffab3d"/>
+      <stop offset="0.6" stop-color="#e2681a"/>
+      <stop offset="1" stop-color="#8f3a0e"/>
+    </radialGradient>
+    <radialGradient id="lanternLight" cx="1.05" cy="0.75" r="0.7">
+      <stop offset="0" stop-color="#ffc766" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffc766" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lanternGlass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff3c4"/>
+      <stop offset="0.5" stop-color="#ffd166"/>
+      <stop offset="1" stop-color="#f59a23"/>
+    </linearGradient>
+    <radialGradient id="vignette" cx="0.5" cy="0.5" r="0.75">
+      <stop offset="0.55" stop-color="#000010" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000010" stop-opacity="0.7"/>
+    </radialGradient>
+    <linearGradient id="textShade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#070920" stop-opacity="0.55"/>
+      <stop offset="0.75" stop-color="#070920" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#070920" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="blur6" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="blur14" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="14"/></filter>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>
+    <filter id="titleGlow" x="-10%" y="-30%" width="120%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="10" result="b"/>
+      <feFlood flood-color="#8f9cff" flood-opacity="0.35"/>
+      <feComposite in2="b" operator="in" result="g"/>
+      <feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+
+    <g id="jack">
+      <ellipse cx="0" cy="0" rx="60" ry="42" fill="url(#warm)"/>
+      <path d="M-2,-17 q2,-9 8,-11" stroke="#3b4a1f" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <ellipse cx="-9" cy="0" rx="13" ry="16" fill="url(#pumpkin)"/>
+      <ellipse cx="9" cy="0" rx="13" ry="16" fill="url(#pumpkin)"/>
+      <ellipse cx="0" cy="0" rx="12" ry="17" fill="url(#pumpkin)"/>
+      <path d="M-11,-4 l5,-6 l5,6 z M1,-4 l5,-6 l5,6 z" fill="#ffe27a"/>
+      <path d="M-12,4 q12,10 24,0 l-4,3 l-4,-3 l-4,4 l-4,-4 l-4,3 z" fill="#ffe27a"/>
+    </g>
+    <g id="firefly">
+      <circle r="9" fill="#ffc24d" opacity="0.22"/>
+      <circle r="4.5" fill="#ffd36b" opacity="0.45"/>
+      <circle r="2" fill="#fff4c9"/>
+    </g>
+  </defs>
+
+  <!-- sky -->
+  <rect width="1280" height="400" fill="url(#sky)"/>
+
+  <!-- stars -->
+  <g fill="#dfe3ff">
+    <circle cx="620" cy="38" r="1.2" opacity="0.8"/><circle cx="700" cy="92" r="0.9" opacity="0.6"/>
+    <circle cx="760" cy="30" r="1.4" opacity="0.9"/><circle cx="845" cy="70" r="1" opacity="0.6"/>
+    <circle cx="905" cy="24" r="1.1" opacity="0.7"/><circle cx="1225" cy="40" r="1.3" opacity="0.8"/>
+    <circle cx="1250" cy="150" r="0.9" opacity="0.6"/><circle cx="560" cy="120" r="1" opacity="0.5"/>
+    <circle cx="660" cy="160" r="0.8" opacity="0.5"/><circle cx="980" cy="200" r="0.9" opacity="0.5"/>
+    <circle cx="470" cy="26" r="1" opacity="0.5"/><circle cx="1180" cy="210" r="0.8" opacity="0.5"/>
+  </g>
+
+  <!-- moon -->
+  <circle cx="1095" cy="105" r="170" fill="url(#moonGlow)"/>
+  <circle cx="1095" cy="105" r="54" fill="url(#moon)"/>
+  <g fill="#b8bfe8" opacity="0.55">
+    <circle cx="1078" cy="92" r="9"/><circle cx="1112" cy="122" r="6"/><circle cx="1104" cy="84" r="4"/><circle cx="1082" cy="125" r="4.5"/>
+  </g>
+
+  <!-- far hills with church -->
+  <path d="M0,304 C120,298 230,284 330,268 C450,248 540,206 650,214 C760,222 860,250 980,242 C1090,235 1180,222 1280,232 L1280,400 L0,400 Z" fill="#2a2a69"/>
+  <path d="M0,304 C120,298 230,284 330,268 C450,248 540,206 650,214 C760,222 860,250 980,242 C1090,235 1180,222 1280,232" fill="none" stroke="#9aa8ff" stroke-opacity="0.28" stroke-width="1.5"/>
+  <g fill="#26265f">
+    <rect x="612" y="178" width="70" height="40"/>
+    <path d="M606,180 L647,158 L688,180 Z"/>
+    <rect x="684" y="150" width="22" height="64"/>
+    <path d="M681,152 L695,96 L709,152 Z"/>
+    <rect x="693.5" y="82" width="3" height="16"/>
+    <rect x="688" y="87" width="14" height="3"/>
+  </g>
+  <path d="M695,96 L709,152" stroke="#9aa8ff" stroke-opacity="0.35" stroke-width="1.2" fill="none"/>
+  <ellipse cx="632" cy="198" rx="22" ry="16" fill="url(#warm)" opacity="0.7"/>
+  <rect x="628" y="190" width="8" height="14" rx="4" fill="#ffc861"/>
+
+  <!-- fog band 1 -->
+  <ellipse cx="420" cy="262" rx="480" ry="20" fill="#7b84d8" opacity="0.16" filter="url(#blur14)"/>
+  <ellipse cx="1050" cy="252" rx="380" ry="18" fill="#7b84d8" opacity="0.14" filter="url(#blur14)"/>
+
+  <!-- mid hills -->
+  <path d="M0,300 C140,276 260,292 390,286 C520,280 610,296 720,292 C860,286 960,270 1090,276 C1180,280 1240,272 1280,268 L1280,400 L0,400 Z" fill="#1b1a4b"/>
+  <path d="M0,300 C140,276 260,292 390,286 C520,280 610,296 720,292 C860,286 960,270 1090,276 C1180,280 1240,272 1280,268" fill="none" stroke="#9aa8ff" stroke-opacity="0.3" stroke-width="1.5"/>
+
+  <!-- dead tree -->
+  <g stroke="#17163f" stroke-linecap="round" fill="none">
+    <path d="M1205,280 C1203,250 1208,226 1200,196" stroke-width="9"/>
+    <path d="M1202,232 C1185,220 1172,212 1160,192" stroke-width="5"/>
+    <path d="M1165,200 C1158,190 1150,186 1140,184" stroke-width="3"/>
+    <path d="M1203,214 C1222,200 1232,188 1240,168" stroke-width="5"/>
+    <path d="M1235,180 C1246,176 1254,170 1262,160" stroke-width="3"/>
+    <path d="M1200,198 C1196,182 1200,170 1194,154" stroke-width="4"/>
+    <path d="M1196,170 C1186,164 1180,156 1178,146" stroke-width="2.5"/>
+    <path d="M1197,165 C1206,158 1210,150 1212,140" stroke-width="2.5"/>
+  </g>
+  <path d="M1209,278 C1207,250 1212,226 1204,198" stroke="#9aa8ff" stroke-opacity="0.25" stroke-width="1.5" fill="none"/>
+
+  <!-- fog band 2 -->
+  <ellipse cx="760" cy="310" rx="560" ry="18" fill="#8a93e6" opacity="0.16" filter="url(#blur14)"/>
+
+  <!-- ground -->
+  <path d="M0,340 C180,330 340,338 520,334 C700,330 880,340 1060,334 C1160,331 1230,333 1280,330 L1280,400 L0,400 Z" fill="#0d0c27"/>
+  <path d="M0,340 C180,330 340,338 520,334 C700,330 880,340 1060,334 C1160,331 1230,333 1280,330" fill="none" stroke="#9aa8ff" stroke-opacity="0.22" stroke-width="1.2"/>
+  <!-- grass tufts -->
+  <g fill="#0d0c27">
+    <path d="M560,336 l4,-14 l3,14 l4,-10 l3,10 z"/><path d="M700,334 l3,-12 l3,12 l4,-15 l3,15 z"/>
+    <path d="M1030,336 l4,-13 l3,13 l3,-9 l3,9 z"/><path d="M1240,332 l3,-12 l3,12 l4,-14 l3,14 z"/>
+    <path d="M820,338 l3,-10 l3,10 l4,-13 l3,13 z"/>
+  </g>
+  <!-- tombstones -->
+  <path d="M1128,338 l0,-26 a14,14 0 0 1 28,0 l0,26 z" fill="#1a1946"/>
+  <path d="M1128,312 a14,14 0 0 1 28,0" fill="none" stroke="#9aa8ff" stroke-opacity="0.35" stroke-width="1.2"/>
+  <path d="M590,336 l0,-18 a10,10 0 0 1 20,0 l0,18 z" fill="#1a1946"/>
+
+  <path d="M300,342 l0,-22 a12,12 0 0 1 24,0 l0,22 z" fill="#1a1946"/>
+  <path d="M300,320 a12,12 0 0 1 24,0" fill="none" stroke="#9aa8ff" stroke-opacity="0.3" stroke-width="1.2"/>
+  <path d="M40,346 l0,-30 l-9,0 l0,-7 l9,0 l0,-9 l7,0 l0,9 l9,0 l0,7 l-9,0 l0,30 z" fill="#16153f"/>
+  <!-- pumpkins -->
+  <use href="#jack" x="470" y="330" transform="translate(470 330) scale(0.8) translate(-470 -330)"/>
+  <use href="#jack" x="660" y="324"/>
+  <use href="#jack" x="1060" y="322" transform="translate(1060 322) scale(0.85) translate(-1060 -322)"/>
+  <use href="#jack" x="1205" y="322" transform="translate(1205 322) scale(1.05) translate(-1205 -322)"/>
+  <use href="#jack" x="760" y="330" transform="translate(760 330) scale(0.7) translate(-760 -330)"/>
+
+  <!-- fireflies -->
+  <use href="#firefly" x="590" y="270"/><use href="#firefly" x="735" y="250"/>
+  <use href="#firefly" x="1000" y="282"/><use href="#firefly" x="1140" y="262"/>
+  <use href="#firefly" x="1260" y="292"/><use href="#firefly" x="980" y="190"/>
+  <use href="#firefly" x="520" y="300"/><use href="#firefly" x="785" y="200"/>
+
+  <!-- hero ghost -->
+  <ellipse cx="880" cy="342" rx="44" ry="6" fill="#000" opacity="0.35" filter="url(#soft)"/>
+  <ellipse cx="925" cy="285" rx="150" ry="110" fill="url(#warm)" opacity="0.85"/>
+  <circle cx="872" cy="220" r="120" fill="url(#ghostGlow)"/>
+  <g transform="translate(868 220) rotate(-6) scale(1.08)">
+    <!-- arm reaching to lantern (behind body) -->
+    <path d="M38,2 C56,0 70,8 74,20 C76,28 66,30 60,24 C54,18 46,18 40,20 Z" fill="#eef0ff"/>
+    <path id="gb" d="M-52,22 C-56,-36 -32,-74 0,-74 C32,-74 56,-36 52,22 L52,58 Q44,78 34,62 Q24,46 14,64 Q4,82 -8,64 Q-18,48 -28,64 Q-40,82 -52,58 Z" fill="url(#ghostBody)"/>
+    <path d="M-52,22 C-56,-36 -32,-74 0,-74 C32,-74 56,-36 52,22 L52,58 Q44,78 34,62 Q24,46 14,64 Q4,82 -8,64 Q-18,48 -28,64 Q-40,82 -52,58 Z" fill="url(#lanternLight)"/>
+    <!-- eyes -->
+    <ellipse cx="-13" cy="-16" rx="8.5" ry="18" fill="#17183a"/>
+    <ellipse cx="15" cy="-16" rx="8.5" ry="18" fill="#17183a"/>
+    <ellipse cx="-11" cy="-24" rx="2.8" ry="4.5" fill="#ffffff" opacity="0.8"/>
+    <ellipse cx="17" cy="-24" rx="2.8" ry="4.5" fill="#ffffff" opacity="0.8"/>
+  </g>
+
+  <!-- lantern -->
+  <g transform="translate(950 254) scale(1.2) translate(0 2)">
+    <path d="M0,-14 L0,-2" stroke="#3a2c1c" stroke-width="2"/>
+    <path d="M-8,-2 A8,8 0 0 1 8,-2" fill="none" stroke="#3a2c1c" stroke-width="2.2"/>
+    <rect x="-13" y="-2" width="26" height="6" rx="2" fill="#4a3522"/>
+    <path d="M-11,4 L11,4 L13,32 L-13,32 Z" fill="url(#lanternGlass)"/>
+    <path d="M0,4 L0,32" stroke="#4a3522" stroke-width="1.6"/>
+    <ellipse cx="0" cy="20" rx="4" ry="7" fill="#ffffff" opacity="0.85"/>
+    <rect x="-15" y="32" width="30" height="6" rx="2" fill="#4a3522"/>
+  </g>
+
+  <!-- four countdown beats: three amber, the fourth green -->
+  <g transform="translate(1002 212)">
+    <circle cx="0" cy="0" r="6" fill="#ffb648"/>
+    <circle cx="22" cy="0" r="6" fill="#ffb648"/>
+    <circle cx="44" cy="0" r="6" fill="#ffb648"/>
+    <circle cx="66" cy="0" r="12" fill="#5ef0a0" opacity="0.22"/>
+    <circle cx="66" cy="0" r="7.5" fill="#5ef0a0"/>
+  </g>
+  <!-- sound arcs from lantern -->
+  <g fill="none" stroke="#ffd98f" stroke-linecap="round" opacity="0.75">
+    <path d="M978,256 a14,14 0 0 1 0,24" stroke-width="2.4"/>
+    <path d="M988,248 a24,24 0 0 1 0,40" stroke-width="2" opacity="0.7"/>
+    <path d="M998,240 a34,34 0 0 1 0,56" stroke-width="1.6" opacity="0.45"/>
+  </g>
+
+  <!-- front fog -->
+  <ellipse cx="300" cy="372" rx="520" ry="22" fill="#8a93e6" opacity="0.12" filter="url(#blur14)"/>
+  <ellipse cx="1050" cy="378" rx="420" ry="20" fill="#8a93e6" opacity="0.12" filter="url(#blur14)"/>
+
+  <!-- vignette -->
+  <rect width="1280" height="400" fill="url(#vignette)"/>
+
+  <!-- text -->
+  <rect x="0" y="0" width="620" height="400" fill="url(#textShade)"/>
+  <g font-family="'Atkinson Hyperlegible','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif">
+    <text x="78" y="200" font-size="128" font-weight="800" fill="#f5f3ff" letter-spacing="-2" filter="url(#titleGlow)">marrow</text>
+    <text x="82" y="250" font-size="32" font-weight="600" fill="#ffd48a">Every game playable by everyone</text>
+    <text x="83" y="292" font-size="19" font-weight="500" fill="#c4c2ee" letter-spacing="0.5">Taran-Douley/marrow</text>
+  </g>
+</svg>

@@ -1,3 +1,5 @@
+[![marrow: Every game playable by everyone](docs/images/banner.png)](https://taran-douley.github.io/marrow/)
+
 # Marrow
 
 **Marrow makes a browser game playable with one switch, by sound, by sight and by touch, and proves every level can be finished before anyone plays it.**
@@ -107,6 +109,7 @@ See [docs/quickstart.md](docs/quickstart.md), [docs/customisation.md](docs/custo
 - Ghastly Moves: **2,800 of 2,800** generated levels pass every property. Smallest take-off window **717 ms** at Slow, **430 ms** at Fast. [Report](docs/proof-report-ghastly-moves.md)
 - Séance Escape: **600 of 600** houses pass every navigation property. [Report](docs/proof-report-seance-escape.md)
 - Both games score **14 of 14** on the black-box accessibility audit in `benchmark/`. A plain game scores 1.
+- The power, tested: the same three game prompts, built by Kiro without and with it. **Without: 13 of 42 checks (4, 5, 4). With: 42 of 42.** The prompts never mention accessibility. [Benchmark](benchmark/README.md)
 
 ## Repository
 
