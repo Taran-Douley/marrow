@@ -132,10 +132,10 @@ export const TRACK_LEVELS = {
   // Under a cue the new layers stay inside what is left of the 6 dB rule (see the test that adds them up).
   // The doom layer is silent under a cue, so nothing of it ever sits on a countdown.
   ducked: {
-    bass: 0.02,
+    bass: 0.008,
     melody: 0,
-    kick: 0.02,
-    hat: 0.01,
+    kick: 0.008,
+    hat: 0.005,
     pluck: 0,
     chord: 0.002,
     snare: 0.006,
