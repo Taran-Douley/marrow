@@ -125,7 +125,7 @@ export function createSeanceKit(options: SeanceKitOptions = {}): Kit {
   return createKit({
     characters: SEANCE_CHARACTERS,
     audio: { keyHz: 55, track: options.chase ? CHASE_TRACK : HOUSE_TRACK },
-    events: {
+    events: markScares({
       intro: {
         say: '{line}',
         speaker: 'mabel',
@@ -365,6 +365,24 @@ export function createSeanceKit(options: SeanceKitOptions = {}): Kit {
         sound: { hz: 523, wave: 'sine', gain: 0.8, role: 'reward', shape: { hzTo: 1047, seconds: 1.4 } },
         haptic: [60, 60, 200],
       },
-    },
+    }),
   });
+}
+
+/** The events whose sound is a fright: a player with Gentle scares on hears them softer (the kit's `scare`). */
+export const SCARE_EVENTS: readonly string[] = [
+  'walk-ritual',
+  'ghost-heard',
+  'ghost-hunts',
+  'ghost-searched',
+  'ghost-close',
+  'ghost-moan',
+  'caught',
+  'thunder',
+  ...Object.entries(ROOM_EVENT_STYLES).flatMap(([id, style]) => (style.soft ? [`room-event-${id}`] : [])),
+];
+
+function markScares(events: Record<string, EventPresentation>): Record<string, EventPresentation> {
+  for (const type of SCARE_EVENTS) if (events[type]?.sound) events[type] = { ...events[type]!, scare: true };
+  return events;
 }

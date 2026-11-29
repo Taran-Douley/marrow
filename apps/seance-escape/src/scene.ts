@@ -1,4 +1,4 @@
-import { indexOf, openings, themeFor, type Maze, type Profile, type WalkSnapshot } from '@marrow/skeleton';
+import { indexOf, openings, screenChangeShare, themeFor, type Maze, type Profile, type WalkSnapshot } from '@marrow/skeleton';
 
 // Everything here is original art drawn with canvas shapes. The picture shows what the
 // sound already says: nothing is shown here that is not also spoken and written.
@@ -24,6 +24,8 @@ export interface SceneState {
   heart?: string;
   /** The room you are in, by name. */
   room?: string;
+  /** How long ago you were caught, in ms, so the red wash can arrive slowly with Gentle scares on. */
+  caughtSinceMs?: number;
 }
 
 /**
@@ -43,7 +45,9 @@ export function drawScene(ctx: CanvasRenderingContext2D, profile: Profile, scene
     ctx.fillStyle = vignette;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     if (s?.phase === 'caught') {
-      ctx.fillStyle = 'rgba(120,10,20,0.35)'; // a steady red wash, never a flash
+      // A steady red wash, never a flash. With Gentle scares it fades in instead of appearing at once (R5.2).
+      const share = screenChangeShare(scene.caughtSinceMs ?? Infinity, profile.gentleScares);
+      ctx.fillStyle = `rgba(120,10,20,${(0.35 * share).toFixed(3)})`;
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
     }
   } else {

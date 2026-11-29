@@ -111,6 +111,21 @@ const fright = (): Fright => ((FRIGHTS as readonly string[]).includes(frightSele
 
 let kit: Kit = createSeanceKit({ fright: fright() });
 let chaseKit: Kit = createSeanceKit({ fright: fright(), chase: true });
+/**
+ * The fright in force: the Fright setting, but never more than "gentle" while Gentle scares is on (R5). Gentle
+ * scares also softens every scary sound further and limits how fast any sound rises; Fright off still removes the stings.
+ */
+const frightNow = (): Fright => (profile.gentleScares && fright() === 'full' ? 'gentle' : fright());
+let kitsFright: Fright = fright();
+function refreshKits(force = false): void {
+  if (!force && frightNow() === kitsFright) return;
+  kitsFright = frightNow();
+  kit = createSeanceKit({ fright: kitsFright });
+  chaseKit = createSeanceKit({ fright: kitsFright, chase: true });
+}
+/** When the player was last caught, for the red wash (it fades in with Gentle scares on). */
+let caughtAt = -Infinity;
+let lastPhase = '';
 
 // The narrator's recorded voice is a young British woman, so the browser voice that covers the lines with no
 // recording is the closest British English female voice the browser has.
@@ -160,6 +175,7 @@ const pictureBox = element<HTMLInputElement>('picture');
 const voiceBox = element<HTMLInputElement>('voice');
 const voiceSpeedSelect = element<HTMLSelectElement>('voicespeed');
 const simpleBox = element<HTMLInputElement>('simple');
+const gentleBox = element<HTMLInputElement>('gentle');
 const levelInput = element<HTMLInputElement>('level');
 const sizeSelect = element<HTMLSelectElement>('size');
 const voicePick = element<HTMLSelectElement>('voicepick');
@@ -191,7 +207,9 @@ function syncForm(): void {
   voiceBox.checked = profile.voice;
   voiceSpeedSelect.value = String(profile.voiceSpeed);
   simpleBox.checked = profile.simple;
+  gentleBox.checked = profile.gentleScares;
   viewBox.hidden = !profile.picture;
+  refreshKits(); // Gentle scares changes the fright in force
 }
 
 function change(patch: Partial<Profile>): void {
@@ -219,8 +237,7 @@ if (typeof speechSynthesis !== 'undefined') speechSynthesis.addEventListener?.('
 sizeSelect.addEventListener('change', () => save(SIZE_KEY, sizeSelect.value));
 frightSelect.addEventListener('change', () => {
   save(FRIGHT_KEY, frightSelect.value);
-  kit = createSeanceKit({ fright: fright() });
-  chaseKit = createSeanceKit({ fright: fright(), chase: true });
+  refreshKits(true);
 });
 speedSelect.addEventListener('change', () => change({ speed: speedSelect.value as Profile['speed'] }));
 pictureBox.addEventListener('change', () => change({ picture: pictureBox.checked }));
@@ -229,7 +246,9 @@ voiceSpeedSelect.addEventListener('change', () => {
   change({ voiceSpeed: validVoiceSpeed(Number(voiceSpeedSelect.value)) });
   say(`Voice speed: ${voiceSpeedSelect.selectedOptions[0]?.text ?? ''}.`); // heard at once, at the new speed
 });
-simpleBox.addEventListener('change', () => change({ simple: simpleBox.checked }));
+// Turning Keep it simple on turns Gentle scares on too (R5.1); either can be turned off on its own afterwards.
+simpleBox.addEventListener('change', () => change({ simple: simpleBox.checked, ...(simpleBox.checked ? { gentleScares: true } : {}) }));
+gentleBox.addEventListener('change', () => change({ gentleScares: gentleBox.checked }));
 // The Start button goes straight in: a mouse user does not need the scanning menu.
 element('start').addEventListener('click', () => {
   adapter.unlock();
@@ -348,7 +367,7 @@ function decorate(type: string, data: Readonly<Record<string, unknown>>): Record
       const style = ROOM_EVENT_STYLES[String(data.id)];
       if (!style) return undefined;
       // The scary ones are softened with the Fright setting. Their information is never taken away.
-      let line = fright() !== 'full' && style.soft ? style.soft : style.line;
+      let line = frightNow() !== 'full' && style.soft ? style.soft : style.line;
       if (data.effect === 'hint') line += ' ' + words().hint(data.what === 'exit' ? 'exit' : 'relic', String(data.way), Number(data.rooms));
       if (data.effect === 'ghost-place') line += ` The phantom is ${sideWord(Number(data.angle))}, ${Number(data.rooms)} rooms away.`
       // Heard from somewhere in the room, or from the phantom if the event tells where it is.
@@ -565,7 +584,9 @@ function start(): void {
   const firstSeed = readSeed();
   const size = selectedSize();
   // Every run is a new house. Each is proven before it is served; one that fails is skipped, and the skip is logged.
-  const served = serveHouse(firstSeed, size, (skip) => console.info(`Séance Escape: house ${skip.seed} skipped, not served. ${skip.reason}`));
+  const served = serveHouse(firstSeed, size, (skip) => console.info(`Séance Escape: house ${skip.seed} skipped, not served. ${skip.reason}`), {
+    simple: profile.simple, // with Keep it simple, the house must also ask one thing at a time (property 24)
+  });
   if (!served) {
     say(`No fair house could be found from number ${firstSeed}. Try another house number or size.`);
     mode = 'menu';
@@ -577,8 +598,8 @@ function start(): void {
   levelInput.value = String(next);
   save(RUN_KEY, String(next));
   runNumber += 1;
-  runSeed = served.seed;  kit = createSeanceKit({ fright: fright() });
-  chaseKit = createSeanceKit({ fright: fright(), chase: true });
+  runSeed = served.seed;
+  refreshKits(true);
   adapter.cancelPending({ silence: true });
   adapter.visual.reset();
   maze = house;
@@ -980,6 +1001,8 @@ function frame(): void {
     dread(now);
     roomSounds(now);
     livingHouse(now);
+    if (snapshot.phase === 'caught' && lastPhase !== 'caught') caughtAt = now;
+    lastPhase = snapshot.phase;
     if (snapshot.phase === 'escaped') finish();
     else if (catchesEnd() && snapshot.catches >= CATCH_LIMIT) endRunCaught();
   }
@@ -990,10 +1013,11 @@ function frame(): void {
     }
     const heart = walk && snapshot && maze ? heartWords(heartRate(phantomRooms(snapshot, maze))) : '';
     const room = snapshot && snapshot.room !== null ? capital(rooms[snapshot.room]?.name ?? '') : '';
-    drawScene(ctx!, profile, { maze, snapshot, nowMs: now, sight: 2, title: 'Séance Escape', heart, room }, view !== null);
+    drawScene(ctx!, profile, { maze, snapshot, nowMs: now, sight: 2, title: 'Séance Escape', heart, room, caughtSinceMs: now - caughtAt }, view !== null);
     // The noise you are making, in bars and words; and the room dimming when the lights gutter (still when motion is reduced).
     if (walk && snapshot && mode === 'playing') {
-      const dark = gutterDark(now - gutterAt, profile.reducedMotion);
+      // With Gentle scares the lights only sink and recover, half as far, with no wavering (R5.2).
+      const dark = gutterDark(now - gutterAt, profile.reducedMotion || profile.gentleScares) * (profile.gentleScares ? 0.5 : 1);
       if (dark > 0) {
         ctx!.fillStyle = `rgba(4, 2, 8, ${dark.toFixed(3)})`
         ctx!.fillRect(0, 0, WIDTH, HEIGHT);

@@ -15,7 +15,8 @@ game code  ──events──▶  channels  ──commands──▶  adapter  �
 |---|---|---|
 | Events | `skeleton/src/channels/events.ts`, `events/` | Plain facts: "an obstacle is coming", "the player fell, early". No sound or text in them. |
 | Channels | `skeleton/src/channels/` | Turn each event into commands for five senses: sound, speech, captions, a sound marker, haptics. One profile decides them all. |
-| Profile | `skeleton/src/profile/` | The player's choices: speed, scan speed, voice, picture, music, text size, contrast, colours, motion, mono, announce level, coach. Saved in localStorage. |
+| Profile | `skeleton/src/profile/` | The player's choices: speed, scan speed, voice, picture, music, text size, contrast, colours, motion, mono, announce level, coach, voice speed, Keep it simple, Gentle scares. Saved in localStorage. |
+| Keep it simple, Gentle scares | `skeleton/src/simple/`, `gentle/` | One thing at a time (2.5 s between decisions), and gentle loudness: a master bus that keeps every rise to 12 dB within 200 ms, run the same way in the player and the proof. |
 | Registry | `skeleton/src/registry/` | `defineObstacle` / `defineObject`: a name and a width get a voice, a spoken name, a caption and a vibration by default. |
 | Levels and songs | `skeleton/src/level/`, `song/` | Seeded generator (mulberry32). Songs place obstacles by part and by beat, with portals for new moves. |
 | Run | `skeleton/src/run/` | The timed-press pattern as a pure state machine: countdown, one press, gentle falls, retries, scoring, timing help, the coach, holds for words. |
@@ -39,7 +40,8 @@ The game owns the screen, the loop and the art. The kit owns nothing it does not
 | Coach and scale | 17 the coach is in time, 18 speech a player can follow |
 | Lessons | 101 one right answer each |
 | Scanning | 102 every option can be heard |
-| Navigation | 201 exit reachable, 202 shortest route safe, 203 fair start, 204 well formed, 205 ritual route safe, 206 ritual well placed |
+| Navigation | 201 exit reachable, 202 shortest route safe, 203 fair start, 204 well formed, 205 ritual route safe, 206 ritual well placed, 207 run length fits |
+| Simple and voices (any game) | 24 one thing at a time (levels and houses, with Keep it simple), 25 characters apart, 26 timing at every voice speed (0.5x, 1x, 2x), 27 gentle loudness (with Gentle scares) |
 
 Numbers for the two games are in `docs/proof-report-ghastly-moves.md` and `docs/proof-report-seance-escape.md`, written by tests.
 

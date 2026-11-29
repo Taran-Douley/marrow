@@ -33,6 +33,12 @@ Run it with `npm run dev --workspace examples/hello`. That call gives you the pa
 - **Gentle failure.** A fall says why ("Pressed a little early"), waits until you have heard the reason, and retries just before the obstacle. No lives, no game over.
 - **Settings that matter.** Speed, scan speed, voice, picture off (play by sound), music, text size, contrast, colour-blind colours, reduced motion, mono, how much is announced, timing help, and a coach that says what is coming.
 - **Sound designed for ears.** All sound is synthesised: 3D placement on headphones, room echo, and music that steps aside for every cue. Games work offline after the first visit.
+- **Keep it simple.** One way to play, offered in the first-run setup: the game asks one thing at a time (no two decisions within 2.5 seconds, proved for every level and house), easier numbers that follow how you are doing, plain words and quieter music.
+- **Plain words.** With Keep it simple on, every line is a short sentence with no idioms. Every plain line is in the line script, so it can be recorded too.
+- **Character voices.** Each speaker has a name in the captions ("Mabel: ..."), its own pitch and pace, and a short sound before each line, placed left or right. A proof checks every pair differs in two ways or more. The browser voice itself cannot be placed; only that short sound is.
+- **Voice speed.** Half speed to twice as fast, and every wait on words is worked out at your speed. Below normal speed the words that must fit a countdown (a gate's two numbers, a boss's warning) stay a little quicker, and the setting says so.
+- **Say that again, and where am I.** Two lines you can ask for at any time, in menus and in play: the last line again, and where you are and what to do next. Keys R and W too.
+- **Gentle scares.** On with Keep it simple, or on its own. Frights are softer, a change to the whole screen arrives slowly, and no sound rises more than 12 dB within 200 ms. What a scare told you is still said and written.
 
 Marrow helps games work for more players. It does not make a game "fully accessible", and it does not replace testing with disabled players.
 

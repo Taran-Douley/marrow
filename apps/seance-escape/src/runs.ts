@@ -1,4 +1,21 @@
-import { DEFAULT_RUN_LINES, generateMaze, proveMaze, proveRunLength, runLengthWords, type HouseLayout, type Maze } from '@marrow/skeleton';
+import {
+  DEFAULT_RUN_LINES,
+  DEFAULT_WALK_SETTINGS,
+  RUN_DWELLS,
+  RUN_PROFILES,
+  RUN_SPEEDS,
+  generateMaze,
+  oneThingInHouse,
+  proofResult,
+  proveMaze,
+  proveRunLength,
+  runLengthWords,
+  scanningAudible,
+  timingAtEveryVoiceSpeed,
+  type HouseLayout,
+  type Maze,
+  type ProofResult,
+} from '@marrow/skeleton';
 import { PERK_START_MS, perkOffer } from './perks';
 
 // The run loop, kept apart from the page so it can be tested without a screen: which house a run
@@ -22,7 +39,11 @@ export const CATCH_LIMIT = 3;
 export const MAX_SEED_TRIES = 400;
 
 /** The generator's test of a layout: a clean run takes 5 to 8 minutes at every speed and dwell (property 207). */
-const fitsRunLength = (house: HouseLayout): boolean => proveRunLength(house, '').pass && proveRunLength(house, '', PERK_RUN_LINES).pass;
+const fitsRunLength = (house: HouseLayout): boolean =>
+  [0.5, 1, 2].every((voiceSpeed) => {
+    const profiles = RUN_PROFILES.map((p) => ({ ...p, voiceSpeed }));
+    return proveRunLength(house, '', { profiles }).pass && proveRunLength(house, '', { ...PERK_RUN_LINES, profiles }).pass;
+  });
 
 /**
  * A run with a perk on says one more line at its start (perk.ts, `perkStartLine`). A perk never changes the timing
@@ -50,7 +71,12 @@ export interface ServedHouse {
  * 201 to 206 and, for the standard size, 207. A house that fails is skipped and never served; each skip
  * is reported to `onSkip`.
  */
-export function serveHouse(firstSeed: number, size: Size, onSkip: (skip: Skipped) => void = () => undefined): ServedHouse | null {
+export function serveHouse(
+  firstSeed: number,
+  size: Size,
+  onSkip: (skip: Skipped) => void = () => undefined,
+  options: { simple?: boolean } = {},
+): ServedHouse | null {
   const { width, height } = HOUSE_SIZES[size];
   const lengthProven = size === STANDARD_SIZE;
   const skipped: Skipped[] = [];
@@ -69,6 +95,8 @@ export function serveHouse(firstSeed: number, size: Size, onSkip: (skip: Skipped
     // 201 to 206 are judged with no perk and with every perk (205 plays each); 207 with and without the perk line said.
     const proof = proveMaze(maze, `House ${seed}`, lengthProven ? { runLength: true } : {});
     if (lengthProven) proof.push(proveRunLength(maze, `House ${seed} with a perk`, PERK_RUN_LINES));
+    // The promises (R6): the timing at every voice speed (26), and one thing at a time for a Keep it simple player (24).
+    proof.push(...housePromises(maze, `House ${seed}`, { lengthProven, simple: options.simple === true }));
     const failing = proof.filter((r) => !r.pass);
     if (failing.length > 0) {
       const skip = { seed, reason: `${failing[0]!.id} ${failing[0]!.name}: ${failing[0]!.counterexample ?? 'failed'}` };
@@ -79,6 +107,43 @@ export function serveHouse(firstSeed: number, size: Size, onSkip: (skip: Skipped
     return { maze, seed, skipped, lengthProven };
   }
   return null;
+}
+
+/** The options a stop reads out, for property 102 at each voice speed: the longest labels the walk uses. */
+const STOP_LABELS = [
+  ...['Ahead', 'Left', 'Right', 'Turn back'],
+  ...['listenLabel', 'searchLabel', 'hideLabel', 'hintLabel', 'freeListenLabel', 'freeHintLabel', 'comeOutLabel', 'againLabel', 'whereLabel', 'moreLabel', 'lessLabel'].map(
+    (k) => String(DEFAULT_WALK_SETTINGS[k as keyof typeof DEFAULT_WALK_SETTINGS]),
+  ),
+].map((label, i) => ({ id: `option-${i}`, label }));
+
+/**
+ * The promises of "simple and voices" for a house (R6):
+ *  26 timing at every voice speed: property 207 (run length, with and without the perk line) and property 102
+ *     (every option can be heard) pass at voice speeds 0.5x, 1x and 2x;
+ *  24 one thing at a time, with `simple`: at every speed and dwell, no choice within 2.5 s of the one before.
+ */
+export function housePromises(
+  maze: Maze,
+  label: string,
+  options: { lengthProven?: boolean; simple?: boolean; playMs?: number } = {},
+): ProofResult[] {
+  const results: ProofResult[] = [
+    timingAtEveryVoiceSpeed((voiceSpeed) => [
+      ...(options.lengthProven
+        ? [
+            proveRunLength(maze, label, { profiles: RUN_PROFILES.map((p) => ({ ...p, voiceSpeed })) }),
+            proveRunLength(maze, `${label} with a perk`, { ...PERK_RUN_LINES, profiles: RUN_PROFILES.map((p) => ({ ...p, voiceSpeed })) }),
+          ]
+        : []),
+      ...RUN_DWELLS.map((dwell) => scanningAudible(STOP_LABELS, dwell, `${label}, a stop with a ${dwell} ms dwell`)),
+    ]),
+  ];
+  if (options.simple) {
+    const problems = RUN_SPEEDS.flatMap((speed) => RUN_DWELLS.flatMap((dwellMs) => oneThingInHouse(maze, { speed, dwellMs, ...(options.playMs ? { playMs: options.playMs } : {}) }, label).counterexamples ?? []));
+    results.push(proofResult(24, 'One thing at a time', problems));
+  }
+  return results;
 }
 
 // ---- saved choices ----------------------------------------------------------

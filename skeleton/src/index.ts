@@ -68,12 +68,15 @@ export {
   EVENT_FLICKER_MAX_HZ,
   rollRoomEvent,
   proveRunLength,
+  oneThingInHouse,
   exploreHouse,
   estimateRunMs,
   runLengthWords,
   lineMs,
   DEFAULT_RUN_LINES,
   RUN_BAND,
+  RUN_SPEECH_SHARE,
+  runBandAt,
   RUN_PROFILES,
   RUN_SPEEDS,
   RUN_DWELLS,
@@ -83,7 +86,7 @@ export {
   perkNoise,
 } from './navigation';
 export type { PerkId } from './navigation';
-export type { RoomEventDef, RoomEventEffect, NoiseBand, PhantomState, PhantomNews, ProveMazeOptions, RunLengthOptions, Exploration, ExploreOptions, RunLines, RunProfile } from './navigation';
+export type { OneThingOptions, RoomEventDef, RoomEventEffect, NoiseBand, PhantomState, PhantomNews, ProveMazeOptions, RunLengthOptions, Exploration, ExploreOptions, RunLines, RunProfile } from './navigation';
 export type { Maze, MazeOptions, HouseLayout, Cell, Dir, Walk, WalkOptions, WalkSnapshot, WalkSettings, WalkSettingsInput } from './navigation';
 export {
   aimTimes,
@@ -99,7 +102,29 @@ export { DEFAULT_REVIEWERS, reviewLevel, reviewLevels } from './reviewer';
 export type { Finding, Repair, Review, ReviewOptions, ReviewerSpec } from './reviewer';
 export { ESA_TAGS, accessibilityReport, factsFromKit, mergeProof } from './report';
 export type { AccessibilityFacts, AccessibilityReport, EsaTag, TagEntry, TagStatus } from './report';
-export type { KitConfig, Kit, ScriptLine } from './kit';
+export type { KitConfig, Kit, ScriptLine, ServeHow } from './kit';
+export {
+  GENTLE_FLOOR_DB,
+  GENTLE_MAX_CUT_DB,
+  GENTLE_RISE_DB,
+  GENTLE_SCARE_FILTER_HZ,
+  GENTLE_SCARE_GAIN,
+  GENTLE_WINDOW_S,
+  GENTLE_BUS_RISE_DB,
+  GENTLE_FADE_MS,
+  GENTLE_STEP_S,
+  screenChangeShare,
+  GentleBus,
+  envelopeOf,
+  gentleLoudness,
+  maxRiseDb,
+  plannedSounds,
+  rawRiseDb,
+  softSound,
+} from './gentle';
+export type { Curve, PlannedSound } from './gentle';
+export { GATE_MIN_VOICE_SPEED, GATE_SHORT_BELOW_SPEED, gateReading } from './speech';
+export { VOICE_PROOF_SPEEDS, charactersApart, oneThingAtATime, timingAtEveryVoiceSpeed } from './proof';
 export type { Lesson } from './lesson';
 export type { AudioOptions } from './channels';
 export { cuesAudible, eventsReachTwoSenses, trackClearOfCues, linesInScript, noHoldOrChord, noUnsafeFlashing, repairsKeepTheLevel, themesHaveContrast } from './proof';

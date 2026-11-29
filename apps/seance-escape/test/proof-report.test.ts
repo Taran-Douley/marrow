@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fewestSteps, generateMaze, proveMaze, type Maze } from '@marrow/skeleton';
 import { createSeanceKit } from '../src/kit';
+import { housePromises } from '../src/runs';
 
 // The proof report: 200 houses at each size, built and proved the way the game builds them, before
 // any player walks in. Kept in docs/ and checked here. `npm run proof-report --workspace apps/seance-escape`.
@@ -33,7 +34,8 @@ function build(): { markdown: string; failures: number } {
         unbuilt += 1;
         continue;
       }
-      const results = proveMaze(m, `House ${seed}`);
+      // The house proof, and 24 (one thing at a time, every speed and dwell) and 26 (every voice speed).
+      const results = [...proveMaze(m, `House ${seed}`), ...housePromises(m, `House ${seed}`, { simple: true, playMs: 45_000 })];
       results.forEach((r) => ids.add(r.id));
       if (results.every((r) => r.pass)) proved += 1;
       else failures += 1;
@@ -57,6 +59,8 @@ function build(): { markdown: string; failures: number } {
     '',
     'A house that cannot be proved is never served. For a seed with no fair house, the game says so and asks for a bigger house.',
     '',
+    'Every house is also walked with Keep it simple at every speed and dwell, for its first 45 seconds here (three minutes for the houses the game serves), by the quickest possible player, who is never asked twice within 2.5 seconds (property 24), and its options can be heard at voice speeds 0.5x, 1x and 2x (property 26). A medium house served for a run also fits its run length at those voice speeds: 5 to 8 minutes at normal speed, longer at a slower voice and shorter at a faster one (see `runBandAt`). Every event, with Gentle scares on, rises no more than 12 dB in 200 ms (property 27), and Mabel and the narrator differ in two ways or more (property 25).',
+    '',
   ].join('\n');
   return { markdown, failures };
 }
@@ -65,7 +69,7 @@ describe('Séance Escape proof report', () => {
   const report = build();
   it('every house served passes', () => {
     expect(report.failures).toBe(0);
-  });
+  }, 300_000);
   it('matches the report kept in docs/', async () => {
     await expect(report.markdown).toMatchFileSnapshot('../../../docs/proof-report-seance-escape.md');
   });

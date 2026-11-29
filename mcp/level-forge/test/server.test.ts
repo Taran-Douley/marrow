@@ -147,6 +147,27 @@ describe('simulate_persona', () => {
   });
 });
 
+describe('the promises of simple and voices (24 to 27)', () => {
+  it('prove_level adds 25, 26 and 27 with promises, and 24 for a level made for Keep it simple', () => {
+    const r = call('prove_level', { seed: 4, promises: true, simpleAt: 'fast' });
+    expect(r.data.passed).toBe(true);
+    expect(r.data.results.map((x: { id: number }) => x.id)).toEqual(expect.arrayContaining([24, 25, 26, 27]));
+    expect(call('prove_level', { seed: 4, simpleAt: 'warp' }).isError).toBe(true);
+    // A hand-made level with two jumps 1.5 s apart is refused for a Keep it simple player, in plain words.
+    const busy = call('prove_level', { level: { obstacles: [{ kind: 'grave', start: 6.5, width: 0.2 }, { kind: 'grave', start: 8.0, width: 0.2 }] }, simpleAt: 'fast' });
+    expect(busy.data.passed).toBe(false);
+    expect(busy.data.results.find((x: { id: number }) => x.id === 24).counterexamples[0]).toMatch(/^This level at fast: the jump at obstacle 1 and the jump at obstacle 2 are \d+ ms apart/);
+  });
+
+  it('prove_house adds 24 (walked with Keep it simple) and, with runLength, 26 (run length at every voice speed)', () => {
+    const r = call('prove_house', { seed: 2, relics: 3, promises: true });
+    expect(r.data.results.map((x: { id: number }) => x.id)).toEqual([201, 202, 203, 204, 205, 206, 24]);
+    expect(r.data.passed).toBe(true);
+    const long = call('prove_house', { seed: 1, width: 12, height: 10, relics: 3, runLength: true, promises: true });
+    expect(long.data.results.map((x: { id: number }) => x.id)).toEqual(expect.arrayContaining([207, 24, 26]));
+  }, 120_000);
+});
+
 describe('prove_house', () => {
   it('proves houses of different sizes, and refuses a house that cannot be built', () => {
     for (const [seed, width, height] of [[1, 6, 6], [2, 8, 8], [3, 10, 10]] as const) {

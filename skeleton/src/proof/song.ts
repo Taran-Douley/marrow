@@ -2,6 +2,7 @@ import { cueTimes, isSolid, resolveTiming, type Level, type Move } from '../leve
 import type { Lesson } from '../lesson';
 import { phrase } from '../channels/phrases';
 import { speechMs } from '../scanning';
+import { gateReading } from '../speech';
 import { barSeconds, moveAt } from '../song';
 import { lockedToTheSong } from './rhythm';
 import { proofResult } from './timing';
@@ -101,7 +102,8 @@ export function gatesHaveOneRightLane(lesson: Lesson | undefined): ProofProperty
 /**
  * Property 104, gate words in time: both numbers of a gate can be said in full between the first beep
  * and the fourth beat at every speed, Fast included, by a fair guess at speaking speed. The caption
- * shows them from the first beep as well.
+ * shows them from the first beep as well. At a voice slower than normal the words are the short form
+ * and are read no slower than three quarters speed (see `gateReading`), and this checks that reading.
  */
 export function gateWordsInTime(level: Level, input: ProofInput): ProofResult {
   const tm = resolveTiming(input.timing);
@@ -112,8 +114,11 @@ export function gateWordsInTime(level: Level, input: ProofInput): ProofResult {
   const problems: string[] = [];
   for (const o of level.obstacles) {
     if (!o.gate || o.value === undefined) continue;
-    const words = phrase('gate', { here: String(o.gate.here), there: String(o.value) });
-    const ms = speechMs(words, input.voiceSpeed ?? 1);
+    // The reading the voice uses at this voice speed: shorter and never slower than three quarters when the voice is slow.
+    const voiceSpeed = input.voiceSpeed ?? 1;
+    const reading = gateReading(voiceSpeed);
+    const words = phrase(reading.key, { here: String(o.gate.here), there: String(o.value) });
+    const ms = speechMs(words, Math.max(voiceSpeed, reading.minSpeed));
     if (ms > countdownMs + EPS) {
       problems.push(
         `${label}, gate ${o.index + 1} (${o.kind}): "${words}" takes about ${Math.round(ms)} ms to say, but the countdown ` +

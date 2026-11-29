@@ -1006,6 +1006,32 @@ function createRun(options) {
 function stripUndefined$2(obj) {
 	return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== void 0));
 }
+// ../../skeleton/src/proof/coach.ts
+/**
+* Property 17, the coach is in time (Requirement 21.4): every coach line starts after the player has
+* landed from an on-time jump over the obstacle before, plus the landing margin, and before the first
+* beep. Where the asked-for lead did not fit, `shortened` says so in plain words: that is not a failure,
+* because the longest lead that fits is used, but the player is told.
+*/
+function coachInTime(level, input, speed, leadMs) {
+	const tm = resolveTiming(input.timing);
+	const label = input.label ?? `Level ${level.seed}`;
+	const problems = [];
+	const shortened = [];
+	for (const line of coachTimes(level, tm, speed, leadMs)) {
+		const o = level.obstacles[line.index];
+		const prev = level.obstacles[line.index - 1];
+		const lands = prev ? idealPress(prev, tm) + tm.airtime : -Infinity;
+		const where = `${label}, obstacle ${line.index + 1} (${o.kind})`;
+		if (line.at < lands + tm.landingMargin - 1e-9) problems.push(`${where}: the coach starts before the player has landed from the jump before.`);
+		if (line.at >= cueTimes(o, tm)[0]) problems.push(`${where}: the coach starts after the first beep.`);
+		if (line.gotMs < line.askedMs - 1) shortened.push(`${where}: the coach could start only ${(line.gotMs / 1e3).toFixed(1)} s before the beeps, not ${(line.askedMs / 1e3).toFixed(1)} s.`);
+	}
+	return {
+		...proofResult(17, "Coach in time", problems),
+		shortened
+	};
+}
 // ../../skeleton/src/input/index.ts
 var MODIFIER_KEYS = /* @__PURE__ */ new Set([
 	"Control",
@@ -1441,6 +1467,8 @@ var PHRASES = {
 	* it is said in full before the fourth beat even at Fast (property 104). The caption says "Stay" and "Switch".
 	*/
 	gate: "{here} or {there}?",
+	/** The same two numbers, read when the voice is slower than normal: shorter, so they still fit before the fourth beat. */
+	gateShort: "{here}, {there}",
 	/** The coach's heads-up before a countdown. {move} is jump, flip, switch, decide or choose. */
 	coach: "{what} coming. Get ready to {move}.",
 	/** The caption for a gate, which has room to say which is which. */
@@ -1717,7 +1745,8 @@ function gatesHaveOneRightLane(lesson) {
 /**
 * Property 104, gate words in time: both numbers of a gate can be said in full between the first beep
 * and the fourth beat at every speed, Fast included, by a fair guess at speaking speed. The caption
-* shows them from the first beep as well.
+* shows them from the first beep as well. At a voice slower than normal the words are the short form
+* and are read no slower than three quarters speed (see `gateReading`), and this checks that reading.
 */
 function gateWordsInTime(level, input) {
 	const tm = resolveTiming(input.timing);
@@ -1727,11 +1756,13 @@ function gateWordsInTime(level, input) {
 	const problems = [];
 	for (const o of level.obstacles) {
 		if (!o.gate || o.value === void 0) continue;
-		const words = phrase("gate", {
+		const voiceSpeed = input.voiceSpeed ?? 1;
+		const reading = gateReading(voiceSpeed);
+		const words = phrase(reading.key, {
 			here: String(o.gate.here),
 			there: String(o.value)
 		});
-		const ms = speechMs(words, input.voiceSpeed ?? 1);
+		const ms = speechMs(words, Math.max(voiceSpeed, reading.minSpeed));
 		if (ms > countdownMs + EPS) problems.push(`${label}, gate ${o.index + 1} (${o.kind}): "${words}" takes about ${Math.round(ms)} ms to say, but the countdown at ${speed} is ${Math.round(countdownMs)} ms. Use shorter numbers or a slower beat.`);
 	}
 	return proofResult(104, "Gate words in time", problems);
@@ -1745,6 +1776,81 @@ function songProperties(lesson) {
 		gateWordsInTime,
 		lockedToTheSong
 	];
+}
+// ../../skeleton/src/simple/index.ts
+/** No two decisions closer than this, in real ms, at the speed the player chose (R1.2). */
+var SIMPLE_GAP_MS = 2500;
+/** The longest a stop in Séance Escape waits before its first choice, at least, after the choice before it (R1.2). */
+var SIMPLE_STOP_GAP_MS = SIMPLE_GAP_MS;
+/** Running seconds that make `SIMPLE_GAP_MS` of real time at a speed's rate. */
+var simplePressGap = (rate) => SIMPLE_GAP_MS / 1e3 * rate;
+/** The options a generator takes for a Keep it simple player at a speed, for a timing. */
+function simpleLevelOptions(timing, speed, ease) {
+	return {
+		minPressGap: simplePressGap(timing.rates[speed]),
+		ease
+	};
+}
+/** When each decision is made, in real ms from the start of the level, at a speed. A gate and a jump are decisions alike. */
+function decisionTimesMs(level, speed, timingInput) {
+	const tm = resolveTiming(timingInput);
+	const rate = tm.rates[speed];
+	return level.obstacles.map((o) => idealPress(o, tm) / rate * 1e3);
+}
+/**
+* Plain-words problems for every pair of decisions closer than `SIMPLE_GAP_MS` at a speed. Empty means
+* the level asks one thing at a time (R1.2, R1.3). A gate is a decision like any other, so a gate never
+* sits inside a jump's margin.
+*/
+function decisionsTooClose(level, speed, timingInput, label = `Level ${level.seed}`) {
+	const times = decisionTimesMs(level, speed, timingInput);
+	const problems = [];
+	for (let i = 1; i < times.length; i++) {
+		const gap = times[i] - times[i - 1];
+		if (gap < 2499.999999) {
+			const a = level.obstacles[i - 1];
+			const b = level.obstacles[i];
+			const what = (o) => (o.move ?? "jump") === "switch" ? "gate" : "jump";
+			problems.push(`${label} at ${speed}: the ${what(a)} at obstacle ${i} and the ${what(b)} at obstacle ${i + 1} are ${Math.round(gap)} ms apart. With Keep it simple they must be at least ${SIMPLE_GAP_MS} ms apart, so it is ${Math.round(SIMPLE_GAP_MS - gap)} ms too close.`);
+		}
+	}
+	return problems;
+}
+// ../../skeleton/src/proof/promises.ts
+/**
+* Property 24, one thing at a time: with Keep it simple on, no two decisions in a level are within 2.5 s of
+* each other, in real time, at the speed the player chose. A gate and a jump are decisions alike.
+*/
+function oneThingAtATime(level, speed, timing, label = `Level ${level.seed}`) {
+	return proofResult(24, "One thing at a time", decisionsTooClose(level, speed, timing, label));
+}
+/**
+* Property 25, characters apart: every pair of speaking characters differs in at least two of pitch (by 0.1),
+* pace (by 0.08), position (by 0.3) and signature (another wave, or a pitch a quarter higher or lower),
+* so a player can tell who is speaking. See `differences` in speech/index.ts.
+*/
+function charactersApart(characters, label = "Characters") {
+	return proofResult(25, "Characters apart", charactersTooAlike(characters, label));
+}
+/** The voice speeds the timing proofs are run at: the slowest, the normal and the fastest a player can ask for. */
+var VOICE_PROOF_SPEEDS = [
+	.5,
+	1,
+	2
+];
+/**
+* Property 26, timing at every voice speed: every timing and speech-fit property in `check` passes at each
+* of the voice speeds, 0.5x, 1x and 2x. `check` is given the voice speed and returns the properties to judge;
+* every estimate made inside it (a line's length, how long an option stays lit) uses that speed too.
+* A failure names the speed and the property that broke.
+*/
+function timingAtEveryVoiceSpeed(check, speeds = VOICE_PROOF_SPEEDS) {
+	const problems = [];
+	for (const voiceSpeed of speeds) for (const result of withVoiceSpeed(voiceSpeed, () => check(voiceSpeed))) {
+		if (result.pass) continue;
+		for (const why of result.counterexamples ?? [result.counterexample ?? "failed"]) problems.push(`At voice speed ${voiceSpeed}x, property ${result.id} (${result.name}) fails. ${why}`);
+	}
+	return proofResult(26, "Timing at every voice speed", problems);
 }
 // ../../skeleton/src/proof/index.ts
 /**
@@ -1775,6 +1881,16 @@ var LevelRefused = class extends Error {
 // ../../skeleton/src/scanning/index.ts
 var currentVoiceSpeed = 1;
 var validSpeed = (v) => Number.isFinite(v) && v >= .5 && v <= 2 ? v : 1;
+/** Run `fn` with the estimates at another voice speed, then put the player's back. For proofs. */
+function withVoiceSpeed(speed, fn) {
+	const before = currentVoiceSpeed;
+	currentVoiceSpeed = validSpeed(speed);
+	try {
+		return fn();
+	} finally {
+		currentVoiceSpeed = before;
+	}
+}
 /**
 * A fair guess at how long a line takes to say, in ms, at a voice speed (default: the player's).
 * A recorded clip counts for its real length. Both scale with the speed; a signature sound does not
@@ -1788,9 +1904,50 @@ var speechMs = (label, speed = currentVoiceSpeed) => Math.max(400 + 65 * label.l
 var clipMs = /* @__PURE__ */ new Map();
 /** How long an option stays lit: the player's dwell, or long enough to hear the label and a beat more. */
 var dwellFor = (option, dwellMs, speed = currentVoiceSpeed) => Math.max(dwellMs, speechMs(option.label, speed) + 600);
+function createScanner(config) {
+	const options = [...config.options];
+	let index = 0;
+	let litAt = 0;
+	let paused = false;
+	let started = false;
+	return {
+		options,
+		start(nowMs) {
+			started = true;
+			index = 0;
+			litAt = nowMs;
+			paused = false;
+			return options[0] ?? null;
+		},
+		tick(nowMs) {
+			if (!started || paused || options.length < 2) return null;
+			if (nowMs - litAt < dwellFor(options[index], config.dwellMs)) return null;
+			index = (index + 1) % options.length;
+			litAt = nowMs;
+			return options[index];
+		},
+		press: () => started ? options[index] ?? null : null,
+		lit: () => started ? options[index] ?? null : null,
+		pause() {
+			paused = true;
+		},
+		resume(nowMs) {
+			paused = false;
+			litAt = nowMs;
+		}
+	};
+}
 /** The id a kit uses for the voice that speaks when no character is named. It is unnamed and has no signature unless the game gives one. */
 var NARRATOR = "narrator";
 var clamp$1 = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+var GATE_MIN_VOICE_SPEED = .75;
+/** Which wording a gate's numbers are read in at a voice speed, and the slowest they are read at. */
+function gateReading(voiceSpeed) {
+	return {
+		key: voiceSpeed < 1 ? "gateShort" : "gate",
+		minSpeed: GATE_MIN_VOICE_SPEED
+	};
+}
 /** Turn a declared character into the full view an output command carries. */
 function speakerView(id, c) {
 	return {
@@ -1824,6 +1981,296 @@ function validateCharacters(characters) {
 /** The line as the live text and the captions show it: "Mabel: the line" for a named character. */
 function labelled(text, who) {
 	return who?.name ? `${who.name}: ${text}` : text;
+}
+var PITCH_APART = .1;
+var RATE_APART = .08;
+var POSITION_APART = .3;
+/** Two signature pitches are apart when one is at least this many times the other (about 4 semitones). */
+var SIGNATURE_HZ_RATIO = 1.25;
+function signaturesDiffer(a, b) {
+	if (!a && !b) return false;
+	if (!a || !b) return true;
+	if (a.wave !== b.wave) return true;
+	return Math.max(a.hz, b.hz) / Math.min(a.hz, b.hz) >= SIGNATURE_HZ_RATIO;
+}
+/** In which of pitch, rate, position and signature two characters can be told apart. */
+function differences(a, b) {
+	const out = [];
+	if (Math.abs((a.pitch ?? 1) - (b.pitch ?? 1)) >= PITCH_APART) out.push("pitch");
+	if (Math.abs((a.rate ?? 1) - (b.rate ?? 1)) >= RATE_APART) out.push("rate");
+	if (Math.abs((a.pan ?? 0) - (b.pan ?? 0)) >= POSITION_APART) out.push("position");
+	if (signaturesDiffer(a.signature, b.signature)) out.push("signature");
+	return out;
+}
+/** A plain-words list of the pairs that differ in fewer than two ways. Empty means every pair is apart. */
+function charactersTooAlike(characters, label = "Characters") {
+	const ids = Object.keys(characters);
+	const problems = [];
+	for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+		const a = characters[ids[i]];
+		const b = characters[ids[j]];
+		const apart = differences(a, b);
+		if (apart.length < 2) {
+			const gap = (x, y, fallback) => Math.abs((x ?? fallback) - (y ?? fallback));
+			problems.push(`${label}: ${a.name ?? ids[i]} and ${b.name ?? ids[j]} differ only in ${apart.length === 0 ? "nothing" : apart[0]}. Their pitch is ${gap(a.pitch, b.pitch, 1).toFixed(2)} apart (it needs ${PITCH_APART}), their pace ${gap(a.rate, b.rate, 1).toFixed(2)} (${RATE_APART}), their position ${gap(a.pan, b.pan, 0).toFixed(2)} (${POSITION_APART}), and their signatures ${signaturesDiffer(a.signature, b.signature) ? "differ" : "are too alike"}. They need to differ in at least two of these, so a player can tell who is speaking.`);
+		}
+	}
+	return problems;
+}
+var GENTLE_WINDOW_S = .2;
+/** The bus lets the level rise this much at most in a window: a little under the rule, for what happens between steps. */
+var GENTLE_BUS_RISE_DB = 11.5;
+/** How often the bus works out its gain, in seconds. */
+var GENTLE_STEP_S = .005;
+/** A sound that is a fright is never louder than this share of full gain with Gentle scares on (R5.2). */
+var GENTLE_SCARE_GAIN = .4;
+var MUSIC_BUS_GAIN = 1.6;
+var CUE_SECONDS = .16;
+/** Long sounds fade in and out over a quarter of their length, at most half a second (see the player). */
+var LONG_SECONDS = .6;
+/** How Keep it simple turns music and ambience down (see simple/index.ts). Repeated here to avoid a cycle. */
+var QUIET_SHARE = .6;
+var toDb = (gain) => 20 * Math.log10(Math.max(gain, 1e-9));
+var fromDb = (db) => 10 ** (db / 20);
+var FLOOR = fromDb(-24);
+var BUS_RATIO = fromDb(GENTLE_BUS_RISE_DB);
+var WINDOW_STEPS = Math.round(GENTLE_WINDOW_S / GENTLE_STEP_S);
+/**
+* A fright, softened: lower in gain (never above `GENTLE_SCARE_GAIN`) and duller (a low-pass at or under
+* `GENTLE_SCARE_FILTER_HZ`). Softening twice changes nothing more, so it combines with a game's own softer setting.
+*/
+function softSound(sound) {
+	const shape = { ...sound.shape };
+	shape.filterHz = Math.min(shape.filterHz ?? 1200, 900);
+	if (shape.filterTo !== void 0) shape.filterTo = Math.min(shape.filterTo, 900);
+	return {
+		...sound,
+		gain: Math.min(sound.gain ?? 1, GENTLE_SCARE_GAIN),
+		shape
+	};
+}
+function valueAt(curve, t) {
+	const first = curve[0];
+	const last = curve[curve.length - 1];
+	if (!first || !last || t <= first[0] || t >= last[0]) return 0;
+	for (let i = 1; i < curve.length; i++) {
+		const b = curve[i];
+		if (t <= b[0]) {
+			const a = curve[i - 1];
+			return b[0] === a[0] ? b[1] : a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]);
+		}
+	}
+	return 0;
+}
+/** The envelope the player gives a sound (before the bus): a quick start, or a slow fade for a long sound. */
+function envelopeOf(s) {
+	const seconds = Math.max(.002, s.end - s.start);
+	const fade = seconds > LONG_SECONDS ? Math.min(.5, seconds / 4) : Math.min(.01, seconds / 4);
+	const hold = Math.max(s.start + fade, s.end - fade);
+	return [
+		[s.start, 0],
+		[s.start + fade, s.peak],
+		[hold, s.peak],
+		[Math.max(hold + 1e-6, s.end), 0]
+	];
+}
+/**
+* The gentle master bus. Add each sound as it is scheduled; it returns the bus gain to play from that sound's
+* start on (it replaces what was planned from there). Adding sounds in any order gives the same gain in the end.
+*/
+var GentleBus = class {
+	keepAll;
+	/** Every sound's envelope, filed by each second it sounds in, so the total at a moment is quick to find. */
+	bySecond = /* @__PURE__ */ new Map();
+	/** The level let out at each step (index), and the total asked for. */
+	out = /* @__PURE__ */ new Map();
+	asked = /* @__PURE__ */ new Map();
+	horizon = -Infinity;
+	/** The total asked for at a step, from every sound. */
+	totalAt(k) {
+		const t = k * GENTLE_STEP_S;
+		let sum = 0;
+		for (const c of this.bySecond.get(Math.floor(t)) ?? []) if (k >= c.from && k <= c.to) sum += valueAt(c.curve, t);
+		return sum;
+	}
+	/**
+	* Add a sound (its envelope). Returns (time, gain) points for the bus from the sound's start to the end of
+	* everything planned. With `later`, nothing is worked out yet: call `settle` once after adding many.
+	*/
+	add(curve, later = false) {
+		const from = Math.floor(curve[0][0] / GENTLE_STEP_S);
+		const to = Math.ceil(curve[curve.length - 1][0] / GENTLE_STEP_S);
+		const entry = {
+			from,
+			to,
+			curve
+		};
+		for (let s = Math.floor(curve[0][0]); s <= Math.floor(curve[curve.length - 1][0]); s++) {
+			const list = this.bySecond.get(s);
+			if (list) list.push(entry);
+			else this.bySecond.set(s, [entry]);
+		}
+		this.horizon = Math.max(this.horizon, to);
+		this.earliest = Math.min(this.earliest, from);
+		if (later) return [];
+		const gains = this.work(from);
+		this.earliest = Infinity;
+		return gains;
+	}
+	earliest = Infinity;
+	/** Work out everything added with `later`. */
+	settle() {
+		if (Number.isFinite(this.earliest)) this.work(this.earliest);
+		this.earliest = Infinity;
+	}
+	/** Work the levels out again from step `from`, and return the gains from there. */
+	work(from) {
+		const gains = [];
+		let last = NaN;
+		const recent = [];
+		for (let j = from - WINDOW_STEPS; j < from; j++) recent.push(Math.max(this.out.get(j) ?? 0, FLOOR));
+		for (let k = from; k <= this.horizon + 1; k++) {
+			const want = this.totalAt(k);
+			let low = Infinity;
+			for (const v of recent) if (v < low) low = v;
+			const level = Math.min(want, low * BUS_RATIO);
+			recent.shift();
+			recent.push(Math.max(level, FLOOR));
+			this.out.set(k, level);
+			this.asked.set(k, want);
+			const g = want > 1e-9 ? level / want : 1;
+			if (!(Math.abs(g - last) < .002) || k === from) {
+				gains.push([k * GENTLE_STEP_S, g]);
+				last = g;
+			}
+		}
+		this.prune(from - 400);
+		return gains;
+	}
+	/** Forget what ended long ago, so a long game does not slow down. */
+	prune(before) {
+		if (!this.keepAll && this.bySecond.size > 30) {
+			const second = Math.floor(before * GENTLE_STEP_S);
+			for (const s of [...this.bySecond.keys()]) if (s < second) this.bySecond.delete(s);
+		}
+		if (!this.keepAll && this.out.size > 4e3) {
+			for (const k of [...this.out.keys()]) if (k < before) {
+				this.out.delete(k);
+				this.asked.delete(k);
+			}
+		}
+	}
+	/** The level let out at a time (what the speakers play), and what was asked for. */
+	levelAt(t) {
+		const k = Math.round(t / GENTLE_STEP_S);
+		return {
+			out: this.out.get(k) ?? 0,
+			asked: this.asked.get(k) ?? 0
+		};
+	}
+	/** Every step worked out, in order: [time, level out, level asked]. */
+	levels() {
+		return [...this.out.keys()].sort((a, b) => a - b).map((k) => [
+			k * GENTLE_STEP_S,
+			this.out.get(k),
+			this.asked.get(k) ?? 0
+		]);
+	}
+	/** A proof keeps every step, to measure them all afterwards. The player forgets what is long past. */
+	constructor(keepAll = false) {
+		this.keepAll = keepAll;
+	}
+	/** Forget everything (after the player silences every sound). */
+	clear() {
+		this.bySecond.clear();
+		this.out.clear();
+		this.asked.clear();
+		this.horizon = -Infinity;
+	}
+};
+/** The biggest rise, in dB, within 200 ms, in a list of levels taken every 5 ms ([time, level]). */
+function maxRiseDb(levels) {
+	let best = {
+		riseDb: 0,
+		at: levels[0]?.[0] ?? 0
+	};
+	for (let i = 0; i < levels.length; i++) {
+		const before = toDb(Math.max(levels[i][1], FLOOR));
+		for (let j = i + 1; j < levels.length && levels[j][0] - levels[i][0] <= .200000001; j++) {
+			const rise = toDb(Math.max(levels[j][1], FLOOR)) - before;
+			if (rise > best.riseDb) best = {
+				riseDb: rise,
+				at: levels[i][0]
+			};
+		}
+	}
+	return best;
+}
+/**
+* The sounds a list of commands makes when the web player plays them, at `rate` running seconds per real second.
+* `simple` applies what Keep it simple does to the music and ambience.
+*/
+function plannedSounds(commands, rate = 1, options = {}) {
+	const master = options.master ?? .35;
+	const cueSeconds = options.cueSeconds ?? CUE_SECONDS;
+	const out = [];
+	for (const c of commands) {
+		if (c.channel !== "sound") continue;
+		const start = c.at / Math.max(rate, .01);
+		const shape = c.shape ?? {};
+		const seconds = shape.span !== void 0 ? shape.span / Math.max(rate, .01) : shape.seconds ?? (c.role === "reward" ? .14 : cueSeconds);
+		const quiet = options.simple && (c.role === "music" || c.role === "ambience") ? QUIET_SHARE : 1;
+		const peak = Math.max(0, Math.min(1, c.gain * quiet)) * master * (c.role === "music" ? MUSIC_BUS_GAIN : 1);
+		const what = `the ${c.role} sound at ${c.hz > 0 ? `${Math.round(c.hz)} Hz` : "noise"}`;
+		const bed = c.role === "music" || c.role === "ambience" ? { bed: true } : {};
+		if (c.role === "reward") out.push({
+			start,
+			end: start + .14,
+			peak,
+			what
+		}, {
+			start: start + .12,
+			end: start + .32,
+			peak,
+			what
+		});
+		else out.push({
+			start,
+			end: start + seconds,
+			peak,
+			what,
+			...bed
+		});
+	}
+	return out.sort((a, b) => a.start - b.start);
+}
+/**
+* Property 27, gentle loudness: with Gentle scares on, the sounds together never rise more than 12 dB within
+* 200 ms. Pass what a level or an event renders under a profile with `gentleScares` on, and the speed rate.
+* Every sound goes through the same bus the web player uses (`GentleBus`), and the level it lets out is then
+* measured again from scratch. It also fails when the bus would hold a sound (not music or ambience) more than
+* 12 dB under what it asked for at its loudest, since it could then no longer tell the player what it told them.
+*/
+function gentleLoudness(commands, rate = 1, label = "Level", options = {}) {
+	const problems = [];
+	const bus = new GentleBus(true);
+	const sounds = plannedSounds(commands, rate, options);
+	const curves = sounds.map((s) => envelopeOf(s));
+	curves.forEach((c) => void bus.add(c, true));
+	bus.settle();
+	sounds.forEach((s, i) => {
+		if (s.bed) return;
+		const at = curves[i][1][0];
+		const { out, asked } = bus.levelAt(at);
+		const cut = asked > 1e-9 ? toDb(asked) - toDb(Math.max(out, 1e-9)) : 0;
+		if (cut > 12) problems.push(`${label}: ${s.what} at ${s.start.toFixed(2)} s is held ${cut.toFixed(1)} dB under its loudness to keep the 12 dB rule. More than 12 dB could hide what it tells the player, so it is ${(cut - 12).toFixed(1)} dB too much.`);
+	});
+	const worst = maxRiseDb(bus.levels().map(([t, out]) => [t, out]));
+	if (worst.riseDb > 12.000001) {
+		const near = [...sounds].sort((a, b) => Math.abs(a.start - worst.at - GENTLE_WINDOW_S) - Math.abs(b.start - worst.at - GENTLE_WINDOW_S))[0];
+		problems.push(`${label}: at ${Math.max(0, worst.at).toFixed(2)} s the sound rises ${worst.riseDb.toFixed(1)} dB within ${GENTLE_WINDOW_S * 1e3} ms${near ? ` (${near.what})` : ""}. With Gentle scares on it may rise at most 12 dB, so it is ${(worst.riseDb - 12).toFixed(1)} dB too much.`);
+	}
+	return proofResult(27, "Gentle loudness", problems);
 }
 /**
 * The share of a beep's loudness each layer may use. `ducked` is used whenever a cue can sound; with
@@ -2462,7 +2909,7 @@ function worldSound(event, profile, options, voice) {
 		case EVENT_TYPES.fallReason: return options.effects ? withRecipe("fall", sound("effect", 150, "triangle", .7 * cues, 0, {
 			hzTo: 60,
 			seconds: .35
-		})) : [];
+		})).map((c) => profile.gentleScares && c.channel === "sound" ? softSound(c) : c) : [];
 		case EVENT_TYPES.atmosphere: {
 			const tension = clamp01(dataNumber(event, "tension") ?? .3);
 			const bar = dataNumber(event, "bar") ?? 0;
@@ -2628,19 +3075,20 @@ function soundChannel(ctx) {
 		render(event, profile) {
 			const custom = customOf(ctx, event);
 			if (custom?.sound) {
+				const own = profile.gentleScares && custom.scare ? softSound(custom.sound) : custom.sound;
 				const spot = custom.spatial ? placementOf(event) : void 0;
 				const shape = {
-					...custom.sound.shape,
+					...own.shape,
 					...spot ? { filterHz: spot.filterHz } : {}
 				};
 				return [{
 					channel: "sound",
 					senses: ["hearing"],
 					at: event.at,
-					role: custom.sound.role ?? "cue",
-					hz: custom.sound.hz,
-					wave: custom.sound.wave,
-					gain: (custom.sound.gain ?? 1) * profile.volume.cues * (spot?.gainScale ?? 1),
+					role: own.role ?? "cue",
+					hz: own.hz,
+					wave: own.wave,
+					gain: (own.gain ?? 1) * profile.volume.cues * (spot?.gainScale ?? 1),
 					pan: profile.mono ? 0 : spot?.pan ?? 0,
 					...Object.keys(shape).length > 0 ? { shape: profile.mono ? {
 						...shape,
@@ -2742,7 +3190,10 @@ function speechChannel(base) {
 				if (said === void 0 || !heard(custom.priority, profile)) return [];
 				const mode = custom.speech ?? (custom.priority === "critical" ? "cut-in" : void 0);
 				const slots = slotsOf(event);
-				const first = speak(fillSlots(said, slots), mode, custom.voice, speakerOf(ctx, custom.speaker, slots));
+				const first = speak(fillSlots(said, slots), mode, custom.voice, speakerOf(ctx, custom.speaker, slots)).map((c) => c.channel === "speech" && custom.minSpeed !== void 0 ? {
+					...c,
+					minSpeed: custom.minSpeed
+				} : c);
 				const more = alsoOf(custom, profile).flatMap((part) => fills(part.say, slots) ? speak(fillSlots(part.say, slots), "wait", void 0, speakerOf(ctx, part.speaker, slots)) : []);
 				return [...first, ...more];
 			}
@@ -2751,8 +3202,12 @@ function speechChannel(base) {
 				return label === void 0 ? [] : speak(label, "latest");
 			}
 			if (event.type === EVENT_TYPES.approaching) {
-				const gate = gateWords(ctx, event);
-				if (gate) return speak(gate);
+				const reading = gateReading(profile.voiceSpeed);
+				const gate = gateWords(ctx, event, reading.key);
+				if (gate) return speak(gate).map((c) => c.channel === "speech" ? {
+					...c,
+					minSpeed: reading.minSpeed
+				} : c);
 				const value = dataNumber(event, "value");
 				if (value !== void 0) return speak(phrase("number", { value: String(value) }, ctx.strings));
 				if (!dataBool(event, "first")) return [];
@@ -2948,18 +3403,6 @@ function createEventRegistry() {
 		presentation: (type) => presentations.get(type)
 	};
 }
-// ../../skeleton/src/simple/index.ts
-/** No two decisions closer than this, in real ms, at the speed the player chose (R1.2). */
-var SIMPLE_GAP_MS = 2500;
-/** Running seconds that make `SIMPLE_GAP_MS` of real time at a speed's rate. */
-var simplePressGap = (rate) => SIMPLE_GAP_MS / 1e3 * rate;
-/** The options a generator takes for a Keep it simple player at a speed, for a timing. */
-function simpleLevelOptions(timing, speed, ease) {
-	return {
-		minPressGap: simplePressGap(timing.rates[speed]),
-		ease
-	};
-}
 // ../../skeleton/src/types.ts
 var SPEEDS$2 = [
 	"slow",
@@ -2997,7 +3440,8 @@ function defaultProfile() {
 		coachLeadMs: 0,
 		announce: "normal",
 		voiceSpeed: 1,
-		simple: false
+		simple: false,
+		gentleScares: false
 	};
 }
 /** The voice speeds the scanned menu offers: each is reachable with one switch. */
@@ -3175,6 +3619,135 @@ function createKit(config = {}) {
 		...config.floorsMs ? { floorsMs: config.floorsMs } : {},
 		...extra.length > 0 ? { extra } : {}
 	});
+	/** Example data for each event the game can emit, so every {slot} and every position has something to work with. */
+	const sampleEvents = () => {
+		const object = registry.names()[0] ?? "object";
+		const where = {
+			x: .5,
+			distance: .5
+		};
+		const builtIn = [
+			{
+				type: EVENT_TYPES.approaching,
+				at: 0,
+				data: {
+					object,
+					first: true,
+					span: 1.2
+				}
+			},
+			...[
+				1,
+				2,
+				3,
+				4
+			].map((beat) => ({
+				type: EVENT_TYPES.beat,
+				at: 0,
+				data: {
+					object,
+					beat
+				}
+			})),
+			{
+				type: EVENT_TYPES.cleared,
+				at: 0,
+				data: { object }
+			},
+			{
+				type: EVENT_TYPES.jumped,
+				at: 0
+			},
+			{
+				type: EVENT_TYPES.landed,
+				at: 0
+			},
+			{
+				type: EVENT_TYPES.fallReason,
+				at: 0,
+				data: { reason: "early" }
+			},
+			{
+				type: EVENT_TYPES.fallReason,
+				at: 0,
+				data: {
+					reason: "wrong",
+					explain: "Example."
+				}
+			},
+			{
+				type: EVENT_TYPES.judged,
+				at: 0,
+				data: {
+					grade: "perfect",
+					streak: 5,
+					score: 100,
+					points: 100
+				}
+			},
+			{
+				type: EVENT_TYPES.judged,
+				at: 0,
+				data: {
+					grade: "ok",
+					streak: 1,
+					score: 30,
+					points: 30
+				}
+			},
+			{
+				type: EVENT_TYPES.passed,
+				at: 0,
+				data: {
+					object,
+					streak: 1,
+					score: 50,
+					points: 50
+				}
+			},
+			{
+				type: EVENT_TYPES.hurt,
+				at: 0
+			},
+			{
+				type: EVENT_TYPES.levelComplete,
+				at: 0
+			},
+			...song ? [
+				"jump",
+				"flip",
+				"switch"
+			].map((move) => ({
+				type: EVENT_TYPES.portal,
+				at: 0,
+				data: { move }
+			})) : [],
+			...config.coach ? [{
+				type: EVENT_TYPES.coach,
+				at: 0,
+				data: {
+					object,
+					move: "jump"
+				}
+			}] : []
+		];
+		const own = events.list().map((type) => ({
+			type,
+			at: 0,
+			data: {
+				object,
+				...where,
+				angle: 45,
+				label: "Example",
+				summary: "Example."
+			}
+		}));
+		const decorative = [EVENT_TYPES.atmosphere, ...events.list().filter((t) => events.presentation(t)?.decorative)];
+		return {
+			all: [...builtIn, ...own],
+			decorative
+		};
+	};
 	return {
 		lesson,
 		song,
@@ -3188,129 +3761,30 @@ function createKit(config = {}) {
 		defineObstacle: (name, options) => registry.define(name, options),
 		defineObject: (name, options) => registry.define(name, options),
 		proveEvents(profile = newProfile()) {
-			const object = registry.names()[0] ?? "object";
-			const where = {
-				x: .5,
-				distance: .5
+			const { all, decorative } = sampleEvents();
+			return eventsReachTwoSenses(all, (event) => renderEvent(event, profile, channels), decorative);
+		},
+		proveSimple: (level, speed, label) => oneThingAtATime(level, speed, timing, label),
+		proveCharacters: (label = "Characters") => charactersApart(characters, label),
+		proveVoiceSpeeds(level, label) {
+			return timingAtEveryVoiceSpeed((voiceSpeed) => [...prove(level, proofInput(label, voiceSpeed)), ...SPEEDS$2.map((speed) => coachInTime(level, {
+				timing,
+				label: label ?? `Level ${level.seed}`
+			}, speed, 3e3))]);
+		},
+		proveGentle(level, profile, label = level ? `Level ${level.seed}` : "Events", speed) {
+			const gentle = {
+				...profile ?? newProfile(),
+				gentleScares: true
 			};
-			const builtIn = [
-				{
-					type: EVENT_TYPES.approaching,
-					at: 0,
-					data: {
-						object,
-						first: true,
-						span: 1.2
-					}
-				},
-				...[
-					1,
-					2,
-					3,
-					4
-				].map((beat) => ({
-					type: EVENT_TYPES.beat,
-					at: 0,
-					data: {
-						object,
-						beat
-					}
-				})),
-				{
-					type: EVENT_TYPES.cleared,
-					at: 0,
-					data: { object }
-				},
-				{
-					type: EVENT_TYPES.jumped,
-					at: 0
-				},
-				{
-					type: EVENT_TYPES.landed,
-					at: 0
-				},
-				{
-					type: EVENT_TYPES.fallReason,
-					at: 0,
-					data: { reason: "early" }
-				},
-				{
-					type: EVENT_TYPES.fallReason,
-					at: 0,
-					data: {
-						reason: "wrong",
-						explain: "Example."
-					}
-				},
-				{
-					type: EVENT_TYPES.judged,
-					at: 0,
-					data: {
-						grade: "perfect",
-						streak: 5,
-						score: 100,
-						points: 100
-					}
-				},
-				{
-					type: EVENT_TYPES.judged,
-					at: 0,
-					data: {
-						grade: "ok",
-						streak: 1,
-						score: 30,
-						points: 30
-					}
-				},
-				{
-					type: EVENT_TYPES.passed,
-					at: 0,
-					data: {
-						object,
-						streak: 1,
-						score: 50,
-						points: 50
-					}
-				},
-				{
-					type: EVENT_TYPES.hurt,
-					at: 0
-				},
-				{
-					type: EVENT_TYPES.levelComplete,
-					at: 0
-				},
-				...song ? [
-					"jump",
-					"flip",
-					"switch"
-				].map((move) => ({
-					type: EVENT_TYPES.portal,
-					at: 0,
-					data: { move }
-				})) : [],
-				...config.coach ? [{
-					type: EVENT_TYPES.coach,
-					at: 0,
-					data: {
-						object,
-						move: "jump"
-					}
-				}] : []
-			];
-			const own = events.list().map((type) => ({
-				type,
-				at: 0,
-				data: {
-					object,
-					...where,
-					angle: 45,
-					label: "Example",
-					summary: "Example."
-				}
-			}));
-			const decorative = [EVENT_TYPES.atmosphere, ...events.list().filter((t) => events.presentation(t)?.decorative)];
-			return eventsReachTwoSenses([...builtIn, ...own], (event) => renderEvent(event, profile, channels), decorative);
+			const problems = [];
+			const note = (r) => void problems.push(...r.counterexamples ?? []);
+			if (level) for (const s of speed ? [speed] : SPEEDS$2) note(gentleLoudness(this.renderLevel(level, {
+				...gentle,
+				speed: s
+			}), timing.rates[s], `${label} at ${s}`, { simple: gentle.simple }));
+			for (const event of sampleEvents().all) note(gentleLoudness(renderEvent(event, gentle, channels), 1, `${label}, event '${event.type}'`, { simple: gentle.simple }));
+			return proofResult(27, "Gentle loudness", problems);
 		},
 		generate(seed, options = {}) {
 			const kinds = registry.kinds();
@@ -3333,8 +3807,14 @@ function createKit(config = {}) {
 		levelEvents: (level) => levelEvents(level, timing),
 		render: (event, profile = newProfile()) => renderEvent(event, profile, channels),
 		prove: (level, label, voiceSpeed) => prove(level, proofInput(label, voiceSpeed)),
-		refuseIfFailing(level, label) {
-			const failures = prove(level, proofInput(label)).filter((r) => !r.pass);
+		refuseIfFailing(level, label, how = {}) {
+			const failures = [
+				...prove(level, proofInput(label)),
+				this.proveCharacters(label ?? `Level ${level.seed}`),
+				this.proveVoiceSpeeds(level, label),
+				...how.simpleAt ? [this.proveSimple(level, how.simpleAt, label)] : [],
+				...how.gentleAt ? [this.proveGentle(level, how.profile, label, how.gentleAt)] : []
+			].filter((r) => !r.pass);
 			if (failures.length > 0) throw new LevelRefused(failures);
 			return level;
 		},
@@ -3380,6 +3860,7 @@ function createKit(config = {}) {
 			}
 			if (song) results.push(pulsesGentle([timing.beat], timing, `Tempo ${timing.beat} s`));
 			results.push(this.proveEvents(profile), themesHaveContrast(), noHoldOrChord());
+			results.push(this.proveCharacters(), this.proveGentle(sample, profile, void 0, "fast"));
 			const spoken = (sample ? [...this.renderLevel(sample, profile), ...this.renderLevel(sample, {
 				...profile,
 				simple: true
@@ -3425,6 +3906,7 @@ function createKit(config = {}) {
 					if (moves.has("switch")) {
 						add(phrase("portalSwitch", {}, strs), `a portal to gate mode${how}`);
 						add(strs.gate, `each number gate${how}`);
+						add(strs.gateShort, `each number gate, when the voice is slower than normal${how}`);
 					}
 				}
 			}
@@ -3691,6 +4173,7 @@ var NOISE = {
 };
 /** The rooms within which it hears a noise of this level, and hunts. Walking (1) is 3, as always. Silence is 1: only beside you. */
 var hearRadius = (level) => level <= 0 ? 1 : 2 + level;
+var noiseBand = (level) => level >= 3 ? "very loud" : level >= 2 ? "loud" : "quiet";
 var nextRng = (r) => Math.imul(r, 1664525) + 1013904223 >>> 0;
 var prowls = (m) => m.relics.length > 0 && m.rooms.length > 0;
 function phantomStart(m) {
@@ -3895,6 +4378,8 @@ function stepToward(m, from, to) {
 	}
 	return best;
 }
+/** How many cells a route of this maze has, counting the start: steps + 1. The fewest steps is `route.length - 1`. */
+var fewestSteps = (m) => (m.ritualRoute ?? m.route).length - 1;
 /**
 * Build a house. Same seed, same house. It is a perfect maze (one route between any two
 * cells) so it is always connected, and the phantom is placed where it cannot cut off the
@@ -4098,6 +4583,51 @@ function stripUndefined(obj) {
 	return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== void 0));
 }
 // ../../skeleton/src/navigation/walk.ts
+var NAV_EVENTS = {
+	start: "walk-start",
+	step: "walk-step",
+	option: "walk-option",
+	listen: "walk-listen",
+	ghostSense: "ghost-sense",
+	ghostCall: "ghost-call",
+	exitSense: "exit-sense",
+	deadEnd: "dead-end",
+	/** The player has stopped where the way splits, or in a room: the choices are about to be read. data: { count } */
+	crossing: "walk-crossing",
+	creak: "creak",
+	caught: "caught",
+	escaped: "escaped",
+	/** The player is in a room. data: { room, first, hide, relicHere } (`room` indexes `maze.rooms`) */
+	room: "walk-room",
+	/** A relic was found. data: { found, total } */
+	relic: "walk-relic",
+	/** The last relic was found: the exit opens and the chase begins. data: { total } */
+	ritual: "walk-ritual",
+	/** The exit is sealed until every relic is found. data: { left } */
+	sealed: "walk-sealed",
+	/** A relic hums from where it is. data: { angle, distance } */
+	relicSense: "relic-sense",
+	hide: "walk-hide",
+	unhide: "walk-unhide",
+	/** A hint toward the nearest relic, or the exit. data: { what: 'relic' | 'exit', way, rooms, found, total } */
+	hint: "walk-hint",
+	/** The phantom has heard you and is hunting. data: { angle, distance } */
+	ghostHunts: "ghost-hunts",
+	/** The phantom has lost your trail. */
+	ghostLost: "ghost-lost",
+	/** The phantom searched your hiding place, and moved on. */
+	ghostSearched: "ghost-searched",
+	/** The phantom heard a noise it was too far to hunt you for, and has gone to look. data: { angle, distance } */
+	ghostHeard: "ghost-heard",
+	/** The phantom moved, within earshot. data: { angle, distance }, from where it is now. */
+	ghostStep: "ghost-step",
+	/** The noise you are making changed band: quiet, loud or very loud. data: { level, band } */
+	noise: "noise-meter",
+	/** A room was searched. data: { result: 'relic' | 'trail' | 'nothing', ... } */
+	search: "walk-search",
+	/** A room event, rolled by seed the first time you walk in. data: { id, scary, effect, ... } */
+	roomEvent: "room-event"
+};
 var DEFAULT_WALK_SETTINGS = {
 	stepMs: {
 		slow: 800,
@@ -4129,6 +4659,683 @@ var DEFAULT_WALK_SETTINGS = {
 	lessLabel: "Back to the ways",
 	ghostStepsHeard: 4
 };
+function resolveWalkSettings(input = {}) {
+	const { stepMs, ...rest } = input;
+	const clean = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== void 0));
+	return {
+		...DEFAULT_WALK_SETTINGS,
+		...clean,
+		stepMs: {
+			...DEFAULT_WALK_SETTINGS.stepMs,
+			...stepMs
+		}
+	};
+}
+var RELATIVE$1 = [
+	{
+		rel: 0,
+		label: "Ahead",
+		angle: 0,
+		way: "ahead"
+	},
+	{
+		rel: 3,
+		label: "Left",
+		angle: -90,
+		way: "left"
+	},
+	{
+		rel: 1,
+		label: "Right",
+		angle: 90,
+		way: "right"
+	},
+	{
+		rel: 2,
+		label: "Turn back",
+		angle: 180,
+		way: "back"
+	}
+];
+var rangeWord = (fraction) => fraction < .34 ? "close" : fraction < .67 ? "near" : "far";
+/** Where something is from a cell, facing a way: an angle from straight ahead (degrees), and how far in a straight line. */
+function bearingFrom(cell, facing, to) {
+	const dx = to.x - cell.x;
+	const dy = to.y - cell.y;
+	const heading = Math.atan2(dx, -dy) * 180 / Math.PI;
+	return {
+		angle: dx === 0 && dy === 0 ? 0 : foldAngle(heading - facing * 90),
+		rooms: Math.hypot(dx, dy)
+	};
+}
+function createWalk(options) {
+	const { maze } = options;
+	const settings = resolveWalkSettings(options.settings);
+	const stepMs = settings.stepMs[options.speed];
+	const creak = mulberry32((maze.seed ^ 387607) >>> 0);
+	const roomIndex = new Map(maze.rooms.map((r, i) => [indexOf(maze, r), i]));
+	const hideAt = new Set(maze.hides.map((h) => indexOf(maze, h)));
+	const ritualHouse = maze.relics.length > 0;
+	const perk = options.perk ?? null;
+	/** A noise as the perk (soft steps) leaves it. */
+	const quiet = (level) => perkNoise(perk, level);
+	const perkUsed = {
+		listen: false,
+		hint: false,
+		catch: false
+	};
+	const simple = options.simple === true;
+	/** Keep it simple: the phantom moves on one ordinary turn in two. */
+	let ordinaryTurns = 0;
+	/** Keep it simple: when the player last chose something, so the next stop waits 2.5 s from then. */
+	let lastChoiceAt = -Infinity;
+	/** Keep it simple: the other choices (listen, search, hide, hint) are showing. */
+	let moreOpen = false;
+	const freeHintAfter = simple && settings.freeHintAfterCatches > 0 ? Math.min(1, settings.freeHintAfterCatches) : settings.freeHintAfterCatches;
+	const initial = openings(maze, maze.start)[0];
+	let cell = maze.start;
+	let facing = initial;
+	let phantom = phantomStart(maze);
+	let steps = 0;
+	let catches = 0;
+	let listens = 0;
+	let hides = 0;
+	let hints = 0;
+	let searches = 0;
+	let eventsSeen = 0;
+	/** Rooms searched this run, by cell index: a room can be searched once. */
+	const searched = /* @__PURE__ */ new Set();
+	/** The noise you make now, 0 to 3. It falls by one a turn after a loud thing. */
+	let meter = 0;
+	let meterBand = "quiet";
+	let lastListenStep = -Infinity;
+	let phase = "walking";
+	let nextStepAt = options.startMs;
+	let nextTickAt = 0;
+	let resumeAt = 0;
+	let scanner = null;
+	let junction = null;
+	let busyUntil = options.startMs + (options.quietMs ?? 0);
+	let spokeThisLeg = false;
+	/** What the last phantom line said, so the same far-off news is not repeated at every stop. */
+	let lastCall = {
+		range: -1,
+		mode: ""
+	};
+	let scanStartAt = null;
+	let optionsNow = [];
+	const found = maze.relics.map(() => false);
+	let chasing = false;
+	const visited = new Array(maze.width * maze.height).fill(false);
+	const relicsLeft = () => maze.relics.filter((_, i) => !found[i]);
+	const sec = (ms) => (ms - options.startMs) / 1e3;
+	const send = (type, data, nowMs, offsetSec = 0) => {
+		const extra = options.decorate?.(type, data ?? {});
+		const merged = extra ? {
+			...data,
+			...extra
+		} : data;
+		const event = merged ? {
+			type,
+			at: sec(nowMs) + offsetSec,
+			data: merged
+		} : {
+			type,
+			at: sec(nowMs) + offsetSec
+		};
+		options.emit(event, sec(nowMs));
+		const ms = options.speechMs?.(event) ?? 0;
+		if (ms > 0) busyUntil = Math.max(busyUntil, nowMs + offsetSec * 1e3) + ms;
+	};
+	/** Send a line after anything still being said. */
+	const sendAfter = (type, data, nowMs) => send(type, data, nowMs, Math.max(0, busyUntil - nowMs) / 1e3);
+	const bearing = (to) => bearingFrom(cell, facing, to);
+	/** Say where the phantom is: the one spoken line of a leg, given when the player stops. */
+	const announceGhost = (nowMs) => {
+		const g = bearing(phantom.at);
+		const distance = Math.min(1, g.rooms / settings.hearRange);
+		const range = [
+			"far",
+			"near",
+			"close"
+		].indexOf(rangeWord(distance));
+		const news = settings.ghostCall === "always" || chasing || g.rooms <= settings.ghostCallNear || phantom.mode !== lastCall.mode || range > lastCall.range;
+		lastCall = {
+			range,
+			mode: phantom.mode
+		};
+		if (!news) return;
+		sendAfter(NAV_EVENTS.ghostCall, {
+			angle: g.angle,
+			distance
+		}, nowMs);
+	};
+	/** Start reading out the options, once whatever is being said has finished. */
+	const beginScan = (nowMs) => {
+		if (!scanner) return;
+		if (busyUntil <= nowMs) {
+			scanStartAt = null;
+			sendOption(scanner.start(nowMs), nowMs);
+		} else scanStartAt = busyUntil;
+	};
+	const sendOption = (option, nowMs) => {
+		if (!option) return;
+		send(NAV_EVENTS.option, {
+			id: option.id,
+			label: option.label,
+			...option.angle !== void 0 ? {
+				angle: option.angle,
+				distance: .3
+			} : {},
+			index: optionsNow.findIndex((o) => o.id === option.id) + 1,
+			count: optionsNow.length
+		}, nowMs);
+	};
+	const offer = (choices, nowMs) => {
+		if (simple) busyUntil = Math.max(busyUntil, lastChoiceAt + SIMPLE_STOP_GAP_MS);
+		optionsNow = choices;
+		scanner = createScanner({
+			options: choices,
+			dwellMs: options.dwellMs
+		});
+		beginScan(nowMs);
+	};
+	/** Set the noise you are making. Said, shown and sounded only when it changes band. */
+	const setMeter = (level, nowMs) => {
+		meter = Math.max(0, Math.min(3, level));
+		const band = noiseBand(meter);
+		if (band === meterBand) return;
+		meterBand = band;
+		send(NAV_EVENTS.noise, {
+			level: meter,
+			band
+		}, nowMs);
+	};
+	const share = (news, nowMs) => {
+		for (const n of news) if (n === "heard") {
+			const g = bearing(phantom.at);
+			send(NAV_EVENTS.ghostHeard, {
+				angle: g.angle,
+				distance: Math.min(1, g.rooms / settings.hearRange)
+			}, nowMs);
+		} else if (n === "hunts") {
+			const g = bearing(phantom.at);
+			send(NAV_EVENTS.ghostHunts, {
+				angle: g.angle,
+				distance: Math.min(1, g.rooms / settings.hearRange)
+			}, nowMs);
+		} else if (n === "lost") send(NAV_EVENTS.ghostLost, void 0, nowMs);
+		else send(NAV_EVENTS.ghostSearched, void 0, nowMs);
+	};
+	/** The sounds of the house around the player after each step. */
+	const sense = (nowMs) => {
+		const g = bearing(phantom.at);
+		if (g.rooms <= settings.hearRange && steps % settings.ghostSenseEvery === 0) {
+			const distance = Math.min(1, g.rooms / settings.hearRange);
+			send(NAV_EVENTS.ghostSense, {
+				angle: g.angle,
+				distance,
+				rooms: Math.round(g.rooms)
+			}, nowMs);
+		}
+		const e = bearing(maze.exit);
+		const bellEvery = chasing ? 1 : settings.exitSenseEvery;
+		if ((chasing || e.rooms <= settings.exitRange) && steps % bellEvery === 0) send(NAV_EVENTS.exitSense, {
+			angle: e.angle,
+			distance: Math.min(1, e.rooms / settings.exitRange)
+		}, nowMs);
+		if (!chasing && steps % settings.relicSenseEvery === 0) maze.relics.forEach((r, relic) => {
+			if (found[relic]) return;
+			const b = bearing(r);
+			if (b.rooms <= settings.exitRange) send(NAV_EVENTS.relicSense, {
+				angle: b.angle,
+				distance: Math.min(1, b.rooms / settings.exitRange),
+				relic
+			}, nowMs);
+		});
+		if (steps > 0 && steps % settings.creakEvery === 0) send(NAV_EVENTS.creak, {
+			angle: creak() * 360 - 180,
+			distance: .4 + creak() * .5
+		}, nowMs);
+	};
+	const caught = (nowMs) => {
+		const forgiven = perk === "second-chance" && !perkUsed.catch;
+		if (forgiven) perkUsed.catch = true;
+		else catches += 1;
+		phase = "caught";
+		scanner = null;
+		optionsNow = [];
+		resumeAt = nowMs + settings.catchPauseMs;
+		send(NAV_EVENTS.caught, {
+			catches,
+			...forgiven ? { forgiven: true } : {}
+		}, nowMs);
+	};
+	/** One turn of the phantom. Returns true if it caught the player. */
+	const phantomMoves = (nowMs, how = {}) => {
+		if (simple && !how.force && ++ordinaryTurns % 2 === 0) return false;
+		const before = phantom.at;
+		const turn = phantomTurn(maze, phantom, cell, {
+			hidden: how.hidden === true,
+			chasing,
+			noise: quiet(how.noise ?? (chasing ? NOISE.run : NOISE.walk)),
+			...how.force ? { force: true } : {}
+		});
+		phantom = turn.state;
+		share(turn.news, nowMs);
+		if (!sameCell(before, phantom.at) && !turn.caught) {
+			const g = bearing(phantom.at);
+			if (g.rooms <= settings.ghostStepsHeard) send(NAV_EVENTS.ghostStep, {
+				angle: g.angle,
+				distance: Math.min(1, g.rooms / (settings.ghostStepsHeard + 1))
+			}, nowMs);
+		}
+		if (turn.caught) {
+			caught(nowMs);
+			return true;
+		}
+		return false;
+	};
+	/** Listen: say where the phantom, the bell and the nearest relic are, and sound each from its own direction. */
+	const listen = (nowMs, costsAStep) => {
+		listens += 1;
+		lastListenStep = steps;
+		const g = bearing(phantom.at);
+		const e = bearing(maze.exit);
+		const word = (b) => b.rooms > settings.listenRange ? "far away" : `${compassWord(b.angle)}, ${rangeWord(b.rooms / settings.listenRange)}`;
+		const nearest = relicsLeft().map((r) => bearing(r)).sort((a, b) => a.rooms - b.rooms)[0];
+		const relicLine = nearest ? ` The nearest relic hums ${word(nearest)}.` : "";
+		const lead = Math.max(0, busyUntil - nowMs) / 1e3;
+		const free = costsAStep && perk === "free-ask" && !perkUsed.listen;
+		if (free) perkUsed.listen = true;
+		send(NAV_EVENTS.listen, {
+			summary: `The phantom is ${word(g)}. The bell is ${word(e)}.${relicLine}${free ? " That cost no turn." : ""}`,
+			...free ? { free: true } : {}
+		}, nowMs, lead);
+		if (g.rooms <= settings.listenRange) send(NAV_EVENTS.ghostSense, {
+			angle: g.angle,
+			distance: Math.min(1, g.rooms / settings.listenRange)
+		}, nowMs, lead + .2);
+		if (e.rooms <= settings.listenRange) send(NAV_EVENTS.exitSense, {
+			angle: e.angle,
+			distance: Math.min(1, e.rooms / settings.listenRange)
+		}, nowMs, lead + 1);
+		if (nearest && nearest.rooms <= settings.listenRange) send(NAV_EVENTS.relicSense, {
+			angle: nearest.angle,
+			distance: Math.min(1, nearest.rooms / settings.listenRange)
+		}, nowMs, lead + 1.6);
+		spokeThisLeg = true;
+		if (costsAStep && !free) phantomMoves(nowMs, {
+			force: true,
+			noise: NOISE.listen
+		});
+	};
+	/** Which way leads to the nearest relic (or, once they are all found, to the exit). */
+	const hintData = () => {
+		const left = relicsLeft();
+		const fromHere = distancesFrom(maze, cell);
+		const target = left.length > 0 ? [...left].sort((a, b) => fromHere[indexOf(maze, a)] - fromHere[indexOf(maze, b)])[0] : maze.exit;
+		const next = stepToward(maze, cell, target);
+		const dir = next ? openings(maze, cell).find((d) => sameCell(neighbour(cell, d), next)) : void 0;
+		const way = dir === void 0 ? "here" : RELATIVE$1.find(({ rel }) => (facing + rel) % 4 === dir).way;
+		return {
+			what: left.length > 0 ? "relic" : "exit",
+			way,
+			rooms: fromHere[indexOf(maze, target)],
+			found: maze.relics.length - left.length,
+			total: maze.relics.length
+		};
+	};
+	/** A hint, asked for. */
+	const hint = (nowMs, free = false) => {
+		if (!free) hints += 1;
+		const byPerk = !free && perk === "free-ask" && !perkUsed.hint;
+		if (byPerk) perkUsed.hint = true;
+		sendAfter(NAV_EVENTS.hint, {
+			...hintData(),
+			...free ? { free: true } : {},
+			...byPerk ? { perk: true } : {}
+		}, nowMs);
+		if (free || byPerk) return;
+		spokeThisLeg = true;
+		phantomMoves(nowMs, {
+			force: true,
+			noise: NOISE.walk
+		});
+	};
+	/** Search the room: it makes a very loud noise and costs a turn. What turns up is rolled by the seed and the room. */
+	const search = (nowMs) => {
+		searches += 1;
+		searched.add(indexOf(maze, cell));
+		const roll = mulberry32((maze.seed ^ 6202568) + Math.imul(indexOf(maze, cell) + 1, 2654435761) >>> 0);
+		roll();
+		const r = roll();
+		const left = relicsLeft().length;
+		const result = r < .5 && left > 0 ? "relic" : r < .78 ? "trail" : "nothing";
+		let data = { result };
+		if (result === "relic") data = {
+			result,
+			...hintData()
+		};
+		else if (result === "trail") {
+			const g = bearing(phantom.at);
+			data = {
+				result,
+				angle: g.angle,
+				rooms: Math.round(g.rooms),
+				near: g.rooms <= settings.listenRange
+			};
+		}
+		setMeter(quiet(NOISE.search), nowMs);
+		sendAfter(NAV_EVENTS.search, data, nowMs);
+		spokeThisLeg = true;
+		phantomMoves(nowMs, {
+			force: true,
+			noise: NOISE.search
+		});
+	};
+	/** Say that again, and where am I: the last options of every stop, when the game gives `help`. */
+	const helpChoices = () => options.help ? [{
+		id: "help:again",
+		label: settings.againLabel
+	}, {
+		id: "help:where",
+		label: settings.whereLabel
+	}] : [];
+	/** The choices where the player stands: each way, Listen, and in a ritual house Hide and a hint. */
+	const choicesHere = () => {
+		const ways = openings(maze, cell);
+		const choices = RELATIVE$1.flatMap(({ rel, label, angle }) => {
+			const d = (facing + rel) % 4;
+			return ways.includes(d) ? [{
+				id: `dir:${d}`,
+				label,
+				angle
+			}] : [];
+		});
+		if (simple && !moreOpen) return [
+			...choices,
+			{
+				id: "more",
+				label: settings.moreLabel
+			},
+			...helpChoices().reverse()
+		];
+		if (simple) choices.length = 0;
+		const freeLook = perk === "free-ask";
+		choices.push({
+			id: "listen",
+			label: freeLook && !perkUsed.listen ? settings.freeListenLabel : settings.listenLabel
+		});
+		if (ritualHouse && !chasing && !searched.has(indexOf(maze, cell))) choices.push({
+			id: "search",
+			label: settings.searchLabel
+		});
+		if (hideAt.has(indexOf(maze, cell)) && !chasing) choices.push({
+			id: "hide",
+			label: settings.hideLabel
+		});
+		if (ritualHouse) choices.push({
+			id: "hint",
+			label: freeLook && !perkUsed.hint ? settings.freeHintLabel : settings.hintLabel
+		});
+		if (simple) choices.push({
+			id: "less",
+			label: settings.lessLabel
+		});
+		return [...choices, ...helpChoices()];
+	};
+	/** Stop here and offer the choices. */
+	const stopHere = (nowMs, ring = true) => {
+		junction = {
+			cell,
+			facing
+		};
+		phase = "choosing";
+		moreOpen = false;
+		const choices = choicesHere();
+		if (ring) send(NAV_EVENTS.crossing, { count: choices.filter((c) => c.id.startsWith("dir:")).length }, nowMs);
+		if (!spokeThisLeg) announceGhost(nowMs);
+		offer(choices, nowMs);
+	};
+	/** The room's event, rolled by seed when you first walk in. Its effect is information or noise, never the maze. */
+	const roomEvent = (room, nowMs) => {
+		const event = rollRoomEvent(maze.seed, room);
+		if (!event) return;
+		eventsSeen += 1;
+		const data = {
+			id: event.id,
+			scary: event.scary,
+			effect: event.effect.kind
+		};
+		if (event.effect.kind === "hint") Object.assign(data, hintData());
+		else if (event.effect.kind === "ghost-place") {
+			const g = bearing(phantom.at);
+			Object.assign(data, {
+				angle: g.angle,
+				rooms: Math.round(g.rooms)
+			});
+		} else if (event.effect.kind === "noise") Object.assign(data, { level: event.effect.level });
+		sendAfter(NAV_EVENTS.roomEvent, data, nowMs);
+		if (event.effect.kind === "noise") {
+			setMeter(quiet(event.effect.level), nowMs);
+			const heard = phantomHears(maze, phantom, cell, quiet(event.effect.level), true);
+			phantom = heard.state;
+			share(heard.news, nowMs);
+		}
+	};
+	/** Arrive in a room: escape, find a relic, carry on down a passage, turn at a dead end, or stop and choose. */
+	const arrive = (nowMs) => {
+		const first = !visited[indexOf(maze, cell)];
+		visited[indexOf(maze, cell)] = true;
+		const atExit = sameCell(cell, maze.exit);
+		if (atExit && relicsLeft().length === 0) {
+			phase = "escaped";
+			send(NAV_EVENTS.escaped, {
+				steps,
+				catches,
+				listens,
+				hides,
+				hints,
+				fewest: fewestSteps(maze)
+			}, nowMs);
+			return;
+		}
+		const room = roomIndex.get(indexOf(maze, cell));
+		const relicAt = maze.relics.findIndex((r, i) => !found[i] && sameCell(r, cell));
+		if (room !== void 0) sendAfter(NAV_EVENTS.room, {
+			room,
+			first,
+			hide: hideAt.has(indexOf(maze, cell)),
+			relicHere: relicAt >= 0
+		}, nowMs);
+		if (room !== void 0 && first && !chasing && !sameCell(cell, maze.start)) roomEvent(room, nowMs);
+		if (relicAt >= 0) {
+			found[relicAt] = true;
+			const count = found.filter(Boolean).length;
+			sendAfter(NAV_EVENTS.relic, {
+				found: count,
+				total: found.length,
+				relic: relicAt
+			}, nowMs);
+			if (count === found.length) {
+				chasing = true;
+				sendAfter(NAV_EVENTS.ritual, { total: found.length }, nowMs);
+			}
+		}
+		if (atExit) sendAfter(NAV_EVENTS.sealed, { left: relicsLeft().length }, nowMs);
+		if (room !== void 0 || atExit) return stopHere(nowMs);
+		const ways = openings(maze, cell);
+		const back = opposite(facing);
+		const atStart = steps === 0 && sameCell(cell, maze.start);
+		const forward = atStart ? ways : ways.filter((d) => d !== back);
+		if (forward.length === 0) {
+			send(NAV_EVENTS.deadEnd, void 0, nowMs);
+			facing = back;
+			phase = "walking";
+			nextStepAt = nowMs + stepMs;
+			return;
+		}
+		if (forward.length === 1 && !(atStart && ways.length > 1)) {
+			facing = forward[0];
+			phase = "walking";
+			nextStepAt = nowMs + stepMs;
+			return;
+		}
+		stopHere(nowMs);
+	};
+	const step = (nowMs) => {
+		cell = neighbour(cell, facing);
+		steps += 1;
+		setMeter(Math.max(quiet(chasing ? NOISE.run : NOISE.walk), meter - 1), nowMs);
+		send(NAV_EVENTS.step, { steps }, nowMs);
+		if (sameCell(cell, phantom.at)) return caught(nowMs);
+		if (phantomMoves(nowMs)) return;
+		sense(nowMs);
+		arrive(nowMs);
+	};
+	/** After being caught: back to the last place you stopped, the phantom sent home. Relics stay found. */
+	const resume = (nowMs) => {
+		cell = junction?.cell ?? maze.start;
+		facing = junction?.facing ?? initial;
+		phantom = phantomStart(maze);
+		setMeter(quiet(NOISE.walk), nowMs);
+		spokeThisLeg = false;
+		if (junction === null) steps = 0;
+		const n = freeHintAfter;
+		if (ritualHouse && n > 0 && catches >= n && !sameCell(cell, maze.exit)) hint(nowMs, true);
+		arrive(nowMs);
+	};
+	/** While hidden, time passes a step at a time: you hear it come, search, and go. */
+	const hiddenTick = (nowMs) => {
+		phantomMoves(nowMs, {
+			hidden: true,
+			noise: NOISE.hide
+		});
+		const g = bearing(phantom.at);
+		if (g.rooms <= settings.hearRange) send(NAV_EVENTS.ghostSense, {
+			angle: g.angle,
+			distance: Math.min(1, g.rooms / settings.hearRange),
+			rooms: Math.round(g.rooms)
+		}, nowMs);
+	};
+	send(NAV_EVENTS.start, void 0, options.startMs);
+	arrive(options.startMs);
+	return {
+		advance(nowMs) {
+			if (phase === "walking") {
+				let guard = 0;
+				while (phase === "walking" && nowMs >= nextStepAt && guard++ < 50) {
+					const at = nextStepAt;
+					nextStepAt = at + stepMs;
+					step(at);
+				}
+			} else if (phase === "choosing" || phase === "hidden") {
+				if (phase === "hidden") {
+					let guard = 0;
+					while (phase === "hidden" && nowMs >= nextTickAt && guard++ < 50) {
+						const at = nextTickAt;
+						nextTickAt = at + stepMs;
+						hiddenTick(at);
+					}
+				}
+				if (scanStartAt !== null) {
+					if (nowMs >= scanStartAt) {
+						scanStartAt = null;
+						if (scanner) sendOption(scanner.start(nowMs), nowMs);
+					}
+				} else sendOption(scanner?.tick(nowMs) ?? null, nowMs);
+			} else if (phase === "caught" && nowMs >= resumeAt) resume(nowMs);
+		},
+		press(nowMs) {
+			if (phase === "walking") {
+				if (steps - lastListenStep >= settings.listenCooldown) listen(nowMs, false);
+				return;
+			}
+			if (phase !== "choosing" && phase !== "hidden" || !scanner || scanStartAt !== null) return;
+			const chosen = scanner.press();
+			if (!chosen) return;
+			lastChoiceAt = nowMs;
+			if (chosen.id === "help:again" || chosen.id === "help:where") {
+				const ms = options.help?.(chosen.id, nowMs) ?? 0;
+				busyUntil = Math.max(busyUntil, nowMs + ms);
+				offer(phase === "choosing" ? choicesHere() : [...optionsNow], nowMs);
+				return;
+			}
+			if (chosen.id === "more" || chosen.id === "less") {
+				moreOpen = chosen.id === "more";
+				offer(choicesHere(), nowMs);
+				return;
+			}
+			if (chosen.id === "listen" || chosen.id === "hint" || chosen.id === "search") {
+				if (chosen.id === "listen") listen(nowMs, phase === "choosing");
+				else if (chosen.id === "search") search(nowMs);
+				else hint(nowMs);
+				if (phase === "choosing" || phase === "hidden") {
+					moreOpen = false;
+					offer(phase === "choosing" ? choicesHere() : [...optionsNow], nowMs);
+				}
+				return;
+			}
+			if (chosen.id === "hide") {
+				hides += 1;
+				setMeter(NOISE.hide, nowMs);
+				phase = "hidden";
+				nextTickAt = nowMs + stepMs;
+				sendAfter(NAV_EVENTS.hide, void 0, nowMs);
+				offer([
+					{
+						id: "come-out",
+						label: settings.comeOutLabel
+					},
+					{
+						id: "listen",
+						label: settings.listenLabel
+					},
+					...helpChoices()
+				], nowMs);
+				return;
+			}
+			if (chosen.id === "come-out") {
+				sendAfter(NAV_EVENTS.unhide, void 0, nowMs);
+				spokeThisLeg = false;
+				stopHere(nowMs, false);
+				return;
+			}
+			facing = Number(chosen.id.slice(4));
+			scanner = null;
+			optionsNow = [];
+			spokeThisLeg = false;
+			phase = "walking";
+			nextStepAt = nowMs + stepMs * .6;
+		},
+		snapshot: () => ({
+			phase,
+			cell,
+			facing,
+			ghost: phantom.at,
+			ghostMode: phantom.mode,
+			steps,
+			catches,
+			listens,
+			visited,
+			options: optionsNow,
+			lit: scanner?.lit()?.id ?? null,
+			room: roomIndex.get(indexOf(maze, cell)) ?? null,
+			relicsLeft: relicsLeft(),
+			relicsFound: found.filter(Boolean).length,
+			chasing,
+			hides,
+			hints,
+			searches,
+			events: eventsSeen,
+			noise: meter,
+			noiseBand: meterBand,
+			perk,
+			perkUsed: { ...perkUsed }
+		})
+	};
+}
 // ../../skeleton/src/navigation/explorer.ts
 var DEFAULT_RUN_LINES = {
 	intro: 17e3,
@@ -4154,11 +5361,28 @@ var RUN_PROFILES = RUN_SPEEDS.flatMap((speed) => RUN_DWELLS.map((dwellMs) => ({
 	speed,
 	dwellMs
 })));
-/** A typical run lasts between these, in ms. */
+/** A typical run lasts between these, in ms, at normal voice speed. */
 var RUN_BAND = {
 	minMs: 3e5,
 	maxMs: 48e4
 };
+/** The share of a clean run that is speech, at normal voice speed: between these for the houses this game serves. */
+var RUN_SPEECH_SHARE = [.4, .7];
+/**
+* The band a run must fit at a voice speed (R6.3). At normal speed it is RUN_BAND. A slower voice makes a run
+* longer and a faster one shorter, because only the speech scales with it: walking and choosing do not. So the band
+* is the normal one with its speech part, 40 to 70 percent of the run, scaled by the voice speed, taking the widest
+* of the two. At half speed that is about 7 to 14 minutes, at twice the speed about 3 to 6.5. The setting says so.
+*/
+function runBandAt(voiceSpeed) {
+	if (!(voiceSpeed > 0) || voiceSpeed === 1) return { ...RUN_BAND };
+	const scale = (share) => 1 - share + share / voiceSpeed;
+	const [lo, hi] = RUN_SPEECH_SHARE;
+	return {
+		minMs: RUN_BAND.minMs * Math.min(scale(lo), scale(hi)),
+		maxMs: RUN_BAND.maxMs * Math.max(scale(lo), scale(hi))
+	};
+}
 var RELATIVE = [
 	{
 		rel: 0,
@@ -4333,12 +5557,15 @@ function runLengthWords(ms) {
 var where = (c) => `column ${c.x + 1}, row ${c.y + 1}`;
 /** Property 207. Exported so a game can judge a house by its own profiles and words. */
 function proveRunLength(maze, label, options = {}) {
-	const band = options.band ?? RUN_BAND;
 	const profiles = options.profiles ?? RUN_PROFILES;
 	const problems = [];
 	for (const profile of profiles) {
+		const band = options.band ?? runBandAt(profile.voiceSpeed ?? 1);
 		const ms = estimateRunMs(maze, profile, options.lines);
-		if (ms < band.minMs || ms > band.maxMs) problems.push(`${label}: at ${profile.speed} speed with a ${profile.dwellMs} ms dwell a clean run takes about ${runLengthWords(ms)}. A run must take ${runLengthWords(band.minMs)} to ${runLengthWords(band.maxMs)}.`);
+		if (ms < band.minMs || ms > band.maxMs) {
+			const voice = profile.voiceSpeed !== void 0 && profile.voiceSpeed !== 1 ? ` and the voice at ${profile.voiceSpeed}x` : "";
+			problems.push(`${label}: at ${profile.speed} speed with a ${profile.dwellMs} ms dwell${voice} a clean run takes about ${runLengthWords(ms)}. A run must take ${runLengthWords(band.minMs)} to ${runLengthWords(band.maxMs)}.`);
+		}
 	}
 	return proofResult(207, "Run length fits", problems);
 }
@@ -4411,6 +5638,70 @@ function proveStructure(maze, label) {
 	if (!isRoom(maze.exit)) placed.push(`${label}: the exit is not a room, so the sealed door cannot stop you.`);
 	results.push(proofResult(205, "Ritual route safe", ritual), proofResult(206, "Ritual well placed", placed));
 	return results;
+}
+/**
+* Property 24 for a house, one thing at a time: with Keep it simple on, the walk never asks for a choice sooner
+* than 2.5 s after the one before (R1.2), and each stop asks one thing, which way to go (R1.4). It plays the
+* house as the quickest possible player: one who presses the moment the first option is read, with every line
+* taking no time at all, so nothing else holds the next choice back.
+*/
+function oneThingInHouse(maze, options, label = `House ${maze.seed}`) {
+	const problems = [];
+	const stepMs = 20;
+	const playMs = options.playMs ?? 18e4;
+	let pending = null;
+	let lastPress = -Infinity;
+	let choices = 0;
+	let shortest = Infinity;
+	const walk = createWalk({
+		maze,
+		speed: options.speed,
+		dwellMs: options.dwellMs,
+		startMs: 0,
+		simple: true,
+		speechMs: () => 0,
+		help: () => 0,
+		emit(event) {
+			if (event.type !== NAV_EVENTS.option) return;
+			const d = event.data ?? {};
+			const index = Number(d.index);
+			if (index !== 1 || pending) return;
+			pending = {
+				at: event.at * 1e3,
+				id: String(d.id),
+				index,
+				count: Number(d.count)
+			};
+		}
+	});
+	for (let now = 0; now <= playMs; now += stepMs) {
+		walk.advance(now);
+		const offer = pending;
+		if (offer) {
+			const gap = offer.at - lastPress;
+			shortest = Math.min(shortest, gap);
+			if (gap < 2500 - 1e-6 && problems.length < 5) problems.push(`${label} at ${options.speed} speed with a ${options.dwellMs} ms dwell: a choice is asked ${Math.round(gap)} ms after the one before. With Keep it simple it must be at least ${SIMPLE_GAP_MS} ms, so it is ${Math.round(SIMPLE_GAP_MS - gap)} ms too soon.`);
+			const ways = walk.snapshot().options.filter((o) => o.id.startsWith("dir:")).length;
+			const others = walk.snapshot().options.filter((o) => [
+				"listen",
+				"search",
+				"hide",
+				"hint"
+			].includes(o.id)).length;
+			if (walk.snapshot().phase === "choosing" && ways > 0 && others > 0 && problems.length < 5) problems.push(`${label}: a stop offers the ways and ${others} other choices at once. With Keep it simple it must ask one thing: which way.`);
+			pending = null;
+			walk.press(now);
+			lastPress = now;
+			choices += 1;
+		}
+		if (walk.snapshot().phase === "escaped") break;
+	}
+	return {
+		...proofResult(24, "One thing at a time", problems),
+		choices,
+		escaped: walk.snapshot().phase === "escaped",
+		shortestGapMs: shortest
+	};
 }
 function personaName(spec) {
 	if (spec.kind === "perfect") return "perfect one-switch";
@@ -4641,6 +5932,43 @@ function mergeProof(runs) {
 	}
 	return [...merged.values()].sort((a, b) => a.id - b.id);
 }
+/** The ways to play from simple-and-voices, for the report: what each does, the proof behind it, and its limits. */
+var WAYS_TO_PLAY = [
+	{
+		name: "Keep it simple",
+		does: "Asks one thing at a time: no two decisions within 2.5 seconds at the chosen speed, easier numbers that adapt, plain words and quieter music.",
+		not: "It does not change the game for players who leave it off, and nobody with a learning disability has tried it yet.",
+		proof: 24
+	},
+	{
+		name: "Character voices",
+		does: "Each speaker has a name in the captions, its own pitch and pace, and a short sound before each line, placed left or right.",
+		not: "The browser voice itself cannot be placed or filtered; only the short sound is placed.",
+		proof: 25
+	},
+	{
+		name: "Voice speed",
+		does: "The voice from half speed to twice as fast, with every wait on words worked out at that speed.",
+		not: "Below normal speed, words that must fit a countdown (a gate’s numbers, a boss’s warning) stay a little quicker, and a run takes longer.",
+		proof: 26
+	},
+	{
+		name: "Say that again, and where am I",
+		does: "Two lines a player can ask for at any time, in menus and in play, written and spoken.",
+		not: "In Ghastly Moves they are not offered inside a countdown; R and W work at any time."
+	},
+	{
+		name: "Plain words",
+		does: "With Keep it simple on, the lines are short sentences with no idioms.",
+		not: "The plain words were written by the authors and have not been checked with readers."
+	},
+	{
+		name: "Gentle scares",
+		does: "Frights are softer and duller, a full-screen change arrives slowly, and no sound rises more than 12 dB within 200 ms.",
+		not: "It does not remove what a scare tells you: the words and captions stay. The browser voice is not limited, as it cannot be routed through the sound player.",
+		proof: 27
+	}
+];
 var TIMING_IDS = [
 	1,
 	2,
@@ -4715,6 +6043,19 @@ function accessibilityReport(facts) {
 	const row = (e) => `| ${e.tag} | ${e.note.replace(/\|/g, "/")} |`;
 	const table = (title, intro, list) => list.length ? `## ${title}\n\n${intro}\n\n| Tag | Why |\n|---|---|\n${list.map(row).join("\n")}\n` : `## ${title}\n\nNone.\n`;
 	const proofLines = facts.proof.map((p) => `- ${p.pass ? "Pass" : "**FAIL**"}: ${p.id}${p.name ? ` ${p.name}` : ""}`);
+	const ways = WAYS_TO_PLAY.filter((w) => w.proof === void 0 || byId.has(w.proof)).map((w) => {
+		const p = w.proof === void 0 ? void 0 : byId.get(w.proof);
+		const state = p === void 0 ? "" : p.pass ? ` Proof ${p.id} passes.` : ` **Proof ${p.id} is failing.**`;
+		return `| ${w.name} | ${w.does}${state} | ${w.not} |`;
+	});
+	const waysSection = facts.proof.some((p) => p.id >= 24 && p.id <= 27) ? [
+		"## Ways to play, and their limits",
+		"",
+		"| Feature | What it does | What it does not do |",
+		"|---|---|---|",
+		...ways,
+		""
+	].join("\n") : "";
 	return {
 		game,
 		supported,
@@ -4729,6 +6070,7 @@ function accessibilityReport(facts) {
 			table("Supported", "The kit guarantees these, and the proof properties behind them pass.", supported),
 			table("Provided, to confirm", "The feature exists. The tag has criteria a person must check.", check),
 			table("Not claimed", "Not built, not applicable, or a proof is failing.", notClaimed),
+			...waysSection ? [waysSection] : [],
 			"## Proof properties behind this list",
 			"",
 			proofLines.length ? proofLines.join("\n") : "No proof results were given, so no input tag is claimed.",
@@ -4814,8 +6156,8 @@ var near = (a, b) => Math.abs(a - b) < 1e-6;
 	is: (p) => p.coachLeadMs === ms
 })), VOICE_SPEEDS.map((v) => ({
 	label: {
-		.5: "Half speed",
-		.75: "Three quarters",
+		.5: "Half speed. Countdown words stay quicker",
+		.75: "Three quarters. Countdown words stay quicker",
 		1: "Normal",
 		1.25: "A quarter faster",
 		1.5: "One and a half times",
@@ -6488,14 +7830,37 @@ var proveLevelTool = {
 				type: "object",
 				description: "A hand-made level: {seed?, obstacles: [{kind, start, width, value?, solid?}]}. Use instead of seed."
 			},
+			promises: {
+				type: "boolean",
+				description: "Also prove the promises of Keep it simple and voices: 25 characters apart, 26 every property again with speech at voice speeds 0.5x, 1x and 2x, 27 gentle loudness (with Gentle scares on, nothing rises more than 12 dB in 200 ms)."
+			},
+			simpleAt: {
+				enum: [
+					"slow",
+					"medium",
+					"fast"
+				],
+				description: "Make the level (from the seed) for a Keep it simple player at this speed, and prove 24: no two decisions within 2.5 s."
+			},
 			game: gameSchema
 		}
 	},
 	run(args) {
 		const kit = buildKit(asGame(args));
-		const level = levelFromArgs(args, kit);
+		if (args.promises !== void 0 && typeof args.promises !== "boolean") throw new ArgumentError("'promises' must be true or false.");
+		if (args.simpleAt !== void 0 && !SPEEDS.includes(args.simpleAt)) throw new ArgumentError("'simpleAt' must be 'slow', 'medium' or 'fast'.");
+		const simpleAt = args.simpleAt;
+		const level = simpleAt && args.level === void 0 ? kit.generate(seedOf(args.seed ?? 1), { simple: { speed: simpleAt } }) : levelFromArgs(args, kit);
 		const label = args.level !== void 0 ? "This level" : `Level ${level.seed}`;
-		const results = kit.prove(level, label);
+		const results = [
+			...kit.prove(level, label),
+			...simpleAt ? [kit.proveSimple(level, simpleAt, label)] : [],
+			...args.promises === true ? [
+				kit.proveCharacters(label),
+				kit.proveVoiceSpeeds(level, label),
+				kit.proveGentle(level, void 0, label)
+			] : []
+		];
 		const passed = results.every((r) => r.pass);
 		return {
 			text: describeResults(results, label),
@@ -6726,6 +8091,10 @@ var proveHouseTool = {
 			runLength: {
 				type: "boolean",
 				description: "Also prove the run length (207): a clean run, by a player who does not know the house, takes 5 to 8 minutes at every speed (slow, medium, fast) and every scanning dwell (1500, 2200, 4000 ms). Séance Escape serves 12 by 10 houses with 3 relics, and skips the ones that fail."
+			},
+			promises: {
+				type: "boolean",
+				description: "Also prove the promises of Keep it simple and voices: 24 walked with Keep it simple at every speed and dwell, no choice is asked within 2.5 s of the one before; 26 with runLength, the run length fits at voice speeds 0.5x, 1x and 2x (longer at a slower voice, see runBandAt)."
 			}
 		},
 		required: ["seed"]
@@ -6759,6 +8128,19 @@ var proveHouseTool = {
 				house = generateMaze(seed, options);
 			}
 			results = proveMaze(house, `House ${seed}`, args.runLength === true ? { runLength: true } : {});
+			if (args.promises !== void 0 && typeof args.promises !== "boolean") throw new ArgumentError("'promises' must be true or false.");
+			if (args.promises === true) {
+				const walked = house;
+				const problems = SPEEDS.flatMap((speed) => RUN_DWELLS.flatMap((dwellMs) => oneThingInHouse(walked, {
+					speed,
+					dwellMs
+				}, `House ${seed}`).counterexamples ?? []));
+				results.push(proofResult(24, "One thing at a time", problems));
+				if (args.runLength === true) results.push(timingAtEveryVoiceSpeed((voiceSpeed) => [proveRunLength(walked, `House ${seed}`, { profiles: RUN_PROFILES.map((p) => ({
+					...p,
+					voiceSpeed
+				})) })]));
+			}
 		} catch (error) {
 			throw new ArgumentError(error instanceof Error ? error.message : String(error));
 		}

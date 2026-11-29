@@ -7,5 +7,6 @@ export default defineConfig({
   base: './',
   build: { target: 'es2022' },
   plugins: [offlinePlugin({ name: 'ghastly-moves' })],
-  test: { include: ['test/**/*.test.ts'], environment: 'node' },
+  // The page tests play whole stages and the proofs run hundreds of levels: give them room on a busy machine.
+  test: { include: ['test/**/*.test.ts'], environment: 'node', testTimeout: 120_000 },
 });

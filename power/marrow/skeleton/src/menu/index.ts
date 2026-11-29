@@ -239,7 +239,9 @@ export const PROFILE_SETTINGS: readonly ProfileSetting[] = [
     name: 'Voice speed',
     // Each choice is said at the speed it sets, so the player hears what they chose.
     choices: VOICE_SPEEDS.map((v) => ({
-      label: ({ 0.5: 'Half speed', 0.75: 'Three quarters', 1: 'Normal', 1.25: 'A quarter faster', 1.5: 'One and a half times', 2: 'Twice as fast' } as Record<number, string>)[v] ?? `${v} times`,
+      // Below normal, the words that must fit a countdown (a gate's numbers, a boss's warning) are read a little
+      // quicker than the rest, so they still fit (R6.3). The choice says so.
+      label: ({ 0.5: 'Half speed. Countdown words stay quicker', 0.75: 'Three quarters. Countdown words stay quicker', 1: 'Normal', 1.25: 'A quarter faster', 1.5: 'One and a half times', 2: 'Twice as fast' } as Record<number, string>)[v] ?? `${v} times`,
       patch: { voiceSpeed: v },
       is: (p: Profile) => near(p.voiceSpeed, v),
     })),
@@ -249,7 +251,16 @@ export const PROFILE_SETTINGS: readonly ProfileSetting[] = [
     name: 'Keep it simple',
     choices: [
       { label: 'Off', patch: { simple: false }, is: (p: Profile) => !p.simple },
-      { label: 'On: one thing at a time, plain words', patch: { simple: true }, is: (p: Profile) => p.simple },
+      // Turning it on turns Gentle scares on too (R5.1). Gentle scares is its own setting after that.
+      { label: 'On: one thing at a time, plain words', patch: { simple: true, gentleScares: true }, is: (p: Profile) => p.simple },
+    ],
+  },
+  {
+    id: 'gentle',
+    name: 'Gentle scares',
+    choices: [
+      { label: 'Off', patch: { gentleScares: false }, is: (p: Profile) => !p.gentleScares },
+      { label: 'On: no sudden loud sounds, no sudden flashes', patch: { gentleScares: true }, is: (p: Profile) => p.gentleScares },
     ],
   },
   {

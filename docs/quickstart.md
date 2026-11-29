@@ -21,6 +21,7 @@ Open the address Vite prints. Press any key. You are playing **Bat Dash**, a com
 - speech for every event, written to a live region for screen readers, with a switch to turn the voice off;
 - gentle falls that say why ("Pressed a little early") and retry just before the obstacle;
 - an optional coach that says what is coming before each countdown;
+- Keep it simple (one thing at a time, plain words), a voice speed, "Say that again" and "Where am I?", and Gentle scares (no sudden loud sounds), all in the scanned settings;
 - levels proved finishable with one switch before they are served, and offline play after the first visit.
 
 Using Kiro? Add `--kiro` to `new-game` to copy the proof hooks and three agents (level designer, accessibility reviewer, playtester) into the game's `.kiro/` folder.
@@ -103,8 +104,13 @@ Mistakes are explained, and the game waits for the explanation before the next c
 
 ```ts
 kit.prove(level);              // can it be finished with one switch? (properties 1 to 6, and the song and lesson ones)
-kit.provePresentation(level);  // flashing, two senses, contrast, no hold, every line recordable (7 to 11)
+kit.provePresentation(level);  // flashing, two senses, contrast, no hold, every line recordable (7 to 11),
+                               // characters apart (25) and gentle loudness (27)
+kit.proveVoiceSpeeds(level);   // every property again with speech at voice speeds 0.5x, 1x and 2x (26)
+kit.proveSimple(kit.generate(seed, { simple: { speed: 'fast' } }), 'fast'); // one thing at a time (24)
 ```
+
+`kit.refuseIfFailing(level, label, { simpleAt, gentleAt, profile })` refuses a level that fails any of these for the player in front of you.
 
 Then read `docs/customisation.md` for everything you can change, `docs/voices.md` for using your own voice or recordings, and `docs/genres.md` for games that are not runners (mazes, quizzes, scanning).
 

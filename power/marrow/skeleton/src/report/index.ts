@@ -91,6 +91,44 @@ export function mergeProof(runs: readonly (readonly { id: number; name: string; 
   return [...merged.values()].sort((a, b) => a.id - b.id);
 }
 
+/** The ways to play from simple-and-voices, for the report: what each does, the proof behind it, and its limits. */
+const WAYS_TO_PLAY: readonly { name: string; does: string; not: string; proof?: number }[] = [
+  {
+    name: 'Keep it simple',
+    does: 'Asks one thing at a time: no two decisions within 2.5 seconds at the chosen speed, easier numbers that adapt, plain words and quieter music.',
+    not: 'It does not change the game for players who leave it off, and nobody with a learning disability has tried it yet.',
+    proof: 24,
+  },
+  {
+    name: 'Character voices',
+    does: 'Each speaker has a name in the captions, its own pitch and pace, and a short sound before each line, placed left or right.',
+    not: 'The browser voice itself cannot be placed or filtered; only the short sound is placed.',
+    proof: 25,
+  },
+  {
+    name: 'Voice speed',
+    does: 'The voice from half speed to twice as fast, with every wait on words worked out at that speed.',
+    not: 'Below normal speed, words that must fit a countdown (a gate\u2019s numbers, a boss\u2019s warning) stay a little quicker, and a run takes longer.',
+    proof: 26,
+  },
+  {
+    name: 'Say that again, and where am I',
+    does: 'Two lines a player can ask for at any time, in menus and in play, written and spoken.',
+    not: 'In Ghastly Moves they are not offered inside a countdown; R and W work at any time.',
+  },
+  {
+    name: 'Plain words',
+    does: 'With Keep it simple on, the lines are short sentences with no idioms.',
+    not: 'The plain words were written by the authors and have not been checked with readers.',
+  },
+  {
+    name: 'Gentle scares',
+    does: 'Frights are softer and duller, a full-screen change arrives slowly, and no sound rises more than 12 dB within 200 ms.',
+    not: 'It does not remove what a scare tells you: the words and captions stay. The browser voice is not limited, as it cannot be routed through the sound player.',
+    proof: 27,
+  },
+];
+
 const TIMING_IDS = [1, 2, 3, 4, 5, 6];
 const NAVIGATION_IDS = [201, 202, 203, 204, 205, 206];
 
@@ -251,6 +289,16 @@ export function accessibilityReport(facts: AccessibilityFacts): AccessibilityRep
   const table = (title: string, intro: string, list: TagEntry[]): string =>
     list.length ? `## ${title}\n\n${intro}\n\n| Tag | Why |\n|---|---|\n${list.map(row).join('\n')}\n` : `## ${title}\n\nNone.\n`;
   const proofLines = facts.proof.map((p) => `- ${p.pass ? 'Pass' : '**FAIL**'}: ${p.id}${p.name ? ` ${p.name}` : ''}`);
+  // Ways to play (R8.1): each feature, the proof behind it, and what it does not do. Listed only when its proof was given.
+  const ways = WAYS_TO_PLAY.filter((w) => w.proof === undefined || byId.has(w.proof)).map((w) => {
+    const p = w.proof === undefined ? undefined : byId.get(w.proof);
+    const state = p === undefined ? '' : p.pass ? ` Proof ${p.id} passes.` : ` **Proof ${p.id} is failing.**`;
+    return `| ${w.name} | ${w.does}${state} | ${w.not} |`;
+  });
+  const waysSection =
+    facts.proof.some((p) => p.id >= 24 && p.id <= 27)
+      ? ['## Ways to play, and their limits', '', '| Feature | What it does | What it does not do |', '|---|---|---|', ...ways, ''].join('\n')
+      : '';
   const markdown = [
     `# Accessibility features: ${game}`,
     '',
@@ -259,6 +307,7 @@ export function accessibilityReport(facts: AccessibilityFacts): AccessibilityRep
     table('Supported', 'The kit guarantees these, and the proof properties behind them pass.', supported),
     table('Provided, to confirm', 'The feature exists. The tag has criteria a person must check.', check),
     table('Not claimed', 'Not built, not applicable, or a proof is failing.', notClaimed),
+    ...(waysSection ? [waysSection] : []),
     '## Proof properties behind this list',
     '',
     proofLines.length ? proofLines.join('\n') : 'No proof results were given, so no input tag is claimed.',

@@ -13,7 +13,8 @@ import type {
   SpeechTone,
   Wave,
 } from '../types';
-import { NARRATOR, labelled, speakerView } from '../speech';
+import { NARRATOR, gateReading, labelled, speakerView } from '../speech';
+import { softSound } from '../gentle';
 import { DEFAULT_AUDIO, directionWords, placementOf, voiceOf, worldSound, type AudioOptions } from './audio';
 import { EVENT_TYPES, beatOf, dataBool, dataNumber, dataString, type FallReason } from './events';
 import { createSimpleStrings, createStrings, fillSlots, phrase, type PhraseKey, type Strings } from './phrases';
@@ -180,7 +181,7 @@ function heard(priority: Priority | undefined, profile: Profile): boolean {
 }
 
 /** A gate's two numbers in words: "7 or 12?" spoken, "Stay 7 · Switch 12" shown. Undefined when the event is not a gate. */
-function gateWords(ctx: Context, event: SemanticEvent, key: 'gate' | 'gateCaption' = 'gate'): string | undefined {
+function gateWords(ctx: Context, event: SemanticEvent, key: 'gate' | 'gateShort' | 'gateCaption' = 'gate'): string | undefined {
   const here = dataNumber(event, 'here');
   const there = dataNumber(event, 'value');
   if (here === undefined || there === undefined) return undefined;
@@ -194,18 +195,20 @@ function soundChannel(ctx: Context): Channel {
     render(event, profile) {
       const custom = customOf(ctx, event);
       if (custom?.sound) {
+        // Gentle scares: a sound that is a fright is played softer (Requirement 5.2). Its words and captions are not touched.
+        const own = profile.gentleScares && custom.scare ? softSound(custom.sound) : custom.sound;
         // A creator's own event. If it is placed in space, pan it, and make it quieter and duller with distance.
         const spot = custom.spatial ? placementOf(event) : undefined;
-        const shape = { ...custom.sound.shape, ...(spot ? { filterHz: spot.filterHz } : {}) };
+        const shape = { ...own.shape, ...(spot ? { filterHz: spot.filterHz } : {}) };
         return [
           {
             channel: 'sound',
             senses: ['hearing'],
             at: event.at,
-            role: custom.sound.role ?? 'cue',
-            hz: custom.sound.hz,
-            wave: custom.sound.wave,
-            gain: (custom.sound.gain ?? 1) * profile.volume.cues * (spot?.gainScale ?? 1),
+            role: own.role ?? 'cue',
+            hz: own.hz,
+            wave: own.wave,
+            gain: (own.gain ?? 1) * profile.volume.cues * (spot?.gainScale ?? 1),
             pan: profile.mono ? 0 : (spot?.pan ?? 0),
             ...(Object.keys(shape).length > 0
               ? { shape: profile.mono ? { ...shape, panTo: undefined } : shape }
@@ -305,7 +308,9 @@ function speechChannel(base: Context): Channel {
         // A critical line cuts in, unless the game chose otherwise.
         const mode = custom.speech ?? (custom.priority === 'critical' ? 'cut-in' : undefined);
         const slots = slotsOf(event);
-        const first = speak(fillSlots(said, slots), mode, custom.voice, speakerOf(ctx, custom.speaker, slots));
+        const first = speak(fillSlots(said, slots), mode, custom.voice, speakerOf(ctx, custom.speaker, slots)).map((c) =>
+          c.channel === 'speech' && custom.minSpeed !== undefined ? { ...c, minSpeed: custom.minSpeed } : c,
+        );
         // Later parts of the event, each by its own speaker. They wait their turn behind the first.
         const more = alsoOf(custom, profile).flatMap((part) =>
           fills(part.say, slots) ? speak(fillSlots(part.say, slots), 'wait', undefined, speakerOf(ctx, part.speaker, slots)) : [],
@@ -319,9 +324,11 @@ function speechChannel(base: Context): Channel {
       }
 
       if (event.type === EVENT_TYPES.approaching) {
-        // A gate: both numbers, yours first. The player chooses.
-        const gate = gateWords(ctx, event);
-        if (gate) return speak(gate);
+        // A gate: both numbers, yours first. The player chooses. With a voice slower than normal the numbers are
+        // read in the short form and never slower than three quarters speed, so they fit the countdown (property 104).
+        const reading = gateReading(profile.voiceSpeed);
+        const gate = gateWords(ctx, event, reading.key);
+        if (gate) return speak(gate).map((c) => (c.channel === 'speech' ? { ...c, minSpeed: reading.minSpeed } : c));
         // A lesson's number is spoken every time: it is the question.
         const value = dataNumber(event, 'value');
         if (value !== undefined) return speak(phrase('number', { value: String(value) }, ctx.strings));

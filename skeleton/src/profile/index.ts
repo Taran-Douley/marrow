@@ -32,6 +32,7 @@ export function defaultProfile(): Profile {
     announce: 'normal',
     voiceSpeed: 1,
     simple: false,
+    gentleScares: false,
   };
 }
 
@@ -122,6 +123,8 @@ export function parseProfile(input: unknown): Profile {
     announce: pickEnum(raw.announce, ['minimal', 'normal', 'detailed'] as const, base.announce),
     voiceSpeed: validVoiceSpeed(raw.voiceSpeed),
     simple: pickBool(raw.simple, base.simple),
+    // On by default whenever Keep it simple is on: a profile saved before this setting existed keeps that.
+    gentleScares: pickBool(raw.gentleScares, pickBool(raw.simple, base.simple)),
   };
 }
 

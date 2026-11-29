@@ -17,7 +17,14 @@ function build() {
       const kit = createGhastlyKit(stage, { boss });
       for (const seed of [1, 2, 3, 4, 5]) {
         const level = kit.generate(seed, { count: boss ? stage.boss.count : stage.count });
-        runs.push(kit.prove(level));
+        // The level's own proof, and the promises of simple-and-voices (24 to 27).
+        runs.push([
+          ...kit.prove(level),
+          ...(['slow', 'medium', 'fast'] as const).map((speed) => kit.proveSimple(kit.generate(seed, { count: boss ? stage.boss.count : stage.count, simple: { speed } }), speed)),
+          kit.proveCharacters(),
+          kit.proveVoiceSpeeds(level),
+          kit.proveGentle(level, { ...kit.newProfile(), gentleScares: true }),
+        ]);
         const commands = kit.renderLevel(level);
         cues &&= cuesAudible(commands).pass;
         music &&= trackClearOfCues(commands).pass;

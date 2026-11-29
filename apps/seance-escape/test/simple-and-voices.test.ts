@@ -177,6 +177,20 @@ describe('R4 say that again and where am I in Séance Escape', () => {
   });
 });
 
+describe('R5 Gentle scares in Séance Escape', () => {
+  it('R5.1 is its own box, turned on with Keep it simple, and can be turned off again', async () => {
+    await boot();
+    const simple = document.getElementById('simple') as HTMLInputElement;
+    const gentle = document.getElementById('gentle') as HTMLInputElement;
+    simple.checked = true;
+    simple.dispatchEvent(new Event('change'));
+    expect(gentle.checked).toBe(true);
+    gentle.checked = false;
+    gentle.dispatchEvent(new Event('change'));
+    expect(JSON.parse(localStorage.getItem('marrow.profile')!)).toMatchObject({ simple: true, gentleScares: false });
+  });
+});
+
 describe('R1 Keep it simple in Séance Escape', () => {
   it('is in the form and the profile', async () => {
     await boot();

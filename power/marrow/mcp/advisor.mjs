@@ -1445,6 +1445,16 @@ function generatedModule(built, plan) {
 		""
 	].join("\n");
 }
+// ../../skeleton/src/gentle/index.ts
+var GENTLE_WINDOW_S = .2;
+/** The bus lets the level rise this much at most in a window: a little under the rule, for what happens between steps. */
+var GENTLE_BUS_RISE_DB = 11.5;
+/** How often the bus works out its gain, in seconds. */
+var GENTLE_STEP_S = .005;
+var fromDb = (db) => 10 ** (db / 20);
+fromDb(-24);
+fromDb(GENTLE_BUS_RISE_DB);
+Math.round(GENTLE_WINDOW_S / GENTLE_STEP_S);
 ({
 	open: {
 		bass: .3,
