@@ -39,6 +39,15 @@ export function slugOf(text) {
   );
 }
 
+/** The words of a text, without case or punctuation: the key a piece is found by (skeleton/src/speech/pieces.ts). */
+export const pieceKey = (text) =>
+  text
+    .toLowerCase()
+    .split(/\s+/)
+    .map((w) => w.replace(/[^\p{L}\p{N}'\u2019-]+/gu, '').replace(/\u2019/g, "'"))
+    .filter((w) => w !== '')
+    .join(' ');
+
 /** Who says a script line: the name after "said by" in where it comes from, else the narrator. */
 export function speakerOf(line) {
   const m = /said by (\w[\w ]*)/.exec(line.from ?? '');
@@ -53,18 +62,58 @@ export function collectLines(games) {
   const rows = [];
   for (const g of games) {
     const seen = new Map();
-    const add = (text, speaker) => {
+    const add = (text, speaker, narratorOnly = false) => {
       const known = seen.get(text);
       if (known) {
         if (known.speaker === 'narrator' && speaker !== 'narrator') known.speaker = speaker;
         return;
       }
-      const row = { game: g.game, speaker, slug: slugOf(text), text, characters: text.length };
+      const row = { game: g.game, speaker, slug: slugOf(text), text, characters: text.length, ...(narratorOnly ? { narratorOnly: true } : {}) };
       seen.set(text, row);
       rows.push(row);
     };
-    for (const kit of g.kits) for (const line of kit.lineScript()) if (!line.template) add(line.text, speakerOf(line));
+    for (const kit of g.kits) {
+      const whole = kit.clipScript ? kit.clipScript().lines : kit.lineScript().filter((l) => !l.template);
+      for (const line of whole) add(line.text, speakerOf(line), /event 'escaped'(?! \(plain)/.test(line.from ?? '') && !/said by/.test(line.from ?? ''));
+    }
     for (const boss of g.bosses ?? []) if (boss.taunt && !/\{\w+\}/.test(boss.taunt)) add(boss.taunt, `boss:${boss.name}`);
+  }
+  return rows;
+}
+
+/**
+ * The pieces that lines with slots are stitched from: fixed phrases, and one clip for each value a slot can take
+ * (`kit.clipScript().pieces`). A piece is listed once per game. The first speaker to need it records it, and the
+ * game plays that recording for any other speaker.
+ */
+export function collectPieces(games) {
+  const rows = [];
+  for (const g of games) {
+    const seen = new Set();
+    for (const kit of g.kits) {
+      for (const piece of kit.clipScript().pieces) {
+        const key = pieceKey(piece.text);
+        if (key === '' || seen.has(key)) continue;
+        seen.add(key);
+        rows.push({ game: g.game, speaker: piece.speaker, kind: piece.kind, slug: `p-${slugOf(piece.text)}`, text: piece.text, characters: piece.text.length });
+      }
+    }
+  }
+  return rows;
+}
+
+/** Lines that have slots with no listed values: they stay on the browser voice. */
+export function collectBrowserVoice(games) {
+  const rows = [];
+  for (const g of games) {
+    const seen = new Set();
+    for (const kit of g.kits) {
+      for (const l of kit.clipScript().browserVoice) {
+        if (seen.has(l.text)) continue;
+        seen.add(l.text);
+        rows.push({ game: g.game, ...l });
+      }
+    }
   }
   return rows;
 }
@@ -152,6 +201,9 @@ export async function speak({ fetchImpl = fetch, apiKey, voiceId, text, model = 
 
 /** Who voices a row, or undefined when it stays on the browser voice. */
 export function voiceFor(row, voices) {
+  // In Seance Escape the guide is Mabel: the menus, the house and the run are in her voice too. Only the one line the
+  // narrator tells (the escape, in the story) stays in the narrator's.
+  if (row.speaker === 'narrator' && row.game === 'seance-escape' && !row.narratorOnly && voices.mabel) return voices.mabel;
   if (row.speaker === 'narrator') return voices.narrator;
   if (row.speaker === 'mabel') return voices.mabel;
   if (row.speaker.startsWith('boss:')) return voices.boss;
@@ -162,11 +214,11 @@ export function voiceFor(row, voices) {
  * Record what is missing and write each game's manifest. Files that exist are kept (and still listed).
  * `files` is `{ exists, read, write, mkdir }` so a test can run with no disk.
  */
-export async function generate({ lines, grunts, voices, apiKey, fetchImpl, model, delayMs = 400, outDir, files, log = () => {} }) {
+export async function generate({ lines, pieces = [], grunts, voices, apiKey, fetchImpl, model, delayMs = 400, outDir, files, log = () => {} }) {
   const manifests = {};
   let made = 0;
   let kept = 0;
-  const jobs = [...lines.map((r) => ({ r, kind: 'line' })), ...(voices.boss ? grunts.map((r) => ({ r, kind: 'grunt' })) : [])];
+  const jobs = [...lines.map((r) => ({ r, kind: 'line' })), ...pieces.map((r) => ({ r, kind: 'piece' })), ...(voices.boss ? grunts.map((r) => ({ r, kind: 'grunt' })) : [])];
   for (const { r, kind } of jobs) {
     const voiceId = voiceFor(r, voices);
     if (!voiceId) continue;
@@ -184,9 +236,10 @@ export async function generate({ lines, grunts, voices, apiKey, fetchImpl, model
       log(`${r.game}: ${r.slug}.mp3`);
       if (delayMs) await sleep(delayMs);
     }
-    const m = (manifests[r.game] ??= { version: 1, lines: {}, grunts: {} });
+    const m = (manifests[r.game] ??= { version: 1, lines: {}, pieces: {}, grunts: {} });
     const clip = { file: `voice/${r.slug}.mp3`, ms: mp3DurationMs(bytes) };
     if (kind === 'line') m.lines[r.text] = clip;
+    else if (kind === 'piece') m.pieces[r.text] = clip;
     else (m.grunts[r.boss] ??= {})[r.kind] = clip;
   }
   for (const [game, manifest] of Object.entries(manifests)) {
@@ -251,17 +304,47 @@ async function main() {
   const dry = opts.dryRun || !apiKey;
   const games = await loadGames(root);
   const lines = collectLines(games);
+  const pieces = collectPieces(games);
+  const browserVoice = collectBrowserVoice(games);
   const grunts = collectGrunts(games);
   const voices = { narrator: opts.narrator, mabel: opts.mabel, boss: opts.boss };
 
-  const recorded = lines.filter((r) => voiceFor(r, voices));
+  const recorded = [...lines, ...pieces].filter((r) => voiceFor(r, voices));
   const chars = recorded.reduce((n, r) => n + r.characters, 0);
+  // What is new: not in the manifest a game already ships. Counted by game and speaker, so the cost is clear.
+  const have = (game) => {
+    try {
+      const m = JSON.parse(readFileSync(join(root, 'apps', game, 'public', 'voice', 'manifest.json'), 'utf8'));
+      return { lines: new Set(Object.keys(m.lines ?? {})), pieces: new Set(Object.keys(m.pieces ?? {})) };
+    } catch {
+      return { lines: new Set(), pieces: new Set() };
+    }
+  };
+  const report = [];
+  for (const g of games) {
+    const known = have(g.game);
+    const speakers = [...new Set([...lines, ...pieces].filter((r) => r.game === g.game).map((r) => r.speaker))].sort();
+    for (const who of speakers) {
+      const mine = (rows) => rows.filter((r) => r.game === g.game && r.speaker === who);
+      const fresh = (rows, set) => mine(rows).filter((r) => !set.has(r.text));
+      const phrases = fresh(pieces.filter((r) => r.kind === 'phrase'), known.pieces);
+      const values = fresh(pieces.filter((r) => r.kind === 'value'), known.pieces);
+      const whole = fresh(lines, known.lines);
+      report.push({ game: g.game, speaker: who, whole: whole.length, phrases: phrases.length, values: values.length, characters: [...whole, ...phrases, ...values].reduce((n, r) => n + r.characters, 0) });
+    }
+  }
   const gruntChars = opts.boss ? grunts.reduce((n, r) => n + r.characters, 0) : 0;
   mkdirSync(join(root, 'private'), { recursive: true });
-  writeFileSync(join(root, 'private', 'voice-lines.csv'), toCsv([...lines, ...grunts]));
+  writeFileSync(join(root, 'private', 'voice-lines.csv'), toCsv([...lines, ...pieces, ...grunts]));
   const per = (g) => `${g}: ${lines.filter((r) => r.game === g).length} lines`;
   console.log(`${lines.length} lines (${games.map((g) => per(g.game)).join(', ')}), ${lines.reduce((n, r) => n + r.characters, 0)} characters in all.`);
-  console.log(`This run would record ${recorded.length} lines, ${chars} characters${opts.boss ? `, plus ${grunts.length} boss sounds, ${gruntChars} characters` : ''}.`);
+  console.log(`Stitching: ${pieces.length} pieces (${pieces.filter((p) => p.kind === 'phrase').length} phrases, ${pieces.filter((p) => p.kind === 'value').length} values).`);
+  for (const r of report) console.log(`  new in ${r.game}, ${r.speaker}: ${r.whole} whole lines, ${r.phrases} phrases, ${r.values} values, ${r.characters} characters`);
+  if (browserVoice.length > 0) {
+    console.log(`Left on the browser voice (a slot with no listed values): ${browserVoice.length} lines.`);
+    for (const l of browserVoice) console.log(`  ${l.game}: ${l.text}  {${l.slots.join(', ')}}`);
+  }
+  console.log(`This run would record ${recorded.length} recordings, ${chars} characters${opts.boss ? `, plus ${grunts.length} boss sounds, ${gruntChars} characters` : ''}.`);
   if (!opts.mabel) console.log('Mabel stays on the browser voice (add --mabel <voice_id>).');
   if (!opts.boss) console.log('The bosses stay on the browser voice, with the synthesised hurt and laugh (add --boss <voice_id>).');
   console.log('Written: private/voice-lines.csv');
@@ -271,6 +354,7 @@ async function main() {
   }
   const result = await generate({
     lines,
+    pieces,
     grunts,
     voices,
     apiKey,

@@ -42,6 +42,8 @@ import {
 } from '@marrow/skeleton';
 import { NARRATOR_BROWSER_VOICES, bindMenuInput, clipsBySlug, createShell, createVoiceClips, createWebAdapter, mirrorSettings, registerOffline, type UiHit } from '@marrow/skeleton/web';
 import { createGhastlyKit } from './kit';
+import { SAYS, WHERE_AM_I, fill, numberWords } from './guide';
+import { createMenuVoice } from './spoken';
 import { afterBossLines, bossLines, endingLines, openingLines, stageLines } from './story';
 import { drawEnding } from './ui/ending';
 import { directRules } from './direct';
@@ -52,6 +54,7 @@ import { bossTells, throwByName, THROW_LEAD, type Tell } from './pattern';
 import {
   describeNext,
   bestWords,
+  bestWordsSpoken,
   farKey,
   itemsWon,
   mapLines,
@@ -322,7 +325,7 @@ pictureBox.addEventListener('change', () => change({ picture: pictureBox.checked
 voiceBox.addEventListener('change', () => change({ voice: voiceBox.checked }));
 voiceSpeedSelect.addEventListener('change', () => {
   change({ voiceSpeed: validVoiceSpeed(Number(voiceSpeedSelect.value)) });
-  say(`Voice speed: ${voiceSpeedSelect.selectedOptions[0]?.text ?? ''}.`); // heard at once, at the new speed
+  say(fill(SAYS.voiceSpeed, { speed: voiceSpeedSelect.selectedOptions[0]?.text ?? '' })); // heard at once, at the new speed
 });
 // Turning Keep it simple on turns Gentle scares on too (R5.1); either can be turned off on its own afterwards.
 simpleBox.addEventListener('change', () => change({ simple: simpleBox.checked, ...(simpleBox.checked ? { gentleScares: true } : {}) }));
@@ -657,7 +660,7 @@ function finish(): void {
     }, 1200);
   } else {
     setTimeout(() => {
-      if (mode === 'menu') announce('summary', { rank, score, right, total });
+      if (mode === 'menu') announce('summary', { rank, score, scoreWords: numberWords(score), right, total });
     }, 1200);
   }
 }
@@ -690,7 +693,7 @@ function beginEnding(now: number): void {
   helpScan = null;
   tale.start(endingLines(), now, () => {
     endingDone = true;
-    say('Press any key to go back to the title.');
+    say(SAYS.endingDone);
   });
 }
 
@@ -701,6 +704,7 @@ function beginEnding(now: number): void {
  * it, and a press chooses. Settings change with each press and say their new value. The first time,
  * a short setup asks how you like to play. The page's form does the same for mouse and keyboard.
  */
+const menuVoice = createMenuVoice();
 const menus = createMenuStack({
   dwellMs: () => profile.dwellMs,
   // With scanning off, only the player moves the highlight (arrows, a pointer, the d-pad).
@@ -714,7 +718,13 @@ const menus = createMenuStack({
   apply: (r) => {
     if (r.id.startsWith('profile:')) setProfile(applySetting(profile, r.id, r.choice));
   },
-  say: (lit, opening) => announce(EVENT_TYPES.menuOption, { label: opening ? `${opening} ${lit.label}` : lit.label, index: lit.index, count: lit.count }),
+  say: (lit, opening) => {
+    // The plain label, and the guide's aside the first time the entry is lit or when its value changes.
+    const words = menuVoice(lit, profile.simple);
+    announce(EVENT_TYPES.menuOption, { label: opening ? `${opening} ${words}` : words, index: lit.index, count: lit.count });
+    // The highlight waits for the whole line, so the aside is never cut off by the next entry.
+    if (words !== lit.label) menus.hold(performance.now(), speechMs(words));
+  },
 });
 
 /** The title menu: where the story goes on, the map, free practice, the settings and who made it. */
@@ -732,7 +742,7 @@ const stageEntry = (): MenuEntry => ({
   kind: 'setting',
   id: 'stage',
   name: 'Stage',
-  choices: [{ label: 'Free practice' }, ...STAGES.map((st) => ({ label: `${st.id}, ${st.name}, ${st.rule}${bestWords(far, st.id) ? `. ${bestWords(far, st.id)}` : ''}` }))],
+  choices: [{ label: 'Free practice' }, ...STAGES.map((st) => ({ label: `${st.id}, ${st.name}, ${st.rule}${bestWordsSpoken(far, st.id) ? `. ${bestWordsSpoken(far, st.id)}` : ''}` }))],
   current: () => (selectedStage() ? STAGES.indexOf(selectedStage()!) + 1 : 0),
 });
 const tableEntry = (): MenuEntry => ({
@@ -857,7 +867,7 @@ function menuPress(now: number): void {
       toMenu();
     } else if (r.id === 'download') {
       downloadCsv();
-      say(log.entries().length > 0 ? 'Results saved as a file.' : 'There are no results to save yet.');
+      say(log.entries().length > 0 ? SAYS.saved : SAYS.nothingSaved);
     } else if (r.id.startsWith('setup:')) {
       const done = applySetup(profile, r.id)!;
       setProfile(done.profile);
@@ -916,7 +926,7 @@ function resume(): void {
   menus.close();
   // A short breath before level time runs again, so the first thing back is never a surprise.
   run?.holdUntil(performance.now() + 600);
-  say('Back in the game.');
+  say(SAYS.back);
 }
 
 /** A pause may begin when no countdown or line is due for this long (real ms): the hold and the lookahead fit inside it. */
@@ -931,7 +941,7 @@ function escape(): void {
     // Held at once in the quiet; inside a countdown it waits for the next quiet moment and says so.
     if (calmNow(now) >= PAUSE_KEEP_MS) return pause();
     pauseQueued = true;
-    say('Pausing at the next quiet moment.');
+    say(SAYS.pausing);
     return;
   }
   toMenu();
@@ -980,32 +990,32 @@ function sayHelp(text: string, again = false): number {
 function helpAgain(): number {
   const said = adapter.repeatLast(profile);
   if (said) return wordsHoldMs(speechMs(said.text));
-  return sayHelp(profile.simple ? 'There is nothing to say again yet.' : 'Nothing to repeat yet.');
+  return sayHelp(profile.simple ? SAYS.nothingAgainPlain : SAYS.nothingAgain);
 }
 
 /** One plain line: where you are, how far, and what to press on. */
 function whereLine(): string {
   if (mode === 'playing' && level && run) {
     const snap = lastSnapshot ?? run.snapshot();
-    const place = stage ? `Stage ${stage.id}, ${stage.name}.` : `Free practice, the ${selectedTable()} times table.`;
-    const fight = kind === 'boss' && stage ? ` Boss fight: ${stage.boss.name}${boss ? `, ${boss.health} hits to go` : ''}.` : '';
+    const place = stage ? fill(WHERE_AM_I.stage, { id: stage.id, name: stage.name }) : fill(WHERE_AM_I.practice, { table: selectedTable() });
+    const fight = kind === 'boss' && stage ? ` ${boss ? fill(WHERE_AM_I.fightHits, { boss: stage.boss.name, hits: boss.health }) : fill(WHERE_AM_I.fight, { boss: stage.boss.name })}` : '';
     const part = sectionAt(level, snap.t)?.name;
     const move = moveAt(level, snap.t);
-    const press = move === 'flip' ? ' A press flips.' : move === 'switch' ? ' A press switches lane.' : ' Press on the fourth beat.';
-    const goal = kit.lesson?.prompt ?? 'Press on the fourth beat.';
-    return `${place}${fight} ${part ? `The ${part} part of the song. ` : ''}${percentNow(snap)} percent done. ${goal}${move === 'jump' ? '' : press}`.replace(/\s+/g, ' ');
+    const press = move === 'flip' ? ` ${WHERE_AM_I.flip}` : move === 'switch' ? ` ${WHERE_AM_I.switch}` : ` ${WHERE_AM_I.press}`;
+    const goal = kit.lesson?.prompt ?? WHERE_AM_I.press;
+    return `${place}${fight} ${part ? `${fill(WHERE_AM_I.part, { part })} ` : ''}${fill(WHERE_AM_I.done, { percent: percentNow(snap) })} ${goal}${move === 'jump' ? '' : press}`.replace(/\s+/g, ' ');
   }
   if (mode === 'card') {
     const s = upNext === 'boss' ? stage : selectedStage();
     if (s) {
       return upNext === 'boss'
-        ? `Next is the fight with ${s.boss.name}. ${bossTries > 0 ? `You have tried ${bossTries} times. ` : ''}Press any key to fight.`
-        : `Stage ${s.id}, ${s.name}. Today: ${s.rule}. Press any key to begin.`;
+        ? `${fill(WHERE_AM_I.nextBoss, { boss: s.boss.name })} ${bossTries > 0 ? `${fill(WHERE_AM_I.tried, { n: bossTries })} ` : ''}${WHERE_AM_I.fightKey}`
+        : fill(WHERE_AM_I.card, { id: s.id, name: s.name, rule: s.rule });
     }
   }
   const chosen = selectedStage();
-  const goal = chosen ? `Stage ${chosen.id}, ${chosen.name}, is chosen: ${chosen.rule}.` : `Free practice, the ${selectedTable()} times table, is chosen.`;
-  return `You are at the menu. ${describeNext(progress)} ${goal} Choose Play to start.`;
+  const goal = chosen ? fill(WHERE_AM_I.chosenStage, { id: chosen.id, name: chosen.name, rule: chosen.rule }) : fill(WHERE_AM_I.chosenPractice, { table: selectedTable() });
+  return `${WHERE_AM_I.menu} ${describeNext(progress)} ${goal} ${WHERE_AM_I.choose}`;
 }
 
 function helpWhere(): number {

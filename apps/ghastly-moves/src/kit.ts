@@ -9,6 +9,8 @@ import { patternByEar, patternEvents, patternSong, tellsClearOfCountdowns } from
 import { defineStone } from './objects/stone';
 import { bossLesson, bossTrackOf, type Stage } from './stages';
 import { storyEvents } from './story';
+import { RESULTS, TIMING_LESSONS } from './guide';
+import { GHASTLY_CLIP_PIECES, GHASTLY_CLIP_VALUES } from './spoken';
 
 export interface GhastlyKitOptions {
   /** Build the boss fight of a stage: the boss throws, harder numbers, the boss's own track. */
@@ -39,9 +41,32 @@ export function createGhastlyKit(what: number | Stage | Lesson, options: Ghastly
     // Instant retry: back in play within a second of a fall. The sum behind a mistake is told the first
     // time at each obstacle; later falls there say the short reason and the attempt.
     run: { fallPause: 0.4, restartLead: 0.8, explainOnce: true },
-    strings: { fallEarly: 'Early.', fallLate: 'Late.', fallNone: 'Missed.', fallWrong: 'Wrong number.' },
+    strings: {
+      fallEarly: 'Too early, Wick.',
+      fallLate: 'Too late, Wick.',
+      fallNone: 'It slipped by, Wick.',
+      fallWrong: 'Not that one, Wick.',
+      hurt: 'Hurt, Wick.',
+      levelComplete: 'Level complete, Wick.',
+      portalJump: 'Jump mode, Wick. Press to jump.',
+      portalFlip: 'Flip mode, Wick. Press to flip.',
+      portalSwitch: 'Gates, Wick. Yours first. Press to switch.',
+    },
+    // What the guide adds the first time you fall at a stone by timing, after the short reason.
+    explainTiming: TIMING_LESSONS,
+    clipValues: GHASTLY_CLIP_VALUES,
+    clipPieces: GHASTLY_CLIP_PIECES,
     // Keep it simple: the same reasons in whole short sentences, with no shorthand.
-    simpleStrings: { fallEarly: 'Too early.', fallLate: 'Too late.', fallNone: 'You did not press.', fallWrong: 'Not that one.' },
+    simpleStrings: {
+      fallEarly: 'Too early, Wick.',
+      fallLate: 'Too late, Wick.',
+      fallNone: 'You did not press, Wick.',
+      fallWrong: 'Not that one, Wick.',
+      levelComplete: 'Level done, Wick.',
+      portalJump: 'Now press to jump, Wick.',
+      portalFlip: 'Now press to flip, Wick.',
+      portalSwitch: 'Now there are two lanes, Wick. Your number is first. Press to change lane.',
+    },
     characters: GHASTLY_CHARACTERS,
     ...(song ? { song: song.song, timing: { beat: song.beat } } : {}),
     ...(pattern ? { properties: [patternByEar(pattern), tellsClearOfCountdowns(pattern)] } : {}),
@@ -51,54 +76,54 @@ export function createGhastlyKit(what: number | Stage | Lesson, options: Ghastly
       ...(pattern ? patternEvents(pattern) : {}),
       // Beating your best: a rising chime, a caption and two words. It plays once an attempt.
       'new-best': {
-        say: 'New best.',
+        say: RESULTS.newBest,
         caption: 'New best: {percent}%',
         sound: { hz: 784, wave: 'sine', gain: 0.7, role: 'reward', shape: { hzTo: 1175, seconds: 0.45 } },
         haptic: [40, 40, 80],
       },
       // The numbers at a fall, for the live region and the caption. Not spoken: the reason is.
       'run-stats': {
-        say: 'Attempt {attempt}. {percent} percent. Best {best} percent.',
-        simple: { say: 'Try number {attempt}. You got {percent} percent. Your best is {best} percent.' },
+        say: RESULTS.stats,
+        simple: { say: RESULTS.statsPlain },
         caption: 'Attempt {attempt}: {percent}%. Best {best}%',
         priority: 'information',
       },
       intro: {
-        say: 'Ghastly Moves. {prompt}',
+        say: RESULTS.intro,
         caption: '{prompt}',
       },
       summary: {
-        say: 'Rank {rank}. {score} points. {right} of {total} right. Press any key to play again.',
-        simple: { say: 'You got {right} of {total} right. Press any key to play again.' },
+        say: RESULTS.summary,
+        simple: { say: RESULTS.summaryPlain },
         caption: 'Rank {rank}: {score} points',
       },
       menu: {
-        say: 'Ghastly Moves. Press any key to start. Escape comes back here.',
-        simple: { say: 'Ghastly Moves. Press any key to start.' },
+        say: RESULTS.menu,
+        simple: { say: RESULTS.menuPlain },
         caption: 'Press any key to start',
       },
       'story-menu': {
-        say: 'Ghastly Moves. {where} Press any key to go. Escape comes back here.',
-        simple: { say: 'Ghastly Moves. {where} Press any key to go.' },
+        say: RESULTS.storyMenu,
+        simple: { say: RESULTS.storyMenuPlain },
         caption: '{where} Press any key to go.',
       },
       // The story line of a stage comes first (see story.ts); this is the invitation after it. The rule is on the card.
       'story-card': {
-        say: 'Press any key to begin.',
+        say: RESULTS.card,
         caption: '{rule}. Press any key to begin.',
       },
       // The result of a stage. The boss then arrives, speaks in its own voice and invites you to fight: those are
       // story lines of their own (story.ts), so each can be skipped and each can be recorded.
       'stage-clear': {
-        say: '{place} done. {right} of {total} right. Rank {rank}.',
-        simple: { say: '{place} is done. {right} of {total} right.' },
+        say: RESULTS.stageClear,
+        simple: { say: RESULTS.stageClearPlain },
         caption: '{place} done: rank {rank}. Next: {boss}',
         sound: { hz: 659, wave: 'sine', gain: 0.6, role: 'reward', shape: { hzTo: 880, seconds: 0.6 } },
         haptic: [60, 50, 60],
       },
       'boss-intro': {
-        say: '{boss}! {prompt} Hit {need} times to win.',
-        simple: { say: '{boss} is here. {prompt} Get {need} right to win.' },
+        say: RESULTS.bossIntro,
+        simple: { say: RESULTS.bossIntroPlain },
         caption: '{boss}: hit {need} times',
         // The rumble as the boss arrives is a fright: softer with Gentle scares. The words say the same.
         scare: true,
@@ -123,15 +148,15 @@ export function createGhastlyKit(what: number | Stage | Lesson, options: Ghastly
         haptic: [80, 40, 80, 40, 80],
       },
       'boss-won': {
-        say: 'You beat {boss}! You win the {item}. {blurb} Press any key to go on.',
-        simple: { say: 'You beat {boss}. You win the {item}. Press any key to go on.' },
+        say: RESULTS.bossWon,
+        simple: { say: RESULTS.bossWonPlain },
         caption: 'You beat {boss}! You won the {item}',
         sound: { hz: 523, wave: 'sine', gain: 0.8, role: 'reward', shape: { hzTo: 1047, seconds: 1.2 } },
         haptic: [60, 60, 60, 60, 240],
       },
       'boss-lost': {
-        say: '{boss} laughs. You hit {hits} times. You need {need}. You can do it. Press any key to try again.',
-        simple: { say: 'You got {hits}. You need {need}. Press any key to try again.' },
+        say: RESULTS.bossLost,
+        simple: { say: RESULTS.bossLostPlain },
         caption: '{hits} hits. Need {need}. Try again',
         scare: true,
         sound: { hz: 150, wave: 'triangle', gain: 0.5, role: 'effect', shape: { hzTo: 80, seconds: 0.5 } },

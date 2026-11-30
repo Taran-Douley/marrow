@@ -23,9 +23,9 @@ describe('the times-table lessons', () => {
 
   it('a mistake teaches with the sum', () => {
     const three = timesTable(3);
-    expect(three.explainWrong!(11)).toBe('11 is not a multiple of 3.');
-    expect(three.explainMiss!(12)).toBe('12 is a multiple of 3: 4 times 3.');
-    expect(timesTable(7).explainMiss!(56)).toBe('56 is a multiple of 7: 8 times 7.');
+    expect(three.explainWrong!(11)).toBe('11 is not a multiple of 3. A lie, Wick. Let it roll past.');
+    expect(three.explainMiss!(12)).toBe('12 is a multiple of 3: 4 times 3. A true stone, Wick.');
+    expect(timesTable(7).explainMiss!(56)).toBe('56 is a multiple of 7: 8 times 7. A true stone, Wick.');
   });
 
   it('refuses a table that is not a whole number from 2', () => {
@@ -80,13 +80,13 @@ describe('the game\'s own events', () => {
 
   it('the intro says the rule in plain words', () => {
     expect(speech('intro', { prompt: kit.lesson!.prompt })).toEqual([
-      'Ghastly Moves. Jump on every multiple of 3. Let the others pass.',
+      'Here we go, Wick. Jump on every multiple of 3, Wick. Let the others pass.',
     ]);
   });
 
   it('the summary gives the rank, the score and how many were right', () => {
-    expect(speech('summary', { rank: 'A', score: 840, right: 10, total: 12 })).toEqual([
-      'Rank A. 840 points. 10 of 12 right. Press any key to play again.',
+    expect(speech('summary', { rank: 'A', score: 840, scoreWords: 'eight hundred and forty', right: 10, total: 12 })).toEqual([
+      'Rank A, Wick. 10 of 12 right. eight hundred and forty points. Press any key to play again.',
     ]);
   });
 
@@ -136,7 +136,7 @@ describe('playing it', () => {
       expect(run.snapshot().phase).toBe('done');
       expect(kit.rank(level, run.snapshot().score).rank).toBe('S');
       expect(heard).toContain('Perfect');
-      expect(heard.at(-1)).toBe('Level complete.');
+      expect(heard.at(-1)).toBe('Level complete, Wick.');
     }
   });
 
@@ -150,13 +150,13 @@ describe('playing it', () => {
     // The first distractor stops the run with an explanation; the player has not finished.
     expect(run.snapshot().phase).toBe('recover');
     expect(types).toContain(EVENT_TYPES.fallReason);
-    expect(heard.some((t) => /^Wrong number\. \d+ is not a multiple of 3\.$/.test(t))).toBe(true);
+    expect(heard.some((t) => /^Not that one, Wick\. \d+ is not a multiple of 3\. A lie, Wick\. Let it roll past\.$/.test(t))).toBe(true);
   });
 
   it('a player who never presses is told which numbers they missed', () => {
     const { run, heard } = play(3, 1, () => null);
     expect(run.snapshot().phase).toBe('recover');
-    expect(heard.some((t) => /^Missed\. \d+ is a multiple of 3: \d+ times 3\.$/.test(t))).toBe(true);
+    expect(heard.some((t) => /^It slipped by, Wick\. \d+ is a multiple of 3: \d+ times 3\. A true stone, Wick\.$/.test(t))).toBe(true);
   });
 });
 

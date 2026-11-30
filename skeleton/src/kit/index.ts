@@ -37,6 +37,7 @@ import {
 } from '../proof';
 import { defaultProfile, mergeProfile } from '../profile';
 import { validateCharacters } from '../speech';
+import { pieceKey, splitTemplate } from '../speech/pieces';
 import {
   createRegistry,
   type ObjectDef,
@@ -116,6 +117,22 @@ export interface KitConfig {
    * (Requirement 21). Off by default; the player then turns it on, and picks the lead, in their profile.
    */
   coach?: boolean;
+  /**
+   * What is said after the short reason the first time the player falls at an obstacle by pressing too early or too
+   * late (a lesson's wrong and missed presses have their own words). Spoken before the countdown comes back, so keep it short.
+   */
+  explainTiming?: { early?: string; late?: string };
+  /**
+   * What each {slot} of a spoken line can be, so every line with slots can be recorded by stitching: the fixed
+   * words are recorded once and so is a clip for each value. Give every value the game can say, for example
+   * `{ value: [0, 1, 2], rank: ['S', 'A'] }`. A slot with no list leaves its lines on the browser voice (see `clipScript().browserVoice`).
+   */
+  clipValues?: Readonly<Record<string, readonly (string | number)[]>>;
+  /**
+   * Fixed phrases the game speaks that no event or phrase holds: menu names, setting values, parts of lines the game
+   * puts together itself. Each is recorded once, and lines are built from them. `speaker` defaults to the narrator.
+   */
+  clipPieces?: readonly { text: string; speaker?: string; from?: string; kind?: 'phrase' | 'value' }[];
 }
 
 /** What a game knows about the player when it serves a level: it asks for the promises that apply to them. */
@@ -135,6 +152,28 @@ export interface ScriptLine {
   template: boolean;
   /** Where it comes from, for the person recording. */
   from: string;
+}
+
+/** One recording a stitched line is built from: a fixed phrase, or a value a slot can take. */
+export interface ClipPiece {
+  text: string;
+  /** Who says it: a character id, 'narrator' when none is named. */
+  speaker: string;
+  kind: 'phrase' | 'value';
+  /** Where it comes from, for the person recording. */
+  from: string;
+}
+
+/** Everything to record so that every spoken line has a recording. See `Kit.clipScript`. */
+export interface ClipScript {
+  /** Lines recorded whole (no slots). */
+  lines: ScriptLine[];
+  /** Pieces recorded once and played back to back to make the lines that have slots. */
+  pieces: ClipPiece[];
+  /** Lines with a slot whose values are not listed: they stay on the browser voice. */
+  browserVoice: { text: string; slots: string[]; from: string }[];
+  /** Pieces two speakers both need (the first speaker records it, the other plays that recording). */
+  shared: { text: string; speakers: string[] }[];
 }
 
 /** What `kit.run` needs from your game. */
@@ -216,6 +255,12 @@ export interface Kit {
   renderLevel(level: Level, profile?: Profile): OutputCommand[];
   /** Every line the game can speak. Record these, or send them to a voice service, then plug the audio in. */
   lineScript(): ScriptLine[];
+  /**
+   * Every recording the game needs: the whole lines, and the pieces (fixed phrases and slot values) the lines with
+   * slots are stitched from. `npm run voice` records these. Lines whose slots have no listed values are named, so
+   * nothing is left to silence: they are spoken by the browser voice.
+   */
+  clipScript(): ClipScript;
   /**
    * The properties about how the game is presented, for a sample level (or yours): 7 no unsafe flashing
    * at every speed and with reduced motion, 8 every event reaches two senses, 9 contrast, 10 no hold
@@ -397,7 +442,11 @@ export function createKit(config: KitConfig = {}): Kit {
                   ? lesson.explainWrong?.(value)
                   : reason === 'none' && solid
                     ? lesson.explainMiss?.(value)
-                    : undefined,
+                    : reason === 'early'
+                      ? config.explainTiming?.early
+                      : reason === 'late'
+                        ? config.explainTiming?.late
+                        : undefined,
             }
           : {}),
       }),
@@ -431,6 +480,46 @@ export function createKit(config: KitConfig = {}): Kit {
       );
       results.push(linesInScript(spoken, this.lineScript()));
       return results;
+    },
+    clipScript() {
+      const script = this.lineScript();
+      const speakerOf = (from: string): string => /said by (\w[\w ]*)/.exec(from)?.[1]?.trim().toLowerCase() ?? 'narrator';
+      const pieces = new Map<string, ClipPiece>();
+      const clashes = new Map<string, Set<string>>();
+      const addPiece = (piece: ClipPiece): void => {
+        const key = pieceKey(piece.text);
+        if (key === '') return;
+        const known = pieces.get(key);
+        if (!known) pieces.set(key, piece);
+        else if (known.speaker !== piece.speaker) {
+          const who = clashes.get(key) ?? new Set([known.speaker]);
+          who.add(piece.speaker);
+          clashes.set(key, who);
+        }
+      };
+      const browserVoice: ClipScript['browserVoice'] = [];
+      for (const line of script) {
+        if (!line.template) continue;
+        const parts = splitTemplate(line.text);
+        const slots = parts.flatMap((p) => (p.kind === 'slot' ? [p.name] : []));
+        const missing = slots.filter((s) => !config.clipValues?.[s]);
+        if (missing.length > 0) {
+          browserVoice.push({ text: line.text, slots: missing, from: line.from });
+          continue;
+        }
+        const speaker = speakerOf(line.from);
+        for (const part of parts) {
+          if (part.kind === 'text') addPiece({ text: part.text.charAt(0).toUpperCase() + part.text.slice(1), speaker, kind: 'phrase', from: line.from });
+          else for (const v of config.clipValues![part.name]!) addPiece({ text: String(v), speaker, kind: 'value', from: `{${part.name}} in: ${line.text}` });
+        }
+      }
+      for (const extra of config.clipPieces ?? []) addPiece({ text: extra.text, speaker: extra.speaker ?? 'narrator', kind: extra.kind ?? 'phrase', from: extra.from ?? 'the game' });
+      return {
+        lines: script.filter((l) => !l.template),
+        pieces: [...pieces.values()],
+        browserVoice,
+        shared: [...clashes].map(([key, who]) => ({ text: pieces.get(key)!.text, speakers: [...who] })),
+      };
     },
     lineScript() {
       const lines = new Map<string, ScriptLine>();

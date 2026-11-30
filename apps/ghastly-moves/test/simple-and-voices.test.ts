@@ -126,11 +126,11 @@ describe('R4 say that again and where am I on the page', () => {
     page.key('KeyR', 'r');
     page.frames(100);
     // The last thing announced was the menu line (written at the start): R says it again.
-    expect(page.region().at(-1)).toBe('Ghastly Moves. Press any key to start. Escape comes back here.');
+    expect(page.region().at(-1)).toBe('Ghastly Moves. Press any key to start. Escape comes back here. I am right beside you, Wick.');
     expect(page.region().join(' ')).not.toMatch(/Jump on every multiple/); // the level did not begin
     page.key('KeyW', 'w');
     page.frames(100);
-    expect(page.region().at(-1)).toMatch(/^You are at the menu\./);
+    expect(page.region().at(-1)).toMatch(/^You are at the menu, Wick\./);
     expect(page.region().at(-1)).toMatch(/Free practice, the 3 times table, is chosen/);
   });
 
@@ -144,9 +144,9 @@ describe('R4 say that again and where am I on the page', () => {
     page.frames(100);
     const where = page.region().at(-1)!;
     expect(page.region().length).toBe(before + 1);
-    expect(where).toMatch(/^Free practice, the 3 times table\./);
+    expect(where).toMatch(/^Free practice, the 3 times table, Wick\./);
     expect(where).toMatch(/\d+ percent done\./);
-    expect(where).toMatch(/Jump on every multiple of 3\. Let the others pass\./);
+    expect(where).toMatch(/Jump on every multiple of 3, Wick\. Let the others pass\./);
     page.key('KeyR', 'r');
     page.frames(100);
     expect(page.region().at(-1)).toBe(where);
@@ -212,7 +212,7 @@ describe('R1 first-run setup and the form', () => {
     page.key('Space', ' '); // opens the setup
     page.frames(200);
     let seen = '';
-    for (let i = 0; i < 80 && !/^Keep it simple: Off/.test(seen); i++) {
+    for (let i = 0; i < 400 && !/^Keep it simple: Off/.test(seen); i++) {
       page.frames(400);
       seen = page.region().at(-1)!;
     }
@@ -222,7 +222,7 @@ describe('R1 first-run setup and the form', () => {
     expect(page.region().at(-1)).toMatch(/^Keep it simple: On/);
     expect(JSON.parse(localStorage.getItem('marrow.profile')!)).toMatchObject({ simple: true, setupDone: false });
     // Now any way to play: it is kept.
-    for (let i = 0; i < 80 && !/^Just play/.test(page.region().at(-1)!); i++) page.frames(400);
+    for (let i = 0; i < 400 && !/^Just play/.test(page.region().at(-1)!); i++) page.frames(400);
     page.key('Space', ' ');
     page.frames(100);
     expect(JSON.parse(localStorage.getItem('marrow.profile')!)).toMatchObject({ simple: true, setupDone: true });
@@ -282,12 +282,12 @@ describe('R1 every stage with Keep it simple on', () => {
         .render({ type, at: 0, data }, profile)
         .flatMap((c) => (c.channel === 'speech' ? [c.text] : []))
         .join(' ');
-    expect(said('boss-lost', { boss: 'The Pumpkin King', hits: 3, need: 6 }, plain)).toBe('You got 3. You need 6. Press any key to try again.');
-    expect(said('boss-lost', { boss: 'The Pumpkin King', hits: 3, need: 6 })).toMatch(/You can do it/);
-    expect(said('fall-reason', { reason: 'early' }, plain)).toBe('Too early.');
+    expect(said('boss-lost', { boss: 'The Pumpkin King', hits: 3, need: 6 }, plain)).toBe('You got 3, Wick. You need 6. Press any key to try again.');
+    expect(said('boss-lost', { boss: 'The Pumpkin King', hits: 3, need: 6 })).toMatch(/We can do this/);
+    expect(said('fall-reason', { reason: 'early' }, plain)).toBe('Too early, Wick.');
     const script = kit.lineScript().map((l) => l.text);
-    expect(script).toContain('You got {hits}. You need {need}. Press any key to try again.');
-    expect(script).toContain('Too early.');
+    expect(script).toContain('You got {hits}, Wick. You need {need}. Press any key to try again.');
+    expect(script).toContain('Too early, Wick.');
     expect(kit.provePresentation().every((r) => r.pass)).toBe(true);
   });
 });
