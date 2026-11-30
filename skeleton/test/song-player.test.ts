@@ -72,7 +72,7 @@ describe('a recorded song as a level\'s music', () => {
   });
 
   it('a recording that will not load is failed, so the game plays its coded music', () => {
-    const player = createSongPlayer({ ctx: {}, bus: () => ({}), makeElement: () => undefined });
+    const player = createSongPlayer({ ctx: { currentTime: 0 }, bus: () => ({}), makeElement: () => undefined });
     player.start(song);
     expect(player.state()).toBe('failed');
     player.sync(0, { held: false, rate: 1, volume: 1 });
