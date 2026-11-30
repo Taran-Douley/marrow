@@ -278,13 +278,13 @@ const music = (voice: SoundCommand['shape'], hz = 110): SoundCommand => ({
 });
 
 describe('the web player builds the instruments', () => {
-  const all = ['pluck', 'keys', 'pad', 'sub', 'kick', 'snare', 'hat', 'shaker', 'choir', 'owl', 'creak', 'timpani', 'taiko', 'brass', 'organ', 'bell', 'gong', 'riser'] as const;
+  const all = ['pluck', 'keys', 'pad', 'sub', 'kick', 'snare', 'hat', 'shaker', 'choir', 'owl', 'creak', 'timpani', 'taiko', 'brass', 'organ', 'bell', 'gong', 'riser', 'supersaw', 'chip', 'wobble', 'reese', 'kick808', 'snap', 'clap', 'ohat', 'impact', 'sawriser', 'downlifter'] as const;
 
   it('makes every instrument without throwing, and tracks it so Escape can silence it', () => {
     for (const voice of all) {
       const { ctx, made } = fullContext();
       const player = createSoundPlayer(ctx);
-      expect(() => player.play(music({ voice, noise: voice === 'snare' || voice === 'hat' || voice === 'shaker' || voice === 'creak', filterHz: 2000 }), 0, false)).not.toThrow();
+      expect(() => player.play(music({ voice, noise: voice === 'snare' || voice === 'snap' || voice === 'clap' || voice === 'ohat' || voice === 'impact' || voice === 'downlifter' || voice === 'hat' || voice === 'shaker' || voice === 'creak', filterHz: 2000 }), 0, false)).not.toThrow();
       expect(made.length, voice).toBeGreaterThan(1);
       expect(() => player.cancelAll()).not.toThrow();
     }

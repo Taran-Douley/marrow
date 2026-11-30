@@ -259,6 +259,23 @@ export const PROFILE_SETTINGS: readonly ProfileSetting[] = [
     ],
   },
   {
+    id: 'shake',
+    name: 'Screen shake',
+    choices: [
+      { label: 'Gentle, a small bump on the beat', patch: { screenShake: 'gentle' }, is: (p: Profile) => p.screenShake === 'gentle' },
+      { label: 'Full, a bigger bump, most in boss fights', patch: { screenShake: 'full' }, is: (p: Profile) => p.screenShake === 'full' },
+      { label: 'Off', patch: { screenShake: 'off' }, is: (p: Profile) => p.screenShake === 'off' },
+    ],
+  },
+  {
+    id: 'rumble',
+    name: 'Gamepad rumble',
+    choices: [
+      { label: 'Off', patch: { rumble: false }, is: (p: Profile) => !p.rumble },
+      { label: 'On, a light buzz on each bar', patch: { rumble: true }, is: (p: Profile) => p.rumble },
+    ],
+  },
+  {
     id: 'announce',
     name: 'Announcements',
     choices: [

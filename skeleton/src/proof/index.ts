@@ -18,7 +18,7 @@ export { directEventsKeepTwoSenses, noOptionReadAloud } from './direct';
 export { lessonProperty } from './lesson';
 export { coachInTime } from './coach';
 export { MAX_FLASHES_PER_SECOND, linesInScript, noHoldOrChord, noUnsafeFlashing, repairsKeepTheLevel, themesHaveContrast } from './presentation';
-export { RETRY_LIMIT_MS, lockedToTheSong, pulsesGentle, retryDelays, retryInTime } from './rhythm';
+export { RETRY_LIMIT_MS, lockedToTheSong, pulsesGentle, retryDelays, shakeGentle, retryInTime } from './rhythm';
 export { gateWordsInTime, gatesHaveOneRightLane, portalsGiveWarning, restsAreRests, songProperties } from './song';
 export { VOICE_PROOF_SPEEDS, charactersApart, oneThingAtATime, timingAtEveryVoiceSpeed } from './promises';
 

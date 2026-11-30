@@ -52,3 +52,9 @@ Stage 1 has no portals by design: it teaches the beat. Portals already exist per
 - [ ] 29. Record the clips with the user's ElevenLabs key, fill in `apps/<game>/public/voice/LICENCE.md`, and listen.
 
 - [x] 30. The story map redrawn as an ink map of Grimsby Hollow (places, lantern markers, boss crests, padlocks, road travelled and ahead, compass, cartouche, parchment card) and the seven items as medallions with an items view; pointer, menu and one-switch paths. Not tried by a player.
+
+## Electronic music and the screen on the beat
+
+- [x] 31. Electronic voices in the web player (supersaw, chip pulse, wobble, reese, 808, snap, clap, open hat, impact, saw riser, downlifter) and the sidechain pump; TrackSpec fields for them; a build and an impact into each drop. Properties 13, 14 and 27 pass. Not tried by ear.
+- [x] 32. Seven electronic stage tracks (chiptune, electro swing, liquid drum and bass, dubstep, synthwave, dark trap, hardstyle) and their heavier boss versions with a phase change at half health. `npm run music-demo -w apps/ghastly-moves` (add `-- --boss`) writes `private/music/<stage>.wav` and a note table. Not tried by ear.
+- [x] 33. Beat-synced screen bump and vignette pulse, stronger in boss fights and drops, still at a take-off, off with reduced motion; a Screen shake setting and an optional gamepad rumble; property 28. Screenshots `private/screens/shake-boss-*.png`. Not tried by a player.

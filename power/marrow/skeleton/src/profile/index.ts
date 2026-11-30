@@ -3,6 +3,7 @@ import {
   CONTROLS,
   type Controls,
   PALETTES,
+  SCREEN_SHAKES,
   SPEEDS,
   THEME_IDS,
   type ChannelId,
@@ -36,6 +37,8 @@ export function defaultProfile(): Profile {
     simple: false,
     controls: 'direct',
     gentleScares: false,
+    screenShake: 'gentle',
+    rumble: false,
   };
 }
 
@@ -140,6 +143,8 @@ export function parseProfile(input: unknown): Profile {
     controls: pickEnum(raw.controls, CONTROLS, legacyControls(raw, volume)),
     // On by default whenever Keep it simple is on: a profile saved before this setting existed keeps that.
     gentleScares: pickBool(raw.gentleScares, pickBool(raw.simple, base.simple)),
+    screenShake: pickEnum(raw.screenShake, SCREEN_SHAKES, base.screenShake),
+    rumble: pickBool(raw.rumble, base.rumble),
   };
 }
 

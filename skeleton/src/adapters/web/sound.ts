@@ -15,6 +15,8 @@ export interface AudioParamLike {
 export interface OscillatorLike {
   type: string;
   frequency: AudioParamLike;
+  /** Optional: a custom wave, for a pulse with its own duty cycle (the chip voice). */
+  setPeriodicWave?(wave: unknown): void;
   connect(node: unknown): unknown;
   start(when?: number): void;
   stop(when?: number): void;
@@ -78,6 +80,7 @@ export interface AudioContextLike {
   sampleRate?: number;
   state?: string;
   createOscillator(): OscillatorLike;
+  createPeriodicWave?(real: Float32Array, imag: Float32Array): unknown;
   createGain(): GainLike;
   createStereoPanner?(): PannerLike;
   createPanner?(): Panner3DLike;
@@ -149,6 +152,22 @@ export function createSoundPlayer(ctx: AudioContextLike, options: SoundOptions =
   let fresh: Stoppable[] = [];
   let dropped = 0;
   let noise: { getChannelData(channel: number): Float32Array } | undefined;
+  /** Running seconds per real second of the sound being made, so a tempo-locked wobble keeps its note division at any speed. */
+  let curRate = 1;
+  /** Pulse waves with a duty cycle, made once each (the chip voice). */
+  const pulses = new Map<number, unknown>();
+  const pulseWave = (duty: number): unknown => {
+    if (!ctx.createPeriodicWave) return undefined;
+    const d = Math.round(Math.max(0.1, Math.min(0.5, duty)) * 100) / 100;
+    const known = pulses.get(d);
+    if (known) return known;
+    const real = new Float32Array(33);
+    const imag = new Float32Array(33);
+    for (let k = 1; k <= 32; k++) imag[k] = (2 / (k * Math.PI)) * Math.sin(k * Math.PI * d);
+    const wave = ctx.createPeriodicWave(real, imag);
+    pulses.set(d, wave);
+    return wave;
+  };
 
   const noiseBuffer = () => {
     if (noise || !ctx.createBuffer) return noise;
@@ -222,6 +241,30 @@ export function createSoundPlayer(ctx: AudioContextLike, options: SoundOptions =
     return masterIn;
   };
   const toDestination = (role: string): unknown => (role === 'music' ? musicBus() : speakers());
+
+  /**
+   * The sidechain pump: every music voice except the kick goes through `pumpGain`, which dips on each kick and comes
+   * back over about 0.2 s. The kick goes straight to the music bus, so it is never ducked by itself.
+   */
+  let pumpGain: GainLike | undefined;
+  const musicPump = (): unknown => {
+    const bus = musicBus();
+    if (pumpGain || !ctx.createGain || bus === ctx.destination) return pumpGain ?? bus;
+    pumpGain = ctx.createGain();
+    pumpGain.gain.value = 1;
+    pumpGain.connect(bus);
+    return pumpGain;
+  };
+  const KICKS = new Set(['kick', 'kick808']);
+  /** Schedule one dip. `depth` is capped at 0.6 (8 dB), so a gentle-scares player never gets a 12 dB jump in 200 ms. */
+  const pumpAt = (depth: number, start: number): void => {
+    musicPump();
+    const g = pumpGain?.gain;
+    if (!g) return;
+    const d = Math.max(0, Math.min(0.6, depth));
+    g.setValueAtTime?.(1 - d, start);
+    g.linearRampToValueAtTime?.(1, start + 0.2);
+  };
 
   const reverb = (seconds: number, music = false): ConvolverLike | undefined => {
     if (!ctx.createConvolver || !ctx.createBuffer) return undefined;
@@ -330,7 +373,7 @@ export function createSoundPlayer(ctx: AudioContextLike, options: SoundOptions =
       amp.connect(panner);
       out = panner;
     }
-    out.connect(toDestination(cmd.role));
+    out.connect(cmd.role === 'music' && !KICKS.has(shape.voice ?? '') && (shape.voice !== undefined || shape.pump !== undefined) ? musicPump() : toDestination(cmd.role));
     // The room answers: part of the sound, from where it was, rings on in the reverb.
     const wet = Math.max(0, Math.min(1, shape.echo ?? 0));
     if (wet > 0) {
@@ -371,7 +414,8 @@ export function createSoundPlayer(ctx: AudioContextLike, options: SoundOptions =
   const instrument = (cmd: SoundCommand, kind: Instrument, hz: number, gain: number, start: number, seconds: number, pan: number, mono: boolean): boolean => {
     const shape = cmd.shape ?? {};
     if (!ctx.createBiquadFilter || !ctx.createGain) return false;
-    const noisy = kind === 'snare' || kind === 'hat' || kind === 'shaker' || kind === 'creak' || kind === 'riser';
+    const noisy =
+      kind === 'snare' || kind === 'hat' || kind === 'shaker' || kind === 'creak' || kind === 'riser' || kind === 'snap' || kind === 'clap' || kind === 'ohat' || kind === 'impact' || kind === 'downlifter';
     if (noisy && !(ctx.createBufferSource && noiseBuffer())) return false;
     const pluckSamples = kind === 'pluck' ? pluckBuffer(hz) : undefined;
     if (kind === 'pluck' && !pluckSamples) return false;
@@ -609,6 +653,181 @@ export function createSoundPlayer(ctx: AudioContextLike, options: SoundOptions =
         envelope(kind === 'bell' ? 0.004 : 0.14, 0.3, seconds * (kind === 'bell' ? 0.35 : 0.5));
         break;
       }
+      case 'supersaw': {
+        // A supersaw: 3 to 7 saws spread a few cents either side of the note, a quiet octave above for air, through a low-pass.
+        const n = Math.max(3, Math.min(7, Math.round(shape.unison ?? 5)));
+        const mix = ctx.createGain();
+        mix.gain.value = 1.3 / n;
+        for (let i = 0; i < n; i++) osc('sawtooth', hz * 2 ** ((((i / (n - 1)) * 2 - 1) * 14) / 1200), 1, mix);
+        osc('triangle', hz * 2, 0.3, mix);
+        const tone = filter('lowpass', shape.filterHz ?? 3200, shape.filterTo, 0.8);
+        mix.connect(tone);
+        tone.connect(amp);
+        envelope(0.01, 0.75, 0.12);
+        break;
+      }
+      case 'chip': {
+        // A chiptune voice: a pulse with its own duty cycle (a plain square without periodic waves), nothing else.
+        const mix = ctx.createGain();
+        mix.gain.value = 0.55;
+        const o = ctx.createOscillator();
+        const wave = pulseWave(shape.duty ?? 0.5);
+        if (wave && o.setPeriodicWave) o.setPeriodicWave(wave);
+        else o.type = 'square';
+        o.frequency.value = hz;
+        glide(o.frequency, hz, hzTo, start, end);
+        o.connect(mix);
+        run(o, start, end);
+        vibrato(o, hz, shape, start, end);
+        mix.connect(amp);
+        envelope(0.002, 0.7, 0.08);
+        break;
+      }
+      case 'wobble': {
+        // Wobble bass: saw and sub through a resonant low-pass whose cut-off is swept by an LFO. wobbleHz is cycles per
+        // running second, so the wobble stays on its note division at every speed; wobble is the depth, 0 to 1.
+        const mix = ctx.createGain();
+        mix.gain.value = 0.5;
+        osc('sawtooth', hz, 1, mix);
+        osc('square', hz * 0.5, 0.6, mix);
+        const base = shape.filterHz ?? 900;
+        const tone = filter('lowpass', base, undefined, 6);
+        const lfo = ctx.createOscillator();
+        lfo.type = 'sine';
+        lfo.frequency.value = Math.max(0.2, Math.min(24, (shape.wobbleHz ?? 2) * curRate));
+        const depth = ctx.createGain();
+        depth.gain.value = base * 0.85 * Math.max(0, Math.min(1, shape.wobble ?? 1));
+        lfo.connect(depth);
+        depth.connect(tone.frequency);
+        run(lfo, start, end);
+        mix.connect(tone);
+        tone.connect(amp);
+        envelope(0.01);
+        break;
+      }
+      case 'reese': {
+        // Reese bass: detuned saws that slowly phase against each other, a sub for weight, a dark low-pass.
+        const mix = ctx.createGain();
+        mix.gain.value = 0.42;
+        const a = osc('sawtooth', hz * 0.994, 1, mix);
+        osc('sawtooth', hz * 1.006, 1, mix);
+        osc('sawtooth', hz, 0.6, mix);
+        osc('sine', hz, 0.6, mix);
+        const phase = ctx.createOscillator();
+        phase.type = 'sine';
+        phase.frequency.value = 0.35 * curRate;
+        const swing = ctx.createGain();
+        swing.gain.value = hz * 0.006;
+        phase.connect(swing);
+        swing.connect(a.frequency);
+        run(phase, start, end);
+        const tone = filter('lowpass', shape.filterHz ?? 520, shape.filterTo, 1.2);
+        mix.connect(tone);
+        tone.connect(amp);
+        envelope(0.02);
+        break;
+      }
+      case 'kick808': {
+        // An 808-style kick: a sine that glides down fast onto a long sub tail, with a click, and grit for a hard kick.
+        const body = ctx.createGain();
+        body.gain.value = 1;
+        const o = osc('sine', hz, 1, body);
+        o.frequency.setValueAtTime?.(hz, start);
+        o.frequency.linearRampToValueAtTime?.(hzTo ?? hz * 0.4, start + Math.min(0.09, seconds));
+        const grit = Math.max(0, Math.min(1, shape.grit ?? 0));
+        if (grit > 0) {
+          const edge = osc('sawtooth', hz, 0.6 * grit, body);
+          edge.frequency.setValueAtTime?.(hz, start);
+          edge.frequency.linearRampToValueAtTime?.(hzTo ?? hz * 0.4, start + Math.min(0.06, seconds));
+        }
+        const tone = filter('lowpass', grit > 0 ? 1400 : 700);
+        body.connect(tone);
+        tone.connect(amp);
+        envelope(0.002, 0.55, Math.min(0.08, seconds * 0.4));
+        break;
+      }
+      case 'snap': {
+        // A punchy snare: bright noise on top of a tone that drops, with a short body.
+        const mix = ctx.createGain();
+        mix.gain.value = 1;
+        const n = noise();
+        const high = filter('highpass', 1700);
+        n.connect(high);
+        high.connect(mix);
+        osc('triangle', 210, 0.7, mix, 130);
+        mix.connect(amp);
+        envelope(0.001, 0.22, 0.05);
+        run(n, start, end);
+        break;
+      }
+      case 'clap': {
+        // A clap: three quick bursts of band-passed noise, then a short tail.
+        const n = noise();
+        const band = filter('bandpass', shape.filterHz ?? 1500, undefined, 1.4);
+        n.connect(band);
+        band.connect(amp);
+        amp.gain.setValueAtTime?.(0, start);
+        for (const d of [0, 0.011, 0.022]) {
+          amp.gain.setValueAtTime?.(peak, start + d);
+          amp.gain.linearRampToValueAtTime?.(peak * 0.2, start + d + 0.009);
+        }
+        amp.gain.setValueAtTime?.(peak * 0.7, start + 0.033);
+        amp.gain.linearRampToValueAtTime?.(0, end);
+        run(n, start, end);
+        break;
+      }
+      case 'ohat': {
+        const n = noise();
+        const high = filter('highpass', 7000);
+        n.connect(high);
+        high.connect(amp);
+        envelope(0.002, 0.3, 0.05);
+        run(n, start, end);
+        break;
+      }
+      case 'impact': {
+        // The hit on the drop: a low sine that falls a long way, with a burst of dark noise.
+        const body = ctx.createGain();
+        body.gain.value = 1;
+        osc('sine', hz, 1, body, hzTo ?? hz * 0.3);
+        const n = noise();
+        const dark = filter('lowpass', shape.filterHz ?? 900, 200);
+        n.connect(dark);
+        const level = ctx.createGain();
+        level.gain.value = 0.5;
+        dark.connect(level);
+        level.connect(body);
+        run(n, start, Math.min(end, start + 0.6));
+        body.connect(amp);
+        envelope(0.004, 0.3, seconds * 0.3);
+        break;
+      }
+      case 'sawriser': {
+        // A saw that climbs in pitch through a low-pass that opens, swelling as it goes.
+        const mix = ctx.createGain();
+        mix.gain.value = 0.4;
+        osc('sawtooth', hz, 1, mix, hzTo ?? hz * 2);
+        osc('sawtooth', hz * 1.01, 0.8, mix, (hzTo ?? hz * 2) * 1.01);
+        const tone = filter('lowpass', shape.filterHz ?? 400, shape.filterTo ?? 4000, 1);
+        mix.connect(tone);
+        tone.connect(amp);
+        amp.gain.setValueAtTime?.(0, start);
+        amp.gain.linearRampToValueAtTime?.(peak, end - Math.min(0.03, seconds / 3));
+        amp.gain.linearRampToValueAtTime?.(0, end);
+        break;
+      }
+      case 'downlifter': {
+        // A falling sweep of noise after the drop's hit, fading as it goes.
+        const n = noise();
+        const band = filter('bandpass', shape.filterHz ?? 3000, shape.filterTo ?? 300, 1.2);
+        n.connect(band);
+        band.connect(amp);
+        amp.gain.setValueAtTime?.(0, start);
+        amp.gain.linearRampToValueAtTime?.(peak, start + Math.min(0.05, seconds / 4));
+        amp.gain.linearRampToValueAtTime?.(0, end);
+        run(n, start, end);
+        break;
+      }
       case 'riser': {
         // A rising sweep of noise that grows as it climbs.
         const n = noise();
@@ -647,6 +866,7 @@ export function createSoundPlayer(ctx: AudioContextLike, options: SoundOptions =
         break;
       }
     }
+    if (cmd.role === 'music' && (kind === 'kick' || kind === 'kick808') && shape.pump) pumpAt(shape.pump, start);
     route(cmd, amp, pan, mono, start, end);
     return true;
   };
@@ -736,6 +956,7 @@ export function createSoundPlayer(ctx: AudioContextLike, options: SoundOptions =
         }
       }
       fresh = [];
+      curRate = Math.max(rate, 0.01);
       const shape = cmd.shape ?? {};
       const seconds =
         shape.span !== undefined ? shape.span / Math.max(rate, 0.01) : shape.seconds ?? (cmd.role === 'reward' ? 0.14 : cueSeconds);
@@ -763,6 +984,8 @@ export function createSoundPlayer(ctx: AudioContextLike, options: SoundOptions =
       bus.clear();
       masterIn?.gain.cancelScheduledValues?.(ctx.currentTime);
       masterIn?.gain.setValueAtTime?.(1, ctx.currentTime);
+      pumpGain?.gain.cancelScheduledValues?.(ctx.currentTime);
+      pumpGain?.gain.setValueAtTime?.(1, ctx.currentTime);
     },
     gentle(on) {
       if (on === gentleOn) return;

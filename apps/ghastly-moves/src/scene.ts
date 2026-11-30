@@ -1,5 +1,6 @@
-import { moveAt, pulseAt, sectionAt, sideBefore, themeFor, type Kit, type Level, type Move, type Obstacle, type Profile, type RunSnapshot } from '@marrow/skeleton';
+import { idealPress, moveAt, pulseAt, sectionAt, shakeAt, sideBefore, themeFor, type Kit, type Level, type Move, type Obstacle, type Profile, type RunSnapshot } from '@marrow/skeleton';
 import { drawGhost, drawGround, drawLayers, drawObstacleGlow, drawObstacleHalo, drawPortalGate, drawSky, type ArtState } from './art';
+import { radial } from './gfx';
 import { drawMound, drawPatchFront, MOUND_HEIGHT } from './patch';
 import { drawStages24Front } from './places/stages-2-4';
 import { drawStages57Front } from './places/stages-5-7';
@@ -69,6 +70,27 @@ const TITLE_Y = 20;
 const BAR_Y = 58;
 const BAR_H = 30;
 
+/** The presses of a level, kept so a frame does not work them out again. */
+const pressCache = new WeakMap<Level, number[]>();
+
+/** How the picture is bumped now: on the beat of the song, stronger in a boss fight and on the drop, still at a take-off. */
+export function bumpAt(kit: Kit, profile: Profile, scene: SceneState, t: number): ReturnType<typeof shakeAt> {
+  const level = scene.level;
+  if (!level?.sections || !scene.snapshot) return shakeAt(-1, 1, { shake: 'off', reducedMotion: true });
+  let presses = pressCache.get(level);
+  if (!presses) {
+    presses = level.obstacles.map((o) => idealPress(o, kit.timing));
+    pressCache.set(level, presses);
+  }
+  const beat = kit.timing.beat;
+  const part = sectionAt(level, t);
+  const at = part ? level.sections.indexOf(part) : -1;
+  const drop = (part?.energy ?? 0) >= 0.9;
+  const dropHit = drop && part !== undefined && t - part.from < beat * 1.01 && at > 0 && (level.sections[at - 1]?.energy ?? 1) < 0.9;
+  const offset = presses.length > 0 ? ((presses[0]! % beat) + beat) % beat : 0;
+  return shakeAt(t, beat, { shake: profile.screenShake, reducedMotion: profile.reducedMotion, boss: scene.boss != null, drop, dropHit, offset, presses });
+}
+
 export function drawScene(ctx: CanvasRenderingContext2D, kit: Kit, profile: Profile, scene: SceneState): void {
   const theme = themeFor(profile.theme, profile.palette);
   const t = scene.snapshot?.t ?? 0;
@@ -88,9 +110,21 @@ export function drawScene(ctx: CanvasRenderingContext2D, kit: Kit, profile: Prof
     groundY: GROUND_Y,
     arena: scene.boss != null,
   };
+  // The picture bumps with the kick (see shakeAt). The ghost, the ground and every obstacle move together, so none
+  // moves against another; the far scenery moves a third as far, for depth. The words stay still.
+  const bump = bumpAt(kit, profile, scene, t);
+  ctx.fillStyle = theme.background;
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  ctx.save();
+  ctx.translate(WIDTH / 2 + bump.x, HEIGHT / 2 + bump.y);
+  ctx.scale(bump.scale, bump.scale);
+  ctx.translate(-WIDTH / 2, -HEIGHT / 2);
   // Sky, moon, three layers of scenery, and the ground. All of it is dim behind the obstacles.
+  ctx.save();
+  ctx.translate(-bump.x * 0.7, -bump.y * 0.7);
   drawSky(ctx, art);
   drawLayers(ctx, art);
+  ctx.restore();
   drawGround(ctx, art, { panel: theme.panel, line: theme.line });
 
   const half = kit.timing.halfWidth * PX_PER_SEC;
@@ -203,6 +237,15 @@ export function drawScene(ctx: CanvasRenderingContext2D, kit: Kit, profile: Prof
   if (art.scenery === 'patch') drawPatchFront(ctx, art);
   drawStages24Front(ctx, art);
   drawStages57Front(ctx, art);
+  ctx.restore();
+  // A soft vignette pulse on the kick: the corners darken by at most 8%, far under the flash limit.
+  if (bump.vignette > 0.001) {
+    ctx.fillStyle = radial(ctx, WIDTH / 2, HEIGHT / 2, HEIGHT * 0.35, WIDTH * 0.62, [
+      { at: 0, colour: 'rgba(0,0,0,0)' },
+      { at: 1, colour: 'rgba(0,0,0,' + bump.vignette.toFixed(3) + ')' },
+    ]);
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  }
 
   // In a song: the move and the part in words, and the beat as four dots, the one now filled. The edge
   // glows on the first beat of each bar (once a bar, never a flicker); with reduced motion only the dots show it.
