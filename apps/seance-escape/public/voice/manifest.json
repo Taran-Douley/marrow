@@ -41,6 +41,22 @@
       "file": "voice/level-done.mp3",
       "ms": 758
     },
+    "Rain drums on the roof of Hollowmere Manor. The front door creaks open before you can knock, and you step into a dark hall that smells of dust and candle smoke.": {
+      "file": "voice/rain-drums-on-the-roof-of-hollowmere-manor-the-front-door-creaks-open-before-you-can-knock-and-you-step-into-a-dark-hall.mp3",
+      "ms": 8699
+    },
+    "Rain falls on Hollowmere Manor. The front door opens by itself. You step into a dark hall.": {
+      "file": "voice/rain-falls-on-hollowmere-manor-the-front-door-opens-by-itself-you-step-into-a-dark-hall.mp3",
+      "ms": 5695
+    },
+    "Behind you, the door slams shut. The lock turns on its own. Then, at the top of the stairs, a small candle flame begins to glow.": {
+      "file": "voice/behind-you-the-door-slams-shut-the-lock-turns-on-its-own-then-at-the-top-of-the-stairs-a-small-candle-flame-begins-to-gl.mp3",
+      "ms": 7262
+    },
+    "The door slams shut behind you. It locks. A candle glows at the top of the stairs.": {
+      "file": "voice/the-door-slams-shut-behind-you-it-locks-a-candle-glows-at-the-top-of-the-stairs.mp3",
+      "ms": 5277
+    },
     "Oh! A living visitor. Hello, dear. My name is Mabel. I was the maid here, a long, long time ago, and I'm afraid I never quite left.": {
       "file": "voice/oh-a-living-visitor-hello-dear-my-name-is-mabel-i-was-the-maid-here-a-long-long-time-ago-and-i-m-afraid-i-never-quite-le.mp3",
       "ms": 10736
@@ -64,6 +80,14 @@
     "A phantom lives here. It locked the front door. It is listening for you now.": {
       "file": "voice/a-phantom-lives-here-it-locked-the-front-door-it-is-listening-for-you-now.mp3",
       "ms": 3605
+    },
+    "Can you feel how cold the air has gone, dear? That is where it has just been. It drifts through the walls like smoke through a keyhole.": {
+      "file": "voice/can-you-feel-how-cold-the-air-has-gone-dear-that-is-where-it-has-just-been-it-drifts-through-the-walls-like-smoke-throug.mp3",
+      "ms": 7131
+    },
+    "Feel how cold it is, dear? The phantom was just here. It moves through walls.": {
+      "file": "voice/feel-how-cold-it-is-dear-the-phantom-was-just-here-it-moves-through-walls.mp3",
+      "ms": 4467
     },
     "The only way out is a séance in reverse. Three relics are hidden in this house: a silver candle, a locket and a planchette. Find all three, ring the great bell in the front hall, and the phantom will be banished.": {
       "file": "voice/the-only-way-out-is-a-seance-in-reverse-three-relics-are-hidden-in-this-house-a-silver-candle-a-locket-and-a-planchette-.mp3",
@@ -1703,6 +1727,18 @@
       "file": "voice/p-full-a-bigger-bump-most-in-boss-fights.mp3",
       "ms": 2560
     },
+    "Music source": {
+      "file": "voice/p-music-source.mp3",
+      "ms": 1176
+    },
+    "Songs, the recorded songs": {
+      "file": "voice/p-songs-the-recorded-songs.mp3",
+      "ms": 1411
+    },
+    "Made in code, the game plays its own music": {
+      "file": "voice/p-made-in-code-the-game-plays-its-own-music.mp3",
+      "ms": 2482
+    },
     "Gamepad rumble": {
       "file": "voice/p-gamepad-rumble.mp3",
       "ms": 1358
@@ -1710,6 +1746,18 @@
     "On, a light buzz on each bar": {
       "file": "voice/p-on-a-light-buzz-on-each-bar.mp3",
       "ms": 1933
+    },
+    "Subtitles": {
+      "file": "voice/p-subtitles.mp3",
+      "ms": 1123
+    },
+    "On, every spoken line is written at the foot of the screen": {
+      "file": "voice/p-on-every-spoken-line-is-written-at-the-foot-of-the-screen.mp3",
+      "ms": 2560
+    },
+    "Off, the lines are only spoken": {
+      "file": "voice/p-off-the-lines-are-only-spoken.mp3",
+      "ms": 1776
     },
     "Announcements": {
       "file": "voice/p-announcements.mp3",

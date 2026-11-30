@@ -83,7 +83,7 @@ export function createShell(options: ShellOptions): Shell {
   const fit = (): void => {
     const rect = frame.getBoundingClientRect();
     if (rect.width < 2 || rect.height < 2) return; // not laid out (a test double): keep the canvas as it is
-    const dpr = Math.max(1, Math.min(3, (doc.defaultView?.devicePixelRatio ?? 1) || 1));
+    const dpr = Math.max(1, Math.min(2, (doc.defaultView?.devicePixelRatio ?? 1) || 1));
     const w = Math.round(rect.width * dpr);
     const h = Math.round(rect.height * dpr);
     if (options.canvas.width !== w) options.canvas.width = w;

@@ -5,7 +5,7 @@ export type { RoomEventDef, RoomEventEffect } from './events';
 export { exploreHouse, estimateRunMs, runLengthWords, lineMs, DEFAULT_RUN_LINES, RUN_BAND, RUN_SPEECH_SHARE, runBandAt, RUN_PROFILES, RUN_SPEEDS, RUN_DWELLS } from './explorer';
 export type { OneThingOptions, ProveMazeOptions, RunLengthOptions } from './proof';
 export type { Exploration, ExploreOptions, RunLines, RunProfile } from './explorer';
-export { createWalk, walkResult, bearingFrom, resolveWalkSettings, DEFAULT_WALK_SETTINGS, NAV_EVENTS } from './walk';
+export { createWalk, walkResult, bearingFrom, resolveWalkSettings, DEFAULT_WALK_SETTINGS, HOLDING_EVENTS, NAV_EVENTS } from './walk';
 export type { Maze, MazeOptions, HouseLayout, Cell, Dir, PhantomState, PhantomNews, NoiseBand } from './maze';
 export type { Walk, WalkOptions, WalkSnapshot, WalkSettings, WalkSettingsInput } from './walk';
 export { PERK_IDS, PHANTOM_PERKS, isPerkId, perkNoise } from './perks';

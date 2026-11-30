@@ -145,6 +145,13 @@ export const MUSIC_DUCK = 0.5;
 
 /** Long sounds (wind, pad, the approach tone) fade in and out so they never click or pump. */
 const LONG_SECONDS = 0.6;
+/** Every voice fades in over at least this long, so no note starts with a click. */
+const MIN_FADE = 0.005;
+/** Most oscillators and noise sources alive at once. The browser's audio thread starts to drop out well above this. */
+const MAX_SOURCES = 48;
+/** Look-ahead: a sound is never scheduled in the past (a start time behind the clock clicks). */
+const LEAD_SECONDS = 0;
+const MUSIC_LEAD_SECONDS = 0.1;
 
 export function createSoundPlayer(ctx: AudioContextLike, options: SoundOptions = {}): SoundPlayer {
   const master = options.masterGain ?? 0.35;
@@ -227,18 +234,26 @@ export function createSoundPlayer(ctx: AudioContextLike, options: SoundOptions =
   let gentleOn = false;
   let masterIn: GainLike | undefined;
   const bus = new GentleBus();
+  let masterLimit: CompressorLike | undefined;
+  /** The master limiter: soft (a high threshold, a wide knee) normally, firm when gentle scares are on. */
+  const tuneMaster = (): void => {
+    const l = masterLimit;
+    if (!l) return;
+    l.threshold.value = gentleOn ? -14 : -8;
+    l.ratio.value = gentleOn ? 10 : 5;
+    if (l.knee) l.knee.value = gentleOn ? 6 : 14;
+  };
+  // Every sound ends in one master limiter, gentle or not, so many layers landing together cannot sum past 0 dBFS (that is the crackle).
   const speakers = (): unknown => {
-    if (!gentleOn) return ctx.destination;
     if (masterIn) return masterIn;
     if (!ctx.createDynamicsCompressor) return ctx.destination;
     masterIn = ctx.createGain();
     masterIn.gain.value = 1;
     const limit = ctx.createDynamicsCompressor();
-    limit.threshold.value = -14;
-    limit.ratio.value = 10;
-    if (limit.knee) limit.knee.value = 6;
+    masterLimit = limit;
     if (limit.attack) limit.attack.value = 0.003;
     if (limit.release) limit.release.value = 0.25;
+    tuneMaster();
     masterIn.connect(limit);
     limit.connect(ctx.destination);
     return masterIn;
@@ -394,6 +409,15 @@ export function createSoundPlayer(ctx: AudioContextLike, options: SoundOptions =
   const run = (node: Stoppable & { start(when?: number): void }, start: number, end: number): void => {
     node.start(start);
     node.stop(end + 0.02);
+    // Let go of a finished source so its chain can be collected (nothing lingers on the audio thread).
+    const n = node as unknown as Stoppable & { onended: (() => void) | null; disconnect?: () => void };
+    n.onended = () => {
+      try {
+        n.disconnect?.();
+      } catch {
+        // already disconnected
+      }
+    };
     track(node);
   };
 
@@ -428,7 +452,7 @@ export function createSoundPlayer(ctx: AudioContextLike, options: SoundOptions =
     const amp = ctx.createGain();
     /** attack to the peak, an optional decay to a share of it, then down to nothing at the end. */
     const envelope = (attack: number, sustain = 1, decayBy = 0): void => {
-      const a = Math.min(attack, seconds / 2);
+      const a = Math.min(Math.max(attack, MIN_FADE), seconds / 2);
       amp.gain.setValueAtTime?.(0, start);
       amp.gain.linearRampToValueAtTime?.(peak, start + a);
       if (sustain < 1) amp.gain.linearRampToValueAtTime?.(peak * sustain, start + Math.min(seconds * 0.8, a + decayBy));
@@ -658,7 +682,7 @@ export function createSoundPlayer(ctx: AudioContextLike, options: SoundOptions =
       }
       case 'supersaw': {
         // A supersaw: 3 to 7 saws spread a few cents either side of the note, a quiet octave above for air, through a low-pass.
-        const n = Math.max(3, Math.min(7, Math.round(shape.unison ?? 5)));
+        const n = Math.max(3, Math.min(5, Math.round(shape.unison ?? 3)));
         const mix = ctx.createGain();
         mix.gain.value = 1.3 / n;
         for (let i = 0; i < n; i++) osc('sawtooth', hz * 2 ** ((((i / (n - 1)) * 2 - 1) * 14) / 1200), 1, mix);
@@ -939,10 +963,12 @@ export function createSoundPlayer(ctx: AudioContextLike, options: SoundOptions =
   return {
     song,
     play(cmd, delaySeconds, mono, rate = 1) {
-      const start = ctx.currentTime + Math.max(0, delaySeconds);
-      // A busy game: at most `maxVoices` sounds at once. The least important gives way; a beep never does.
+      const start = ctx.currentTime + Math.max(cmd.role === 'music' ? MUSIC_LEAD_SECONDS : LEAD_SECONDS, delaySeconds);
+      // A busy game: at most `maxVoices` sounds, and at most MAX_SOURCES oscillators at once. The least important gives way; a beep never does.
       sounding = sounding.filter((v) => v.end > start);
-      if (sounding.length >= maxVoices) {
+      const sources = (): number => sounding.reduce((n, v) => n + v.nodes.length, 0);
+      let guard = 0;
+      while ((sounding.length >= maxVoices || sources() >= MAX_SOURCES) && guard++ < 8) {
         const rank = RANK[cmd.role] ?? 0;
         const weakest = sounding.filter((v) => v.role !== 'cue').sort((a, b) => (RANK[a.role] ?? 0) - (RANK[b.role] ?? 0))[0];
         if (cmd.role !== 'cue' && (!weakest || (RANK[weakest.role] ?? 0) >= rank)) {
@@ -996,6 +1022,7 @@ export function createSoundPlayer(ctx: AudioContextLike, options: SoundOptions =
     gentle(on) {
       if (on === gentleOn) return;
       gentleOn = on;
+      tuneMaster();
       if (on) speakers(); // make the bus now, so every sound from here goes through it
       else {
         bus.clear();

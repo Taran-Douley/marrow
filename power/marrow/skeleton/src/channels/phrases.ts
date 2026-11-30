@@ -34,6 +34,11 @@ export const PHRASES = {
   gate: '{here} or {there}?',
   /** The same two numbers, read when the voice is slower than normal: shorter, so they still fit before the fourth beat. */
   gateShort: '{here}, {there}',
+  /**
+   * A number gate asked before its countdown (the `ask` event): the move first, then staying. It is heard in full before the
+   * first beep, so it can be a whole sentence.
+   */
+  gateAsk: 'Switch {there}, or stay {here}.',
   /** The coach's heads-up before a countdown. {move} is jump, flip, switch, decide or choose. */
   coach: '{what} coming. Get ready to {move}.',
   /** The caption for a gate, which has room to say which is which. */

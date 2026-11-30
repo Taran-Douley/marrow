@@ -26,8 +26,8 @@ export { OPTION_GAP_MS, createScanner, dwellFor, mayMoveOn, scanningAudible, set
 export { controlsOf, directionOfKey, forDirect, isDialogue, isDirect, withoutSubtitles } from './direct';
 export { NUMBER_WORD_PIECES, numberWords, pieceKey, segment, splitTemplate, wordsOf } from './speech/pieces';
 export type { PieceIndex, TemplatePart } from './speech/pieces';
-export { STORY_GAP_MS, STORY_PATIENCE, createStory } from './story';
-export type { StoryLine, StoryOptions, StoryPlayer } from './story';
+export { STORY_DOUBLE_PRESS_MS, STORY_GAP_MS, STORY_PATIENCE, STORY_SCENE_GAP_MS, STORY_STUCK_MS, createStory } from './story';
+export type { StoryLine, StoryOptions, StoryPlayer, StoryView } from './story';
 export type { ControlsProfile, Direction, DirectRules } from './direct';
 export { VOICE_SPEEDS, VOICE_SPEED_RANGE, validVoiceSpeed } from './profile';
 export {
@@ -53,6 +53,7 @@ export {
   resolveWalkSettings,
   DEFAULT_WALK_SETTINGS,
   DEFAULT_MAZE,
+  HOLDING_EVENTS,
   NAV_EVENTS,
   fewestSteps,
   indexOf,
@@ -141,11 +142,11 @@ export type { Acoustics, SoundRecipe } from './channels/audio';
 export { withAcoustics } from './channels/audio';
 export { coachInTime } from './proof';
 export { DEFAULT_SPEECH_PACE, nearest, speechPace } from './scale';
-export { coachTimes, wordsHoldMs } from './run';
+export { DEFAULT_PACE, coachTimes, wordsHoldMs } from './run';
 export { MAX_PULSES_PER_SECOND, PULSE_MAX_ALPHA, pulseAt, pulsesPerSecond } from './pulse';
 export { SHAKE_MAX_PX, SHAKE_MAX_SCALE, SHAKE_SPAN, SHAKE_VIGNETTE_ALPHA, shakeAt, type Shake, type ShakeOptions } from './pulse/shake';
 export { RETRY_LIMIT_MS, lockedToTheSong, pulsesGentle, retryDelays, shakeGentle, retryInTime } from './proof';
-export type { CoachLine } from './run';
+export type { CoachLine, PaceSettings } from './run';
 export { HELP_AGAIN, HELP_AGAIN_LABEL, HELP_WHERE, HELP_WHERE_LABEL, helpEntries, isHelpId } from './menu';
 export { BACK_ID, PROFILE_SETTINGS, SETUP_CHOICES, createMenuStack, applySetting, applySetup, createMenu, entryLabel, menuAudible, profileEntries, setupEntries } from './menu';
 export type { Menu, MenuStack, MenuStackOptions, MenuChoice, MenuEntry, MenuLit, MenuOptions, MenuResult, MenuRow, MenuView } from './menu';

@@ -49,6 +49,14 @@
       "file": "voice/now-press-to-jump-wick.mp3",
       "ms": 1463
     },
+    "Once, Grimsby Hollow was full of soft lights. Tonight the wind moves through its empty streets, past dark windows.": {
+      "file": "voice/once-grimsby-hollow-was-full-of-soft-lights-tonight-the-wind-moves-through-its-empty-streets-past-dark-windows.mp3",
+      "ms": 6531
+    },
+    "Grimsby Hollow was once full of lights. Tonight its streets are empty and dark.": {
+      "file": "voice/grimsby-hollow-was-once-full-of-lights-tonight-its-streets-are-empty-and-dark.mp3",
+      "ms": 4284
+    },
     "Every soul in Grimsby Hollow has gone home to the Above: a city of light high over the hills. Every soul but one.": {
       "file": "voice/every-soul-in-grimsby-hollow-has-gone-home-to-the-above-a-city-of-light-high-over-the-hills-every-soul-but-one.mp3",
       "ms": 6478
@@ -65,6 +73,14 @@
       "file": "voice/you-are-wick-a-small-ghost-with-a-lantern-tonight-the-gate-to-the-above-is-open-for-one-hour.mp3",
       "ms": 5355
     },
+    "Far up on the hill, the gate glows gold, and a bell rings once, calling you home.": {
+      "file": "voice/far-up-on-the-hill-the-gate-glows-gold-and-a-bell-rings-once-calling-you-home.mp3",
+      "ms": 4232
+    },
+    "The gate glows gold on the hill. A bell rings. It calls you home.": {
+      "file": "voice/the-gate-glows-gold-on-the-hill-a-bell-rings-it-calls-you-home.mp3",
+      "ms": 4571
+    },
     "But seven keepers stand on the road. Each one has stolen a piece of the light, and each one wants you to stay down here, in the dark, forever.": {
       "file": "voice/but-seven-keepers-stand-on-the-road-each-one-has-stolen-a-piece-of-the-light-and-each-one-wants-you-to-stay-down-here-in.mp3",
       "ms": 8464
@@ -72,6 +88,14 @@
     "Seven keepers stand on the road. They stole the light. They want you to stay in the dark.": {
       "file": "voice/seven-keepers-stand-on-the-road-they-stole-the-light-they-want-you-to-stay-in-the-dark.mp3",
       "ms": 4650
+    },
+    "You can see them from here: seven dark shapes on the road, each clutching a stolen spark.": {
+      "file": "voice/you-can-see-them-from-here-seven-dark-shapes-on-the-road-each-clutching-a-stolen-spark.mp3",
+      "ms": 4859
+    },
+    "You can see them on the road. Each one holds a stolen spark.": {
+      "file": "voice/you-can-see-them-on-the-road-each-one-holds-a-stolen-spark.mp3",
+      "ms": 3448
     },
     "The road is paved with stones, and every stone is carved with a number. Only the true numbers hold your weight. The rest are lies, and lies crumble.": {
       "file": "voice/the-road-is-paved-with-stones-and-every-stone-is-carved-with-a-number-only-the-true-numbers-hold-your-weight-the-rest-ar.mp3",
@@ -176,6 +200,62 @@
     "This is the last door before the Above. Only primes can pass. A prime can only be shared by one and itself.": {
       "file": "voice/this-is-the-last-door-before-the-above-only-primes-can-pass-a-prime-can-only-be-shared-by-one-and-itself.mp3",
       "ms": 6713
+    },
+    "The road begins in a pumpkin patch, where carved faces grin in the dark.": {
+      "file": "voice/the-road-begins-in-a-pumpkin-patch-where-carved-faces-grin-in-the-dark.mp3",
+      "ms": 4101
+    },
+    "The road starts in a pumpkin patch. Faces grin in the dark.": {
+      "file": "voice/the-road-starts-in-a-pumpkin-patch-faces-grin-in-the-dark.mp3",
+      "ms": 3448
+    },
+    "Worn stone steps spiral down into a crypt, where candles shiver in the cold.": {
+      "file": "voice/worn-stone-steps-spiral-down-into-a-crypt-where-candles-shiver-in-the-cold.mp3",
+      "ms": 3971
+    },
+    "Stone steps go down into a cold crypt. Candles shiver.": {
+      "file": "voice/stone-steps-go-down-into-a-cold-crypt-candles-shiver.mp3",
+      "ms": 2900
+    },
+    "The road winds into the Whispering Woods, where the leaves hiss secrets.": {
+      "file": "voice/the-road-winds-into-the-whispering-woods-where-the-leaves-hiss-secrets.mp3",
+      "ms": 4389
+    },
+    "Next come the Whispering Woods. The trees whisper.": {
+      "file": "voice/next-come-the-whispering-woods-the-trees-whisper.mp3",
+      "ms": 3030
+    },
+    "At the edge of the woods stands the Old Gate, groaning on its rusted hinges.": {
+      "file": "voice/at-the-edge-of-the-woods-stands-the-old-gate-groaning-on-its-rusted-hinges.mp3",
+      "ms": 4206
+    },
+    "The Old Gate stands at the edge of the woods.": {
+      "file": "voice/the-old-gate-stands-at-the-edge-of-the-woods.mp3",
+      "ms": 2351
+    },
+    "Up the river, the Haunted Mill still turns, and flour dust drifts like snow.": {
+      "file": "voice/up-the-river-the-haunted-mill-still-turns-and-flour-dust-drifts-like-snow.mp3",
+      "ms": 4336
+    },
+    "The old mill still turns. Flour dust falls like snow.": {
+      "file": "voice/the-old-mill-still-turns-flour-dust-falls-like-snow.mp3",
+      "ms": 3030
+    },
+    "In the deep hollow, pale lights blink inside a great dead tree, like eyes.": {
+      "file": "voice/in-the-deep-hollow-pale-lights-blink-inside-a-great-dead-tree-like-eyes.mp3",
+      "ms": 3918
+    },
+    "Pale lights blink inside a great dead tree.": {
+      "file": "voice/pale-lights-blink-inside-a-great-dead-tree.mp3",
+      "ms": 2351
+    },
+    "And at last, Midnight Manor, its windows burning red as the clock nears twelve.": {
+      "file": "voice/and-at-last-midnight-manor-its-windows-burning-red-as-the-clock-nears-twelve.mp3",
+      "ms": 4232
+    },
+    "At last, Midnight Manor. The clock will soon strike twelve.": {
+      "file": "voice/at-last-midnight-manor-the-clock-will-soon-strike-twelve.mp3",
+      "ms": 3318
     },
     "The Pumpkin King rises from the vines, swollen with your light.": {
       "file": "voice/the-pumpkin-king-rises-from-the-vines-swollen-with-your-light.mp3",
@@ -3247,45 +3327,37 @@
       "file": "voice/p-verse.mp3",
       "ms": 862
     },
-    "chorus": {
-      "file": "voice/p-chorus.mp3",
-      "ms": 679
-    },
     "breakdown": {
       "file": "voice/p-breakdown.mp3",
       "ms": 940
-    },
-    "last chorus": {
-      "file": "voice/p-last-chorus.mp3",
-      "ms": 1176
-    },
-    "upside down": {
-      "file": "voice/p-upside-down.mp3",
-      "ms": 1123
-    },
-    "two paths": {
-      "file": "voice/p-two-paths.mp3",
-      "ms": 1045
-    },
-    "outro": {
-      "file": "voice/p-outro.mp3",
-      "ms": 862
     },
     "drop": {
       "file": "voice/p-drop.mp3",
       "ms": 758
     },
-    "last paths": {
-      "file": "voice/p-last-paths.mp3",
-      "ms": 1176
+    "drop 2": {
+      "file": "voice/p-drop-2.mp3",
+      "ms": 940
     },
-    "last flip": {
-      "file": "voice/p-last-flip.mp3",
-      "ms": 1097
-    },
-    "finale": {
-      "file": "voice/p-finale.mp3",
+    "build": {
+      "file": "voice/p-build.mp3",
       "ms": 862
+    },
+    "quiet": {
+      "file": "voice/p-quiet.mp3",
+      "ms": 940
+    },
+    "drop 2 2": {
+      "file": "voice/p-drop-2-2.mp3",
+      "ms": 1045
+    },
+    "verse 2": {
+      "file": "voice/p-verse-2.mp3",
+      "ms": 940
+    },
+    "drop 3": {
+      "file": "voice/p-drop-3.mp3",
+      "ms": 888
     },
     "Free practice": {
       "file": "voice/p-free-practice.mp3",
@@ -3399,10 +3471,6 @@
       "file": "voice/p-normal.mp3",
       "ms": 940
     },
-    "Quiet": {
-      "file": "voice/p-quiet.mp3",
-      "ms": 940
-    },
     "Off": {
       "file": "voice/p-off.mp3",
       "ms": 705
@@ -3463,12 +3531,36 @@
       "file": "voice/p-full-a-bigger-bump-most-in-boss-fights.mp3",
       "ms": 2377
     },
+    "Music source": {
+      "file": "voice/p-music-source.mp3",
+      "ms": 1123
+    },
+    "Songs, the recorded songs": {
+      "file": "voice/p-songs-the-recorded-songs.mp3",
+      "ms": 1541
+    },
+    "Made in code, the game plays its own music": {
+      "file": "voice/p-made-in-code-the-game-plays-its-own-music.mp3",
+      "ms": 2795
+    },
     "Gamepad rumble": {
       "file": "voice/p-gamepad-rumble.mp3",
       "ms": 1045
     },
     "On, a light buzz on each bar": {
       "file": "voice/p-on-a-light-buzz-on-each-bar.mp3",
+      "ms": 1933
+    },
+    "Subtitles": {
+      "file": "voice/p-subtitles.mp3",
+      "ms": 1097
+    },
+    "On, every spoken line is written at the foot of the screen": {
+      "file": "voice/p-on-every-spoken-line-is-written-at-the-foot-of-the-screen.mp3",
+      "ms": 3187
+    },
+    "Off, the lines are only spoken": {
+      "file": "voice/p-off-the-lines-are-only-spoken.mp3",
       "ms": 1933
     },
     "Announcements": {
@@ -3911,6 +4003,14 @@
       "file": "voice/p-the-road-keeps-still.mp3",
       "ms": 1358
     },
+    "The real songs, then.": {
+      "file": "voice/p-the-real-songs-then.mp3",
+      "ms": 1280
+    },
+    "My own little tunes, made on the spot.": {
+      "file": "voice/p-my-own-little-tunes-made-on-the-spot.mp3",
+      "ms": 2142
+    },
     "Your pad stays quiet.": {
       "file": "voice/p-your-pad-stays-quiet.mp3",
       "ms": 1280
@@ -4018,6 +4118,18 @@
     "Wick. Let the others pass.": {
       "file": "voice/p-wick-let-the-others-pass.mp3",
       "ms": 1724
+    },
+    "Or stay": {
+      "file": "voice/p-or-stay.mp3",
+      "ms": 862
+    },
+    "Press to switch to": {
+      "file": "voice/p-press-to-switch-to.mp3",
+      "ms": 1358
+    },
+    "Wait to stay on": {
+      "file": "voice/p-wait-to-stay-on.mp3",
+      "ms": 1280
     }
   },
   "grunts": {}
