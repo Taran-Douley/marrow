@@ -190,8 +190,63 @@ function paintStatic(c: CanvasRenderingContext2D, l: Layout, pal: MapPalette, sc
   drawCartouche(c, l.cartouche, 'Grimsby Hollow', 'The road of seven lanterns', pal, Math.min(scale, 1.15));
 }
 
+/**
+ * The map is many small ink drawings, plates and a card, and almost none of it changes between frames
+ * (only the lanterns' breath and the ghost's bob). So the whole frame is painted into one offscreen canvas and
+ * copied to the screen; it is repainted when anything on it changes, and otherwise at 20 Hz for the animation.
+ */
+const MAP_TICK_MS = 50;
+let mapLayer: { canvas: HTMLCanvasElement; c: CanvasRenderingContext2D; res: number; key: string } | null = null;
+
+function mapKey(profile: Profile, state: MapState): string {
+  const m = state.menu;
+  const tick = profile.reducedMotion ? 0 : Math.floor(state.nowMs / MAP_TICK_MS);
+  return [
+    tick,
+    profile.theme,
+    profile.palette,
+    profile.textScale,
+    profile.reducedMotion ? 1 : 0,
+    state.progress.cleared.join(','),
+    state.selected,
+    state.view ?? 'map',
+    state.itemFocus ?? 0,
+    state.hover ?? '',
+    state.hint ?? '',
+    m ? `${m.x},${m.y},${m.width},${m.height}` : '',
+    state.far ? JSON.stringify(state.far) : '',
+  ].join('|');
+}
+
 /** The story map, or the items view. */
 export function drawMap(ctx: CanvasRenderingContext2D, profile: Profile, state: MapState): void {
+  const scale = (typeof ctx.getTransform === 'function' ? ctx.getTransform()?.a : 0) ?? 0;
+  if (typeof document === 'undefined' || !(scale > 0)) return drawMapLive(ctx, profile, state);
+  const res = Math.max(1, Math.min(2, Math.round(scale * 2) / 2));
+  try {
+    if (!mapLayer || mapLayer.res !== res) {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(MAP_WIDTH * res);
+      canvas.height = Math.round(MAP_HEIGHT * res);
+      const c = canvas.getContext('2d');
+      if (!c || typeof c.drawImage !== 'function') return drawMapLive(ctx, profile, state);
+      mapLayer = { canvas, c, res, key: '' };
+    }
+    const key = mapKey(profile, state);
+    if (mapLayer.key !== key) {
+      const c = mapLayer.c;
+      c.setTransform(res, 0, 0, res, 0, 0);
+      c.clearRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
+      drawMapLive(c, profile, state);
+      mapLayer.key = key;
+    }
+    ctx.drawImage(mapLayer.canvas, 0, 0, MAP_WIDTH, MAP_HEIGHT);
+  } catch {
+    drawMapLive(ctx, profile, state);
+  }
+}
+
+function drawMapLive(ctx: CanvasRenderingContext2D, profile: Profile, state: MapState): void {
   const theme = themeFor(profile.theme, profile.palette);
   const flat = profile.theme === 'high-contrast';
   const pal = mapPalette(flat, theme.focus);

@@ -82,7 +82,8 @@ import {
   type Size,
 } from './runs';
 import { drawNoiseMeter, gutterDark } from './risk-view';
-import { caughtType, openingLines, relicLineType } from './story';
+import { beatPanel, caughtType, openingLines, relicLineType } from './story';
+import { drawSeancePanel, seanceBed } from './story-art';
 import { HEIGHT, WIDTH, drawScene } from './scene';
 import { createView3d, type View3d } from './view3d';
 
@@ -345,6 +346,9 @@ function emit(event: SemanticEvent, now: number): void {
   }
   const sent = toPlayer(shown.type, commands);
   adapter.perform(inside ? sent : withAcoustics(sent, placeNow().acoustics), { now, rate: 1 }, profile);
+  // A key beat of the story (a relic found, the ritual, the escape): its storybook panel while Mabel tells it.
+  const panel = beatPanel(event.type, Number(event.data?.found));
+  if (panel) beat = { panel, at: real, until: real + spokenMs(event) + BEAT_LINGER_MS };
   if (shown.type === 'walk-step' && placeNow().floor === 'wood' && Math.random() < 0.18) {
     adapter.perform(withAcoustics(kit.render({ type: 'board-creak', at: shown.at + 0.05 }, profile), PASSAGE.acoustics), { now, rate: 1 }, profile);
   }
@@ -383,6 +387,33 @@ const tale = createStory({
   speaking: () => adapter.speaking(),
   stop: () => adapter.cancelPending({ silence: true }),
 });
+/** A key beat's storybook panel, shown over the house while its line is said, and a moment after. */
+let beat: { panel: string; at: number; until: number } | null = null;
+const BEAT_LINGER_MS = 1200;
+/** The sound bed of the panel on screen (story-art.ts): what the picture shows, in sound, for every player. */
+let bed: { key: string; ms: number } | null = null;
+function storySounds(panel: string | null, sinceMs: number, key: string): void {
+  if (!panel || !unlocked) {
+    bed = null;
+    return;
+  }
+  if (bed?.key !== key) bed = { key, ms: -1 };
+  const sounds = seanceBed(panel, bed.ms, sinceMs, profile.volume.music);
+  bed.ms = sinceMs;
+  if (sounds.length > 0) adapter.perform(sounds, { now: 0, rate: 1 }, profile);
+}
+/** The panel on screen now, if any: the opening's scene, or a key beat. */
+function panelNow(real: number): { panel: string; since: number; alpha: number; key: string } | null {
+  const told = opening ? tale.view() : null;
+  if (told?.line.panel) return { panel: told.line.panel, since: real - told.sceneAt, alpha: 1, key: `s${told.sceneAt}` };
+  if (beat && real < beat.until) {
+    // A beat fades in and out over half a second (it is simply there with reduced motion), never a flash.
+    const fade = profile.reducedMotion ? 1 : Math.min(1, (real - beat.at) / 500, (beat.until - real) / 500);
+    return { panel: beat.panel, since: real - beat.at, alpha: Math.max(0, fade), key: `b${beat.at}` };
+  }
+  return null;
+}
+
 /** The opening is being told: the walk is made but its clock stands still. */
 let opening = false;
 let openingFrom = 0;
@@ -742,6 +773,7 @@ function start(): void {
   walkDirect = directNow();
   radar.clear();
   markedWay = null;
+  beat = null;
   heartAt = -Infinity;
   paused = false;
   skew = 0;
@@ -1124,7 +1156,7 @@ function escape(): void {
   const now = performance.now();
   if (menus.top() && menus.depth() > 1) return menus.back(now);
   if (paused) return resume();
-  if (opening) return endOpening(); // Escape skips the rest of the opening
+  if (opening) return void tale.skipScene(now); // Escape skips the scene being told (its last scene ends the opening)
   if (mode === 'playing' && walk) return pause();
   toMenu();
 }
@@ -1294,6 +1326,8 @@ function frame(): void {
   if (mode === 'perk') perkTick(now);
   if (mode === 'menu' || paused || menus.top()) menus.tick(real);
   if (opening) tale.tick(real);
+  const sounding = panelNow(real);
+  storySounds(sounding?.panel ?? null, sounding?.since ?? 0, sounding?.key ?? '');
   if (walk && mode === 'playing' && !paused && !opening) {
     walk.advance(now);
     snapshot = walk.snapshot();
@@ -1337,6 +1371,9 @@ function frame(): void {
       drawHeart(ctx!, 172, HEIGHT - 196, real - heartAt, profile.reducedMotion, DIRECT_COLOURS);
       drawKeyPrompts(ctx!, keyHints(here, snapshot.phase === 'hidden'), WIDTH - 16 - 196, 190, DIRECT_COLOURS);
     }
+    // A story scene or a key beat: its storybook panel over the house, the words as the subtitle line below.
+    const shownPanel = !onList && !paused ? panelNow(real) : null;
+    if (shownPanel) drawSeancePanel(ctx!, profile, shownPanel.panel, shownPanel.since, real, shownPanel.alpha);
     // The title and its menus have their own scene; the pause menu is laid over the held house.
     if (onList) menuHits = drawMenuLayer(ctx!, profile, menus.view(), real);
     else if (paused && menus.view()) menuHits = drawPauseLayer(ctx!, profile, menus.view()!, real);

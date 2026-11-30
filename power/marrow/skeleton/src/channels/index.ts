@@ -167,6 +167,9 @@ function plainLine(ctx: Context, event: SemanticEvent): string | undefined {
       const move = dataString(event, 'move');
       return phrase(move === 'flip' ? 'portalFlip' : move === 'switch' ? 'portalSwitch' : 'portalJump', {}, ctx.strings);
     }
+    case EVENT_TYPES.ask:
+      // Asked before the countdown: the whole sentence, or the short form where the numbers are on screen too.
+      return gateWords(ctx, event, dataBool(event, 'short') ? 'gateShort' : 'gateAsk');
     default:
       return undefined;
   }
@@ -181,7 +184,7 @@ function heard(priority: Priority | undefined, profile: Profile): boolean {
 }
 
 /** A gate's two numbers in words: "7 or 12?" spoken, "Stay 7 · Switch 12" shown. Undefined when the event is not a gate. */
-function gateWords(ctx: Context, event: SemanticEvent, key: 'gate' | 'gateShort' | 'gateCaption' = 'gate'): string | undefined {
+function gateWords(ctx: Context, event: SemanticEvent, key: 'gate' | 'gateShort' | 'gateCaption' | 'gateAsk' = 'gate'): string | undefined {
   const here = dataNumber(event, 'here');
   const there = dataNumber(event, 'value');
   if (here === undefined || there === undefined) return undefined;
@@ -328,6 +331,8 @@ function speechChannel(base: Context): Channel {
         // read in the short form and never slower than three quarters speed, so they fit the countdown (property 104).
         const reading = gateReading(profile.voiceSpeed);
         const gate = gateWords(ctx, event, reading.key);
+        // Asked already, before the countdown (the `ask` event): the beeps and the caption are enough now.
+        if (gate && dataBool(event, 'asked')) return [];
         if (gate) return speak(gate).map((c) => (c.channel === 'speech' ? { ...c, minSpeed: reading.minSpeed } : c));
         // A lesson's number is spoken every time: it is the question.
         const value = dataNumber(event, 'value');

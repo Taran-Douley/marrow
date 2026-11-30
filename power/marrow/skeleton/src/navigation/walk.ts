@@ -83,6 +83,16 @@ export const NAV_EVENTS = {
   roomEvent: 'room-event',
 } as const;
 
+/** Lines the player must act on: the house holds still while they are said (no step, and the phantom does not move). */
+export const HOLDING_EVENTS: ReadonlySet<string> = new Set<string>([
+  NAV_EVENTS.relic,
+  NAV_EVENTS.ritual,
+  NAV_EVENTS.sealed,
+  NAV_EVENTS.hint,
+  NAV_EVENTS.start,
+  NAV_EVENTS.listen,
+]);
+
 export interface WalkSettings {
   /** Real ms per room walked, by speed. */
   stepMs: Record<Speed, number>;
@@ -341,6 +351,8 @@ export function createWalk(options: WalkOptions): Walk {
   let junction: { cell: Cell; facing: Dir } | null = null;
   // One spoken line between two crossings, and the options wait until it has been heard.
   let busyUntil = options.startMs + (options.quietMs ?? 0);
+  /** The house holds still (no step, no phantom turn) until this time, while words the player must act on are said. */
+  let stillUntil = busyUntil;
   let spokeThisLeg = false;
   /** What the last phantom line said, so the same far-off news is not repeated at every stop. */
   let lastCall: { range: number; mode: PhantomState['mode'] | '' } = { range: -1, mode: '' };
@@ -360,6 +372,9 @@ export function createWalk(options: WalkOptions): Walk {
     // Note how long this event will be spoken for, so nothing is read over it.
     const ms = options.speechMs?.(event) ?? 0;
     if (ms > 0) busyUntil = Math.max(busyUntil, nowMs + offsetSec * 1000) + ms;
+    // Words the player must act on (a relic found, the ritual, a hint, the sealed door, an introduction): the house holds
+    // still until they have been said, so the phantom never moves while Mabel is explaining.
+    if (ms > 0 && HOLDING_EVENTS.has(type)) stillUntil = Math.max(stillUntil, busyUntil);
   };
   /** Send a line after anything still being said. */
   const sendAfter = (type: string, data: Record<string, unknown> | undefined, nowMs: number): void =>
@@ -790,6 +805,11 @@ export function createWalk(options: WalkOptions): Walk {
 
   return {
     advance(nowMs) {
+      // Mabel is explaining something to act on: the next step, and the phantom's next turn while hidden, wait for her.
+      if (nowMs < stillUntil) {
+        nextStepAt = Math.max(nextStepAt, stillUntil);
+        nextTickAt = Math.max(nextTickAt, stillUntil);
+      }
       if (phase === 'walking') {
         let guard = 0;
         while (phase === 'walking' && nowMs >= nextStepAt && guard++ < 50) {

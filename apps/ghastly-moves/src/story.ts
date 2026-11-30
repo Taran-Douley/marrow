@@ -22,8 +22,12 @@ export interface StoryText {
 
 const line = (full: string, plain: string): StoryText => ({ full, plain });
 
-/** The opening, said once before the first stage. */
+/** The opening, said once before the first stage, as five illustrated scenes. */
 export const OPENING: Record<string, StoryText> = {
+  'open-0': line(
+    'Once, Grimsby Hollow was full of soft lights. Tonight the wind moves through its empty streets, past dark windows.',
+    'Grimsby Hollow was once full of lights. Tonight its streets are empty and dark.',
+  ),
   'open-1': line(
     'Every soul in Grimsby Hollow has gone home to the Above: a city of light high over the hills. Every soul but one.',
     'Everyone in Grimsby Hollow has gone to the Above. The Above is a city of light. Only you are left.',
@@ -32,9 +36,17 @@ export const OPENING: Record<string, StoryText> = {
     'You are Wick, a small ghost with a lantern and a stubborn heart, and tonight the gate to the Above is open, just for an hour.',
     'You are Wick, a small ghost with a lantern. Tonight the gate to the Above is open for one hour.',
   ),
+  'open-2b': line(
+    'Far up on the hill, the gate glows gold, and a bell rings once, calling you home.',
+    'The gate glows gold on the hill. A bell rings. It calls you home.',
+  ),
   'open-3': line(
     'But seven keepers stand on the road. Each one has stolen a piece of the light, and each one wants you to stay down here, in the dark, forever.',
     'Seven keepers stand on the road. They stole the light. They want you to stay in the dark.',
+  ),
+  'open-3b': line(
+    'You can see them from here: seven dark shapes on the road, each clutching a stolen spark.',
+    'You can see them on the road. Each one holds a stolen spark.',
   ),
   'open-4': line(
     'The road is paved with stones, and every stone is carved with a number. Only the true numbers hold your weight. The rest are lies, and lies crumble.',
@@ -92,6 +104,20 @@ export const STAGE_LINES: Record<number, StoryText> = {
   ),
 };
 
+/**
+ * Before each stage, the picture first: a few words of the place, said over its storybook panel, before its rule
+ * (STAGE_LINES), which is the line the player needs.
+ */
+export const STAGE_SCENES: Record<number, StoryText> = {
+  1: line('The road begins in a pumpkin patch, where carved faces grin in the dark.', 'The road starts in a pumpkin patch. Faces grin in the dark.'),
+  2: line('Worn stone steps spiral down into a crypt, where candles shiver in the cold.', 'Stone steps go down into a cold crypt. Candles shiver.'),
+  3: line('The road winds into the Whispering Woods, where the leaves hiss secrets.', 'Next come the Whispering Woods. The trees whisper.'),
+  4: line('At the edge of the woods stands the Old Gate, groaning on its rusted hinges.', 'The Old Gate stands at the edge of the woods.'),
+  5: line('Up the river, the Haunted Mill still turns, and flour dust drifts like snow.', 'The old mill still turns. Flour dust falls like snow.'),
+  6: line('In the deep hollow, pale lights blink inside a great dead tree, like eyes.', 'Pale lights blink inside a great dead tree.'),
+  7: line('And at last, Midnight Manor, its windows burning red as the clock nears twelve.', 'At last, Midnight Manor. The clock will soon strike twelve.'),
+};
+
 /** When each boss appears, said by the narrator before the boss's own words (its taunt). */
 export const BOSS_ARRIVES: Record<number, StoryText> = {
   1: line('The Pumpkin King rises from the vines, swollen with your light.', 'The Pumpkin King rises from the vines.'),
@@ -144,6 +170,7 @@ export function storyEvents(): Record<string, EventPresentation> {
   for (const [id, text] of Object.entries(CONTROLS)) events[`story-controls-${id}`] = told(text);
   for (const [id, text] of Object.entries(SECRET)) events[`story-${id}`] = told(text);
   for (const [id, text] of Object.entries(STAGE_LINES)) events[`story-stage-${id}`] = told(text);
+  for (const [id, text] of Object.entries(STAGE_SCENES)) events[`story-place-${id}`] = told(text);
   for (const [id, text] of Object.entries(BOSS_ARRIVES)) events[`story-boss-${id}`] = told(text);
   for (const [id, text] of Object.entries(BOSS_THROWS)) events[`story-throws-${id}`] = told(text);
   events['story-rules'] = told(BOSS_RULES);
@@ -167,19 +194,30 @@ export function controlsVersion(profile: Pick<Profile, 'picture'>, direct: boole
 
 const types = (...ids: string[]): StoryLine[] => ids.map((id) => ({ type: `story-${id}` }));
 
+/** Lines told as one scene, over one storybook panel (story-art.ts draws it). */
+const scene = (name: string, panel: string, lines: StoryLine[]): StoryLine[] => lines.map((l) => ({ ...l, scene: name, panel }));
+
 /**
- * The lines of the opening. The first time it is the whole opening; after that, only the control line.
- * It is told before the first stage; the stage's own line follows it.
+ * The lines of the opening, as five illustrated scenes: Grimsby Hollow empty under the dark; the gate of the Above on
+ * its hill; the seven keepers on the road; the stones carved with numbers (and how to leap them); the lantern's secret.
+ * The first time it is the whole opening; after that, only the control line, over the stones. It is told before the
+ * first stage; the stage's own scene follows it.
  */
 export function openingLines(profile: Pick<Profile, 'picture'>, direct: boolean, firstTime: boolean): StoryLine[] {
   const controls: StoryLine = { type: `story-controls-${controlsVersion(profile, direct)}` };
-  if (!firstTime) return [controls];
-  return [...types('open-1', 'open-2', 'open-3', 'open-4'), controls, ...types('secret-1', 'secret-2')];
+  if (!firstTime) return scene('stones', 'stones', [controls]);
+  return [
+    ...scene('hollow', 'hollow', types('open-0', 'open-1')),
+    ...scene('gate', 'gate', types('open-2', 'open-2b')),
+    ...scene('keepers', 'keepers', types('open-3', 'open-3b')),
+    ...scene('stones', 'stones', [...types('open-4'), controls]),
+    ...scene('lantern', 'lantern', types('secret-1', 'secret-2')),
+  ];
 }
 
-/** What is said as a stage begins: its story line, then the invitation to begin. */
+/** What is said as a stage begins, over the place's panel: the picture of the place, its rule, then the invitation. */
 export function stageLines(stageId: number, rule: string): StoryLine[] {
-  return [{ type: `story-stage-${stageId}` }, { type: 'story-card', data: { rule } }];
+  return scene(`stage-${stageId}`, `stage-${stageId}`, [{ type: `story-place-${stageId}` }, { type: `story-stage-${stageId}` }, { type: 'story-card', data: { rule } }]);
 }
 
 /**
@@ -204,7 +242,7 @@ export function bossLines(
 
 /** What is said when a boss is beaten: the keeper falls, then the item (the game's own boss-won line). */
 export function afterBossLines(won: { boss: string; item: string; blurb: string }): StoryLine[] {
-  return [{ type: 'story-after' }, { type: 'boss-won', data: won }];
+  return scene('light', 'light', [{ type: 'story-after' }, { type: 'boss-won', data: won }]);
 }
 
 /** The ending, over the lit Above. */

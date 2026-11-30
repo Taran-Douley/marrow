@@ -211,7 +211,7 @@ export function createWebAdapter(options: WebAdapterOptions): WebAdapter {
   let audio: SoundPlayer | undefined;
   const getAudio = (): SoundPlayer | undefined => {
     if (audio) return audio;
-    const ctx = options.audioContext ?? (typeof AudioContext !== 'undefined' ? new AudioContext() : undefined);
+    const ctx = options.audioContext ?? (typeof AudioContext !== 'undefined' ? new AudioContext({ latencyHint: 'playback' }) : undefined);
     if (ctx) {
       audio = createSoundPlayer(ctx, options.sound);
       audio.gentle(gentleNow);

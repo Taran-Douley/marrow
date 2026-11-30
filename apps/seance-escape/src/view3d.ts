@@ -159,7 +159,7 @@ export function createView3d(canvas: HTMLCanvasElement, maze: Maze, rooms?: read
   } catch {
     return null;
   }
-  renderer.setPixelRatio(Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, 2));
+  renderer.setPixelRatio(Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, 1.5));
   renderer.setSize(canvas.width, canvas.height, false);
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;

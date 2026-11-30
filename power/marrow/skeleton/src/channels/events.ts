@@ -28,6 +28,11 @@ export const EVENT_TYPES = {
   portal: 'portal',
   /** The coach's heads-up before a countdown. data: { object, move, value?, here? } */
   coach: 'coach',
+  /**
+   * A number gate's choice, asked before its countdown so the words are heard in full before the first beep (the
+   * run slows its clock if they would not fit). data: { index, here, value, short? }: short asks in the short form.
+   */
+  ask: 'ask',
 } as const;
 
 export type FallReason = 'early' | 'late' | 'none' | 'wrong';
