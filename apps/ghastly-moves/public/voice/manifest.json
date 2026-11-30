@@ -1,0 +1,450 @@
+{
+  "version": 1,
+  "lines": {
+    "Stone ahead.": {
+      "file": "voice/stone-ahead.mp3",
+      "ms": 1097
+    },
+    "Early.": {
+      "file": "voice/early.mp3",
+      "ms": 758
+    },
+    "Late.": {
+      "file": "voice/late.mp3",
+      "ms": 758
+    },
+    "Missed.": {
+      "file": "voice/missed.mp3",
+      "ms": 862
+    },
+    "Hurt.": {
+      "file": "voice/hurt.mp3",
+      "ms": 758
+    },
+    "Level complete.": {
+      "file": "voice/level-complete.mp3",
+      "ms": 993
+    },
+    "Perfect": {
+      "file": "voice/perfect.mp3",
+      "ms": 1045
+    },
+    "Wrong number.": {
+      "file": "voice/wrong-number.mp3",
+      "ms": 993
+    },
+    "Jump mode. Press to jump.": {
+      "file": "voice/jump-mode-press-to-jump.mp3",
+      "ms": 1411
+    },
+    "Too early.": {
+      "file": "voice/too-early.mp3",
+      "ms": 758
+    },
+    "Too late.": {
+      "file": "voice/too-late.mp3",
+      "ms": 888
+    },
+    "You did not press.": {
+      "file": "voice/you-did-not-press.mp3",
+      "ms": 1358
+    },
+    "Level done.": {
+      "file": "voice/level-done.mp3",
+      "ms": 940
+    },
+    "Not that one.": {
+      "file": "voice/not-that-one.mp3",
+      "ms": 993
+    },
+    "Now press to jump.": {
+      "file": "voice/now-press-to-jump.mp3",
+      "ms": 1123
+    },
+    "Every soul in Grimsby Hollow has gone home to the Above: a city of light high over the hills. Every soul but one.": {
+      "file": "voice/every-soul-in-grimsby-hollow-has-gone-home-to-the-above-a-city-of-light-high-over-the-hills-every-soul-but-one.mp3",
+      "ms": 6478
+    },
+    "Everyone in Grimsby Hollow has gone to the Above. The Above is a city of light. Only you are left.": {
+      "file": "voice/everyone-in-grimsby-hollow-has-gone-to-the-above-the-above-is-a-city-of-light-only-you-are-left.mp3",
+      "ms": 5773
+    },
+    "You are Wick, a small ghost with a lantern and a stubborn heart, and tonight the gate to the Above is open, just for an hour.": {
+      "file": "voice/you-are-wick-a-small-ghost-with-a-lantern-and-a-stubborn-heart-and-tonight-the-gate-to-the-above-is-open-just-for-an-hou.mp3",
+      "ms": 6008
+    },
+    "You are Wick, a small ghost with a lantern. Tonight the gate to the Above is open for one hour.": {
+      "file": "voice/you-are-wick-a-small-ghost-with-a-lantern-tonight-the-gate-to-the-above-is-open-for-one-hour.mp3",
+      "ms": 5355
+    },
+    "But seven keepers stand on the road. Each one has stolen a piece of the light, and each one wants you to stay down here, in the dark, forever.": {
+      "file": "voice/but-seven-keepers-stand-on-the-road-each-one-has-stolen-a-piece-of-the-light-and-each-one-wants-you-to-stay-down-here-in.mp3",
+      "ms": 8464
+    },
+    "Seven keepers stand on the road. They stole the light. They want you to stay in the dark.": {
+      "file": "voice/seven-keepers-stand-on-the-road-they-stole-the-light-they-want-you-to-stay-in-the-dark.mp3",
+      "ms": 4650
+    },
+    "The road is paved with stones, and every stone is carved with a number. Only the true numbers hold your weight. The rest are lies, and lies crumble.": {
+      "file": "voice/the-road-is-paved-with-stones-and-every-stone-is-carved-with-a-number-only-the-true-numbers-hold-your-weight-the-rest-ar.mp3",
+      "ms": 8699
+    },
+    "The road is made of stones. Each stone has a number. True numbers hold you up. The others crumble.": {
+      "file": "voice/the-road-is-made-of-stones-each-stone-has-a-number-true-numbers-hold-you-up-the-others-crumble.mp3",
+      "ms": 6243
+    },
+    "When a stone comes, it hums three times. On the fourth beat, press Space, click, or tap, and you'll leap. Leap the true numbers. Let the lies roll past.": {
+      "file": "voice/when-a-stone-comes-it-hums-three-times-on-the-fourth-beat-press-space-click-or-tap-and-you-ll-leap-leap-the-true-numbers.mp3",
+      "ms": 9953
+    },
+    "A stone hums three times. Then press Space, click, or tap. You jump. Jump on the true numbers. Let the others pass.": {
+      "file": "voice/a-stone-hums-three-times-then-press-space-click-or-tap-you-jump-jump-on-the-true-numbers-let-the-others-pass.mp3",
+      "ms": 7131
+    },
+    "When a stone comes, it hums three times. On the fourth beat, press your switch, and you'll leap. Leap the true numbers. Let the lies roll past.": {
+      "file": "voice/when-a-stone-comes-it-hums-three-times-on-the-fourth-beat-press-your-switch-and-you-ll-leap-leap-the-true-numbers-let-th.mp3",
+      "ms": 10005
+    },
+    "A stone hums three times. Then press your switch. You jump. Jump on the true numbers. Let the others pass.": {
+      "file": "voice/a-stone-hums-three-times-then-press-your-switch-you-jump-jump-on-the-true-numbers-let-the-others-pass.mp3",
+      "ms": 7314
+    },
+    "Listen. Each stone hums three times as it comes, a low hum for a grave and a high chime for a fence. On the fourth beat, press, and you'll leap. Leap the true numbers. Let the lies roll past.": {
+      "file": "voice/listen-each-stone-hums-three-times-as-it-comes-a-low-hum-for-a-grave-and-a-high-chime-for-a-fence-on-the-fourth-beat-pre.mp3",
+      "ms": 13218
+    },
+    "Listen. Each stone hums three times. A low hum is a grave. A high chime is a fence. Then press. You jump. Jump on the true numbers. Let the others pass.": {
+      "file": "voice/listen-each-stone-hums-three-times-a-low-hum-is-a-grave-a-high-chime-is-a-fence-then-press-you-jump-jump-on-the-true-num.mp3",
+      "ms": 10971
+    },
+    "And here is the secret the keepers don't want you to know: every leap on the beat lights your lantern brighter, and every keeper flinches from that light.": {
+      "file": "voice/and-here-is-the-secret-the-keepers-don-t-want-you-to-know-every-leap-on-the-beat-lights-your-lantern-brighter-and-every-.mp3",
+      "ms": 7784
+    },
+    "Every jump on the beat makes your lantern brighter. The keepers hate the light.": {
+      "file": "voice/every-jump-on-the-beat-makes-your-lantern-brighter-the-keepers-hate-the-light.mp3",
+      "ms": 4153
+    },
+    "Clear their stones, and you strike them. Ready, Wick? The hour has begun.": {
+      "file": "voice/clear-their-stones-and-you-strike-them-ready-wick-the-hour-has-begun.mp3",
+      "ms": 4859
+    },
+    "Clear their stones to hurt them. Ready, Wick? Go.": {
+      "file": "voice/clear-their-stones-to-hurt-them-ready-wick-go.mp3",
+      "ms": 2952
+    },
+    "The first keeper grows fat on stolen light in the pumpkin patch. Here, only even numbers are true.": {
+      "file": "voice/the-first-keeper-grows-fat-on-stolen-light-in-the-pumpkin-patch-here-only-even-numbers-are-true.mp3",
+      "ms": 5486
+    },
+    "The first keeper is in the pumpkin patch. Only even numbers are true here.": {
+      "file": "voice/the-first-keeper-is-in-the-pumpkin-patch-only-even-numbers-are-true-here.mp3",
+      "ms": 4284
+    },
+    "Down the cold steps, the dead keep count in fives. A portal waits on the stairs: when you hear it hum, a press flips you to the ceiling.": {
+      "file": "voice/down-the-cold-steps-the-dead-keep-count-in-fives-a-portal-waits-on-the-stairs-when-you-hear-it-hum-a-press-flips-you-to-.mp3",
+      "ms": 7628
+    },
+    "The dead count in fives on the cold steps. A portal hums on the stairs. Press, and you flip to the ceiling.": {
+      "file": "voice/the-dead-count-in-fives-on-the-cold-steps-a-portal-hums-on-the-stairs-press-and-you-flip-to-the-ceiling.mp3",
+      "ms": 6949
+    },
+    "The trees whisper threes. Where the path splits in two, press to take the other path, or stay on yours.": {
+      "file": "voice/the-trees-whisper-threes-where-the-path-splits-in-two-press-to-take-the-other-path-or-stay-on-yours.mp3",
+      "ms": 6531
+    },
+    "The trees whisper threes. The path splits in two. Press to switch paths, or wait to stay.": {
+      "file": "voice/the-trees-whisper-threes-the-path-splits-in-two-press-to-switch-paths-or-wait-to-stay.mp3",
+      "ms": 5773
+    },
+    "The gate opens only for fours and sixes. Jumps, flips and paths, all in one song.": {
+      "file": "voice/the-gate-opens-only-for-fours-and-sixes-jumps-flips-and-paths-all-in-one-song.mp3",
+      "ms": 4702
+    },
+    "The gate opens for fours and sixes. You jump, flip, and pick paths.": {
+      "file": "voice/the-gate-opens-for-fours-and-sixes-you-jump-flip-and-pick-paths.mp3",
+      "ms": 3683
+    },
+    "The mill wheel grinds out squares: a number times itself.": {
+      "file": "voice/the-mill-wheel-grinds-out-squares-a-number-times-itself.mp3",
+      "ms": 3030
+    },
+    "The mill wheel makes squares: a number times itself.": {
+      "file": "voice/the-mill-wheel-makes-squares-a-number-times-itself.mp3",
+      "ms": 3318
+    },
+    "Deep in the hollow tree live the sevens, the trickiest of all.": {
+      "file": "voice/deep-in-the-hollow-tree-live-the-sevens-the-trickiest-of-all.mp3",
+      "ms": 3318
+    },
+    "The sevens live in the hollow tree. They are the hardest.": {
+      "file": "voice/the-sevens-live-in-the-hollow-tree-they-are-the-hardest.mp3",
+      "ms": 3370
+    },
+    "The last door before the Above. Only primes may pass: numbers that share with nothing but one and themselves.": {
+      "file": "voice/the-last-door-before-the-above-only-primes-may-pass-numbers-that-share-with-nothing-but-one-and-themselves.mp3",
+      "ms": 6243
+    },
+    "This is the last door before the Above. Only primes can pass. A prime can only be shared by one and itself.": {
+      "file": "voice/this-is-the-last-door-before-the-above-only-primes-can-pass-a-prime-can-only-be-shared-by-one-and-itself.mp3",
+      "ms": 6713
+    },
+    "The Pumpkin King rises from the vines, swollen with your light.": {
+      "file": "voice/the-pumpkin-king-rises-from-the-vines-swollen-with-your-light.mp3",
+      "ms": 3135
+    },
+    "The Pumpkin King rises from the vines.": {
+      "file": "voice/the-pumpkin-king-rises-from-the-vines.mp3",
+      "ms": 2247
+    },
+    "The Bone Warden rattles his keys.": {
+      "file": "voice/the-bone-warden-rattles-his-keys.mp3",
+      "ms": 1933
+    },
+    "The Moss Witch cackles from her mound.": {
+      "file": "voice/the-moss-witch-cackles-from-her-mound.mp3",
+      "ms": 2064
+    },
+    "The Gatekeeper stamps his iron boots.": {
+      "file": "voice/the-gatekeeper-stamps-his-iron-boots.mp3",
+      "ms": 2064
+    },
+    "The Spider Miller drops on a silver thread.": {
+      "file": "voice/the-spider-miller-drops-on-a-silver-thread.mp3",
+      "ms": 2299
+    },
+    "The Hollow Wraith drifts out of the dark.": {
+      "file": "voice/the-hollow-wraith-drifts-out-of-the-dark.mp3",
+      "ms": 2142
+    },
+    "Count Vexar sweeps down the stairs.": {
+      "file": "voice/count-vexar-sweeps-down-the-stairs.mp3",
+      "ms": 2064
+    },
+    "When he raises his arms, a bomb will lob high. When he crouches low, it will roll.": {
+      "file": "voice/when-he-raises-his-arms-a-bomb-will-lob-high-when-he-crouches-low-it-will-roll.mp3",
+      "ms": 4336
+    },
+    "He raises his arms: a bomb flies high. He crouches low: a bomb rolls.": {
+      "file": "voice/he-raises-his-arms-a-bomb-flies-high-he-crouches-low-a-bomb-rolls.mp3",
+      "ms": 5642
+    },
+    "Every true number you leap strikes the keeper. A wrong press makes them laugh, and gives them strength. Listen to the sound before each throw: it tells you what's coming.": {
+      "file": "voice/every-true-number-you-leap-strikes-the-keeper-a-wrong-press-makes-them-laugh-and-gives-them-strength-listen-to-the-sound.mp3",
+      "ms": 10005
+    },
+    "A true number you jump hurts the keeper. A wrong press makes the keeper laugh. Listen to the sound before each throw. It tells you what is coming.": {
+      "file": "voice/a-true-number-you-jump-hurts-the-keeper-a-wrong-press-makes-the-keeper-laugh-listen-to-the-sound-before-each-throw-it-te.mp3",
+      "ms": 7993
+    },
+    "The keeper falls, and a piece of the light comes home to your lantern. The road climbs higher.": {
+      "file": "voice/the-keeper-falls-and-a-piece-of-the-light-comes-home-to-your-lantern-the-road-climbs-higher.mp3",
+      "ms": 4702
+    },
+    "The keeper falls. A piece of light comes back to your lantern. The road goes higher.": {
+      "file": "voice/the-keeper-falls-a-piece-of-light-comes-back-to-your-lantern-the-road-goes-higher.mp3",
+      "ms": 5355
+    },
+    "Count Vexar crumbles into a swarm of bats, and the last piece of light flies home. Your lantern blazes like a small sun.": {
+      "file": "voice/count-vexar-crumbles-into-a-swarm-of-bats-and-the-last-piece-of-light-flies-home-your-lantern-blazes-like-a-small-sun.mp3",
+      "ms": 6113
+    },
+    "Count Vexar turns into bats. The last piece of light flies home. Your lantern shines like a small sun.": {
+      "file": "voice/count-vexar-turns-into-bats-the-last-piece-of-light-flies-home-your-lantern-shines-like-a-small-sun.mp3",
+      "ms": 6060
+    },
+    "Above you, the gate of the Above swings open, and every lantern in Grimsby Hollow lights at once. Welcome home, Wick.": {
+      "file": "voice/above-you-the-gate-of-the-above-swings-open-and-every-lantern-in-grimsby-hollow-lights-at-once-welcome-home-wick.mp3",
+      "ms": 6478
+    },
+    "The gate of the Above opens. Every lantern in Grimsby Hollow lights up. Welcome home, Wick.": {
+      "file": "voice/the-gate-of-the-above-opens-every-lantern-in-grimsby-hollow-lights-up-welcome-home-wick.mp3",
+      "ms": 5355
+    },
+    "New best.": {
+      "file": "voice/new-best.mp3",
+      "ms": 1045
+    },
+    "Ghastly Moves. Press any key to start. Escape comes back here.": {
+      "file": "voice/ghastly-moves-press-any-key-to-start-escape-comes-back-here.mp3",
+      "ms": 3631
+    },
+    "Ghastly Moves. Press any key to start.": {
+      "file": "voice/ghastly-moves-press-any-key-to-start.mp3",
+      "ms": 1933
+    },
+    "Press any key to begin.": {
+      "file": "voice/press-any-key-to-begin.mp3",
+      "ms": 1515
+    },
+    "Lobbed bomb ahead.": {
+      "file": "voice/lobbed-bomb-ahead.mp3",
+      "ms": 1306
+    },
+    "Rolled bomb ahead.": {
+      "file": "voice/rolled-bomb-ahead.mp3",
+      "ms": 1306
+    },
+    "Lobbed.": {
+      "file": "voice/lobbed.mp3",
+      "ms": 627
+    },
+    "Rolled.": {
+      "file": "voice/rolled.mp3",
+      "ms": 810
+    },
+    "Spike ahead.": {
+      "file": "voice/spike-ahead.mp3",
+      "ms": 1228
+    },
+    "Flip mode. Press to flip.": {
+      "file": "voice/flip-mode-press-to-flip.mp3",
+      "ms": 1411
+    },
+    "Now press to flip.": {
+      "file": "voice/now-press-to-flip.mp3",
+      "ms": 1306
+    },
+    "Thrown bone ahead.": {
+      "file": "voice/thrown-bone-ahead.mp3",
+      "ms": 1306
+    },
+    "Rolling skull ahead.": {
+      "file": "voice/rolling-skull-ahead.mp3",
+      "ms": 1280
+    },
+    "Bones.": {
+      "file": "voice/bones.mp3",
+      "ms": 705
+    },
+    "Skulls.": {
+      "file": "voice/skulls.mp3",
+      "ms": 940
+    },
+    "Gate ahead.": {
+      "file": "voice/gate-ahead.mp3",
+      "ms": 1045
+    },
+    "Gates. Yours first. Press to switch.": {
+      "file": "voice/gates-yours-first-press-to-switch.mp3",
+      "ms": 2194
+    },
+    "Now there are two lanes. Your number is first. Press to change lane.": {
+      "file": "voice/now-there-are-two-lanes-your-number-is-first-press-to-change-lane.mp3",
+      "ms": 4153
+    },
+    "Hex ahead.": {
+      "file": "voice/hex-ahead.mp3",
+      "ms": 758
+    },
+    "Moss ball ahead.": {
+      "file": "voice/moss-ball-ahead.mp3",
+      "ms": 1280
+    },
+    "Hexes.": {
+      "file": "voice/hexes.mp3",
+      "ms": 940
+    },
+    "Moss.": {
+      "file": "voice/moss.mp3",
+      "ms": 888
+    },
+    "Iron ball ahead.": {
+      "file": "voice/iron-ball-ahead.mp3",
+      "ms": 1097
+    },
+    "Spiked mace ahead.": {
+      "file": "voice/spiked-mace-ahead.mp3",
+      "ms": 1358
+    },
+    "Crossbow bolt ahead.": {
+      "file": "voice/crossbow-bolt-ahead.mp3",
+      "ms": 1358
+    },
+    "Iron.": {
+      "file": "voice/iron.mp3",
+      "ms": 705
+    },
+    "Maces.": {
+      "file": "voice/maces.mp3",
+      "ms": 888
+    },
+    "Bolts.": {
+      "file": "voice/bolts.mp3",
+      "ms": 705
+    },
+    "Web ball ahead.": {
+      "file": "voice/web-ball-ahead.mp3",
+      "ms": 1176
+    },
+    "Mill wheel ahead.": {
+      "file": "voice/mill-wheel-ahead.mp3",
+      "ms": 1176
+    },
+    "Spiderling ahead.": {
+      "file": "voice/spiderling-ahead.mp3",
+      "ms": 1228
+    },
+    "Webs.": {
+      "file": "voice/webs.mp3",
+      "ms": 862
+    },
+    "Wheels.": {
+      "file": "voice/wheels.mp3",
+      "ms": 705
+    },
+    "Spiders.": {
+      "file": "voice/spiders.mp3",
+      "ms": 1045
+    },
+    "Wisp ahead.": {
+      "file": "voice/wisp-ahead.mp3",
+      "ms": 1045
+    },
+    "Rotten knot ahead.": {
+      "file": "voice/rotten-knot-ahead.mp3",
+      "ms": 1228
+    },
+    "Icicle ahead.": {
+      "file": "voice/icicle-ahead.mp3",
+      "ms": 1123
+    },
+    "Wisps.": {
+      "file": "voice/wisps.mp3",
+      "ms": 758
+    },
+    "Knots.": {
+      "file": "voice/knots.mp3",
+      "ms": 888
+    },
+    "Icicles.": {
+      "file": "voice/icicles.mp3",
+      "ms": 940
+    },
+    "Blood orb ahead.": {
+      "file": "voice/blood-orb-ahead.mp3",
+      "ms": 1176
+    },
+    "Rolling coffin ahead.": {
+      "file": "voice/rolling-coffin-ahead.mp3",
+      "ms": 1358
+    },
+    "Bat ahead.": {
+      "file": "voice/bat-ahead.mp3",
+      "ms": 758
+    },
+    "Orbs.": {
+      "file": "voice/orbs.mp3",
+      "ms": 810
+    },
+    "Coffins.": {
+      "file": "voice/coffins.mp3",
+      "ms": 888
+    },
+    "Bats.": {
+      "file": "voice/bats.mp3",
+      "ms": 862
+    }
+  },
+  "grunts": {}
+}

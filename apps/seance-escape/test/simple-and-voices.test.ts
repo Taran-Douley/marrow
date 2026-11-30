@@ -205,8 +205,9 @@ describe('R1 Keep it simple in Séance Escape', () => {
     enterHouse(page);
     page.frames(3000);
     const text = page.region().join(' | ');
-    expect(text).toContain('Mabel: ' + MABEL_SIMPLE.intro);
-    expect(text).not.toContain(MABEL.intro);
+    // The opening in plain words (story.ts): short sentences, and not the usual ones.
+    expect(text).toContain('Mabel: Hello, dear. I am Mabel. I was the maid here a long time ago. I never left.');
+    expect(text).not.toContain('Oh! A living visitor');
   });
 
   it('R1.4 a stop reads the ways, then one entry for the rest, and What next? is there', async () => {

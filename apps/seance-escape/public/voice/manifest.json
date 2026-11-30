@@ -1,0 +1,238 @@
+{
+  "version": 1,
+  "lines": {
+    "Pressed a little early.": {
+      "file": "voice/pressed-a-little-early.mp3",
+      "ms": 1411
+    },
+    "Pressed a little late.": {
+      "file": "voice/pressed-a-little-late.mp3",
+      "ms": 1306
+    },
+    "No press.": {
+      "file": "voice/no-press.mp3",
+      "ms": 888
+    },
+    "Hurt.": {
+      "file": "voice/hurt.mp3",
+      "ms": 522
+    },
+    "Level complete.": {
+      "file": "voice/level-complete.mp3",
+      "ms": 1123
+    },
+    "Perfect": {
+      "file": "voice/perfect.mp3",
+      "ms": 993
+    },
+    "Too early.": {
+      "file": "voice/too-early.mp3",
+      "ms": 940
+    },
+    "Too late.": {
+      "file": "voice/too-late.mp3",
+      "ms": 862
+    },
+    "You did not press.": {
+      "file": "voice/you-did-not-press.mp3",
+      "ms": 1411
+    },
+    "Level done.": {
+      "file": "voice/level-done.mp3",
+      "ms": 758
+    },
+    "Oh! A living visitor. Hello, dear. My name is Mabel. I was the maid here, a long, long time ago, and I'm afraid I never quite left.": {
+      "file": "voice/oh-a-living-visitor-hello-dear-my-name-is-mabel-i-was-the-maid-here-a-long-long-time-ago-and-i-m-afraid-i-never-quite-le.mp3",
+      "ms": 10736
+    },
+    "Hello, dear. I am Mabel. I was the maid here a long time ago. I never left.": {
+      "file": "voice/hello-dear-i-am-mabel-i-was-the-maid-here-a-long-time-ago-i-never-left.mp3",
+      "ms": 4624
+    },
+    "You've inherited Hollowmere Manor from a great-aunt you never met. I'm sorry to tell you she didn't leave you the house to be kind. She left you to it.": {
+      "file": "voice/you-ve-inherited-hollowmere-manor-from-a-great-aunt-you-never-met-i-m-sorry-to-tell-you-she-didn-t-leave-you-the-house-t.mp3",
+      "ms": 7680
+    },
+    "You got this house from a great-aunt. She did not give it to be kind.": {
+      "file": "voice/you-got-this-house-from-a-great-aunt-she-did-not-give-it-to-be-kind.mp3",
+      "ms": 3918
+    },
+    "There's a phantom in these halls. It locked the front door the moment you stepped inside, and it is listening for you right now.": {
+      "file": "voice/there-s-a-phantom-in-these-halls-it-locked-the-front-door-the-moment-you-stepped-inside-and-it-is-listening-for-you-righ.mp3",
+      "ms": 7131
+    },
+    "A phantom lives here. It locked the front door. It is listening for you now.": {
+      "file": "voice/a-phantom-lives-here-it-locked-the-front-door-it-is-listening-for-you-now.mp3",
+      "ms": 3605
+    },
+    "The only way out is a séance in reverse. Three relics are hidden in this house: a silver candle, a locket and a planchette. Find all three, ring the great bell in the front hall, and the phantom will be banished.": {
+      "file": "voice/the-only-way-out-is-a-seance-in-reverse-three-relics-are-hidden-in-this-house-a-silver-candle-a-locket-and-a-planchette-.mp3",
+      "ms": 13296
+    },
+    "Find three relics: a silver candle, a locket and a planchette. Then ring the big bell in the front hall. The phantom will go away.": {
+      "file": "voice/find-three-relics-a-silver-candle-a-locket-and-a-planchette-then-ring-the-big-bell-in-the-front-hall-the-phantom-will-go.mp3",
+      "ms": 7079
+    },
+    "The ways out of each room glow. Use the arrow keys, or W A S D, to walk. Press L to listen, F to search, H to hide, and Q if you'd like a hint from me.": {
+      "file": "voice/the-ways-out-of-each-room-glow-use-the-arrow-keys-or-w-a-s-d-to-walk-press-l-to-listen-f-to-search-h-to-hide-and-q-if-yo.mp3",
+      "ms": 10658
+    },
+    "The ways out glow. Use the arrow keys or W A S D to walk. Press L to listen, F to search, H to hide, and Q to ask me for a hint.": {
+      "file": "voice/the-ways-out-glow-use-the-arrow-keys-or-w-a-s-d-to-walk-press-l-to-listen-f-to-search-h-to-hide-and-q-to-ask-me-for-a-hi.mp3",
+      "ms": 10501
+    },
+    "In each room, I'll read you the ways out, one by one, each from its own direction. Press your switch when you hear the way you want. Listening, searching, hiding and asking me for a hint are on the list too.": {
+      "file": "voice/in-each-room-i-ll-read-you-the-ways-out-one-by-one-each-from-its-own-direction-press-your-switch-when-you-hear-the-way-y.mp3",
+      "ms": 12225
+    },
+    "In each room I read you the ways out, one at a time. Press your switch when you hear the way you want. Listen, search, hide and hint are on the list too.": {
+      "file": "voice/in-each-room-i-read-you-the-ways-out-one-at-a-time-press-your-switch-when-you-hear-the-way-you-want-listen-search-hide-a.mp3",
+      "ms": 8647
+    },
+    "Listen closely. Each way out breathes a draught from its own direction: ahead, left, right or behind you. Relics hum, the great bell tolls, and the phantom whispers. The nearer it is, the louder it gets.": {
+      "file": "voice/listen-closely-each-way-out-breathes-a-draught-from-its-own-direction-ahead-left-right-or-behind-you-relics-hum-the-grea.mp3",
+      "ms": 15517
+    },
+    "Listen. Each way out has a wind from its own side: ahead, left, right or behind. Relics hum. The big bell rings. The phantom whispers. It is louder when it is near.": {
+      "file": "voice/listen-each-way-out-has-a-wind-from-its-own-side-ahead-left-right-or-behind-relics-hum-the-big-bell-rings-the-phantom-wh.mp3",
+      "ms": 11572
+    },
+    "One more thing, dear. The phantom hunts by sound. Walking is quiet. Searching is loud. Listening and hiding make no sound at all, but every moment you stand still, it moves.": {
+      "file": "voice/one-more-thing-dear-the-phantom-hunts-by-sound-walking-is-quiet-searching-is-loud-listening-and-hiding-make-no-sound-at-.mp3",
+      "ms": 10710
+    },
+    "The phantom hunts by sound. Walking is quiet. Searching is loud. Listening and hiding are silent. But it moves when you stand still.": {
+      "file": "voice/the-phantom-hunts-by-sound-walking-is-quiet-searching-is-loud-listening-and-hiding-are-silent-but-it-moves-when-you-stan.mp3",
+      "ms": 8699
+    },
+    "If it catches you three times, the house will let you go, and we'll try again with a new house. Now, quietly. Follow me.": {
+      "file": "voice/if-it-catches-you-three-times-the-house-will-let-you-go-and-we-ll-try-again-with-a-new-house-now-quietly-follow-me.mp3",
+      "ms": 6322
+    },
+    "If it catches you three times, the house lets you go. Then we try a new house. Now be quiet. Follow me.": {
+      "file": "voice/if-it-catches-you-three-times-the-house-lets-you-go-then-we-try-a-new-house-now-be-quiet-follow-me.mp3",
+      "ms": 6478
+    },
+    "The house lets you go, for now. You found some of the relics, and they'll help you next time. Shall we try again, in a new house?": {
+      "file": "voice/the-house-lets-you-go-for-now-you-found-some-of-the-relics-and-they-ll-help-you-next-time-shall-we-try-again-in-a-new-ho.mp3",
+      "ms": 7367
+    },
+    "The house lets you go for now. The relics you found will help next time. Shall we try a new house?": {
+      "file": "voice/the-house-lets-you-go-for-now-the-relics-you-found-will-help-next-time-shall-we-try-a-new-house.mp3",
+      "ms": 5590
+    },
+    "Séance Escape. Press any key to begin. Escape comes back here.": {
+      "file": "voice/seance-escape-press-any-key-to-begin-escape-comes-back-here.mp3",
+      "ms": 3866
+    },
+    "Séance Escape. Press any key to begin.": {
+      "file": "voice/seance-escape-press-any-key-to-begin.mp3",
+      "ms": 2299
+    },
+    "Oh, well done! The candle. One down, two to go.": {
+      "file": "voice/oh-well-done-the-candle-one-down-two-to-go.mp3",
+      "ms": 2664
+    },
+    "Well done. The candle. Two more to find.": {
+      "file": "voice/well-done-the-candle-two-more-to-find.mp3",
+      "ms": 2351
+    },
+    "That's my old locket. I'd know it anywhere. One more, dear.": {
+      "file": "voice/that-s-my-old-locket-i-d-know-it-anywhere-one-more-dear.mp3",
+      "ms": 3187
+    },
+    "That is my old locket. One more to find.": {
+      "file": "voice/that-is-my-old-locket-one-more-to-find.mp3",
+      "ms": 2351
+    },
+    "The planchette! That's all three. Now run to the bell, and don't look back!": {
+      "file": "voice/the-planchette-that-s-all-three-now-run-to-the-bell-and-don-t-look-back.mp3",
+      "ms": 4101
+    },
+    "The planchette! You have all three. Run to the bell.": {
+      "file": "voice/the-planchette-you-have-all-three-run-to-the-bell.mp3",
+      "ms": 2900
+    },
+    "It knows. The phantom always knows where you are now. Follow the toll of the bell. Run!": {
+      "file": "voice/it-knows-the-phantom-always-knows-where-you-are-now-follow-the-toll-of-the-bell-run.mp3",
+      "ms": 4989
+    },
+    "The phantom knows where you are now. Follow the bell. Run!": {
+      "file": "voice/the-phantom-knows-where-you-are-now-follow-the-bell-run.mp3",
+      "ms": 3500
+    },
+    "You hide in the wardrobe. Hold your breath.": {
+      "file": "voice/you-hide-in-the-wardrobe-hold-your-breath.mp3",
+      "ms": 2377
+    },
+    "You hide in the wardrobe. Be quiet.": {
+      "file": "voice/you-hide-in-the-wardrobe-be-quiet.mp3",
+      "ms": 2011
+    },
+    "You creep out.": {
+      "file": "voice/you-creep-out.mp3",
+      "ms": 1176
+    },
+    "You come out.": {
+      "file": "voice/you-come-out.mp3",
+      "ms": 1045
+    },
+    "It heard that. It is coming to look.": {
+      "file": "voice/it-heard-that-it-is-coming-to-look.mp3",
+      "ms": 2142
+    },
+    "Quiet.": {
+      "file": "voice/quiet.mp3",
+      "ms": 758
+    },
+    "Loud.": {
+      "file": "voice/loud.mp3",
+      "ms": 758
+    },
+    "Very loud!": {
+      "file": "voice/very-loud.mp3",
+      "ms": 888
+    },
+    "It's got you! Back to the last room, quickly.": {
+      "file": "voice/it-s-got-you-back-to-the-last-room-quickly.mp3",
+      "ms": 2847
+    },
+    "It got you. Go back to the last room.": {
+      "file": "voice/it-got-you-go-back-to-the-last-room.mp3",
+      "ms": 2194
+    },
+    "Last chance, dear. If it catches you again, the house will let you go.": {
+      "file": "voice/last-chance-dear-if-it-catches-you-again-the-house-will-let-you-go.mp3",
+      "ms": 4206
+    },
+    "Last chance. If it catches you again, the house lets you go.": {
+      "file": "voice/last-chance-if-it-catches-you-again-the-house-lets-you-go.mp3",
+      "ms": 3683
+    },
+    "Don't give up. Listen for its whisper before you move.": {
+      "file": "voice/don-t-give-up-listen-for-its-whisper-before-you-move.mp3",
+      "ms": 3213
+    },
+    "Do not give up. Listen for its whisper first.": {
+      "file": "voice/do-not-give-up-listen-for-its-whisper-first.mp3",
+      "ms": 2769
+    },
+    "You ring the great bell. The phantom shrieks, thins to smoke, and is gone. The front door swings open on the morning.": {
+      "file": "voice/you-ring-the-great-bell-the-phantom-shrieks-thins-to-smoke-and-is-gone-the-front-door-swings-open-on-the-morning.mp3",
+      "ms": 6896
+    },
+    "Thank you, dear. For the first time in a hundred years, this house is quiet. Will you come back and visit an old maid sometimes?": {
+      "file": "voice/thank-you-dear-for-the-first-time-in-a-hundred-years-this-house-is-quiet-will-you-come-back-and-visit-an-old-maid-someti.mp3",
+      "ms": 6296
+    },
+    "You ring the big bell. The phantom screams and is gone. The front door opens to the morning.": {
+      "file": "voice/you-ring-the-big-bell-the-phantom-screams-and-is-gone-the-front-door-opens-to-the-morning.mp3",
+      "ms": 5773
+    },
+    "Thank you, dear. This house is quiet for the first time in a hundred years. Will you visit me sometime?": {
+      "file": "voice/thank-you-dear-this-house-is-quiet-for-the-first-time-in-a-hundred-years-will-you-visit-me-sometime.mp3",
+      "ms": 5878
+    }
+  },
+  "grunts": {}
+}

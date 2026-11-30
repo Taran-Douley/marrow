@@ -1,5 +1,6 @@
 import { createKit, type Character, type EventPresentation, type Kit, type TrackSpec } from '@marrow/skeleton';
 import { GHOST_HEARD, NOISE_WORDS, RELICS, ROOM_EVENT_STYLES, ROOM_STYLES, type RoomKind } from './content';
+import { CAUGHT_LINES, CHASE, ESCAPED, RELIC_LINES, mabelSays, storyEvents } from './story';
 
 /**
  * The house's music: a slow music box over a low drone, with a clock that starts ticking as the
@@ -122,10 +123,31 @@ export function createSeanceKit(options: SeanceKitOptions = {}): Kit {
     'noise-meter-very-loud': { say: NOISE_WORDS['very loud'].say, caption: NOISE_WORDS['very loud'].caption, sound: { hz: 660, wave: 'square', gain: 0.5, role: 'effect', shape: { hzTo: 880, filterHz: 2400, seconds: 0.4 } }, haptic: [60, 30, 60] },
   };
 
+  // A relic found: the same sound, caption and touch for each, with the story's line for the first, second and third.
+  const relicLines: Record<string, EventPresentation> = {};
+  for (const [n, text] of Object.entries(RELIC_LINES)) {
+    relicLines[`walk-relic-${n}`] = {
+      ...mabelSays(text),
+      caption: '{relic} found: {found} of {total}',
+      sound: { hz: 523, wave: 'sine', gain: 0.8, role: 'reward', shape: { hzTo: 1047, seconds: 1.0 } },
+      haptic: [60, 40, 60, 40, 120],
+    };
+  }
+  // Being caught: the same fright, caption and touch for each, with Mabel's line. The catch that ends a run says nothing
+  // of its own: the house lets you go (story-lets-go) follows it.
+  const caughtSound = scare(fright, { hz: 330, wave: 'square', gain: 0.9, role: 'effect', shape: { hzTo: 55, filterHz: 2400, filterTo: 300, seconds: 1.0 } });
+  const caughtLines: Record<string, EventPresentation> = {
+    'caught-1': { ...mabelSays(CAUGHT_LINES.first), speech: 'cut-in', caption: CAUGHT_LINES.first.full, sound: caughtSound, haptic: [300] },
+    'caught-last': { ...mabelSays(CAUGHT_LINES.last), speech: 'cut-in', caption: CAUGHT_LINES.last.full, sound: caughtSound, haptic: [300] },
+    'caught-more': { ...mabelSays(CAUGHT_LINES.more), speech: 'cut-in', caption: CAUGHT_LINES.more.full, sound: caughtSound, haptic: [300] },
+    'caught-final': { speech: 'cut-in', caption: 'Caught!', sound: caughtSound, haptic: [300] },
+  };
+
   return createKit({
     characters: SEANCE_CHARACTERS,
     audio: { keyHz: 55, track: options.chase ? CHASE_TRACK : HOUSE_TRACK },
     events: markScares({
+      ...storyEvents(),
       intro: {
         say: '{line}',
         speaker: 'mabel',
@@ -183,9 +205,10 @@ export function createSeanceKit(options: SeanceKitOptions = {}): Kit {
         sound: { hz: 523, wave: 'sine', gain: 0.8, role: 'reward', shape: { hzTo: 1047, seconds: 1.0 } },
         haptic: [60, 40, 60, 40, 120],
       },
+      // The three relic lines, by how many you have: the story's own words, said by Mabel.
+      ...relicLines,
       'walk-ritual': {
-        say: '{line}',
-        speaker: 'mabel',
+        ...mabelSays(CHASE),
         caption: 'Ritual complete! Run to the bell!',
         sound: scare(fright, { hz: 196, wave: 'square', gain: 0.9, role: 'effect', shape: { hzTo: 98, filterHz: 2600, filterTo: 400, seconds: 1.4 } }),
         haptic: [200, 60, 200, 60, 400],
@@ -351,6 +374,8 @@ export function createSeanceKit(options: SeanceKitOptions = {}): Kit {
         spatial: true,
         sound: { hz: 180, wave: 'triangle', gain: 0.35, role: 'effect', shape: { hzTo: 120, filterHz: 500, seconds: 0.8 } },
       },
+      // The story's lines for a catch: the first, the last chance (the second, when three end a run), and the later ones when catches do not end a run.
+      ...caughtLines,
       caught: {
         say: 'Caught! {line}',
         speech: 'cut-in',
@@ -358,9 +383,11 @@ export function createSeanceKit(options: SeanceKitOptions = {}): Kit {
         sound: scare(fright, { hz: 330, wave: 'square', gain: 0.9, role: 'effect', shape: { hzTo: 55, filterHz: 2400, filterTo: 300, seconds: 1.0 } }),
         haptic: [300],
       },
+      // The narrator tells the escape, then Mabel says goodbye.
       escaped: {
-        say: 'You ring the great bell. The phantom shrieks, and is gone. The door swings open. You escaped!',
-        simple: { say: 'You ring the bell. The ghost is gone. The door opens. You got out!' },
+        say: ESCAPED.told.full,
+        simple: { say: ESCAPED.told.plain, also: [{ say: ESCAPED.said.plain, caption: ESCAPED.said.plain }] },
+        also: [{ say: ESCAPED.said.full, speaker: 'mabel', caption: ESCAPED.said.full }],
         caption: 'You escaped!',
         sound: { hz: 523, wave: 'sine', gain: 0.8, role: 'reward', shape: { hzTo: 1047, seconds: 1.4 } },
         haptic: [60, 60, 200],
@@ -378,6 +405,10 @@ export const SCARE_EVENTS: readonly string[] = [
   'ghost-close',
   'ghost-moan',
   'caught',
+  'caught-1',
+  'caught-last',
+  'caught-more',
+  'caught-final',
   'thunder',
   ...Object.entries(ROOM_EVENT_STYLES).flatMap(([id, style]) => (style.soft ? [`room-event-${id}`] : [])),
 ];

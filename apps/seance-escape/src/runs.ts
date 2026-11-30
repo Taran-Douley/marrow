@@ -184,7 +184,7 @@ export function runFacts(end: RunEnd): string {
  * house is one press away. It never says "game over".
  */
 export function caughtEndLine(end: RunEnd): string {
-  return `The house lets you go. ${runFacts(end)} ${perkOffer(end.relicsFound)} Press any key to enter a new house, or Escape for the menu.`;
+  return `${runFacts(end)} ${perkOffer(end.relicsFound)} Press any key to enter a new house, or Escape for the menu.`;
 }
 
 export function caughtEndCaption(end: RunEnd): string {

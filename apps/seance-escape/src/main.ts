@@ -1,4 +1,5 @@
 import {
+  createStory,
   forDirect,
   isDirect,
   HELP_AGAIN,
@@ -79,6 +80,7 @@ import {
   type Size,
 } from './runs';
 import { drawNoiseMeter, gutterDark } from './risk-view';
+import { caughtType, openingLines, relicLineType } from './story';
 import { HEIGHT, WIDTH, drawScene } from './scene';
 import { createView3d, type View3d } from './view3d';
 
@@ -99,6 +101,8 @@ const shell = createShell({ canvas, frame: viewBox, look: SEANCE_LOOK });
 const VOICE_KEY = 'seance.voice';
 const SIZE_KEY = 'seance.size';
 const FRIGHT_KEY = 'seance.fright';
+/** Set once the opening has been heard: after that, a new house begins with only the control line. */
+const OPENING_KEY = 'seance.opening';
 
 function saved(key: string): string | null {
   try {
@@ -324,6 +328,7 @@ function emit(event: SemanticEvent, now: number): void {
     shown = { ...event, type: `noise-meter-${String(event.data?.band).replace(' ', '-')}` };
   }
   // Once the ritual is done, the music is the chase.
+  shown = storyShown(shown);
   const from = shown.type === EVENT_TYPES.atmosphere && snapshot?.chasing ? chaseKit : kit;
   const commands = from.render(stepByFloor(shown), profile);
   // Every sound rings like the place you are in: stone halls echo, carpet hushes, a wardrobe is dead.
@@ -361,6 +366,25 @@ function announce(type: string, data?: Record<string, unknown>, aloud = true): v
   adapter.perform(toPlayer(type, kit.render(event, profile)), { now: 0, rate: 1 }, aloud ? profile : { ...profile, voice: false });
 }
 
+/**
+ * The opening is told one fixed line at a time (story.ts), each said by Mabel, and the next comes when it has been said.
+ * One press skips the line being said. "Say that again" says it again. It runs in the quiet before the house begins, never
+ * while the phantom can move.
+ */
+const tale = createStory({
+  say: (line) => {
+    const event: SemanticEvent = line.data ? { type: line.type, at: 0, data: { ...line.data } } : { type: line.type, at: 0 };
+    const commands = toPlayer(line.type, kit.render(event, profile));
+    adapter.perform(commands, { now: 0, rate: 1 }, profile);
+    return totalSpokenMs(commands);
+  },
+  speaking: () => adapter.speaking(),
+  stop: () => adapter.cancelPending({ silence: true }),
+});
+/** The opening is being told: the walk is made but its clock stands still. */
+let opening = false;
+let openingFrom = 0;
+
 function say(text: string): void {
   // With direct controls a line like "Voice speed: Normal" is said and written to the live text, not captioned on screen.
   const cmds: OutputCommand[] = [
@@ -370,10 +394,21 @@ function say(text: string): void {
   adapter.perform(cmds, { now: 0, rate: 1 }, profile);
 }
 
+/**
+ * The story's lines are fixed events, so each can be recorded. The walk says "a relic" or "caught"; the story says which one:
+ * the first, second or third relic, the first catch, the last chance, a later catch. The same event goes to the player's
+ * ears, captions and the walk's wait for speech.
+ */
+function storyShown(event: SemanticEvent): SemanticEvent {
+  if (event.type === 'walk-relic') return { ...event, type: relicLineType(Number(event.data?.found)) };
+  if (event.type === 'caught' && event.data?.forgiven !== true) return { ...event, type: caughtType(Number(event.data?.catches) || 1, catchesEnd(), CATCH_LIMIT) };
+  return event;
+}
+
 /** How long an event takes to say, by its real words. A little extra, because voices differ in speed. */
 function spokenMs(event: SemanticEvent): number {
   // Words plus any character's signature sound before them.
-  const total = totalSpokenMs(kit.render(event, profile));
+  const total = totalSpokenMs(kit.render(storyShown(event), profile));
   return Math.round(total * 1.2);
 }
 
@@ -410,11 +445,10 @@ function decorate(type: string, data: Readonly<Record<string, unknown>>): Record
       return { name: info.name, line: parts.join(' '), caption };
     }
     case 'walk-relic': {
-      const relic = RELICS[Number(data.relic)]?.name ?? 'A relic';
-      return { relic: capital(relic), line: words().relic(capital(relic), Number(data.found), Number(data.total)) };
+      // The story names the relics in the order you find them: the candle, the locket, the planchette.
+      const relic = RELICS[Math.max(0, Math.min(RELICS.length - 1, Number(data.found) - 1))]?.name ?? 'A relic';
+      return { relic: capital(relic) };
     }
-    case 'walk-ritual':
-      return { line: words().ritual };
     case 'walk-sealed':
       return { line: words().sealed(Number(data.left)) };
     case 'walk-hint': {
@@ -454,8 +488,8 @@ function decorate(type: string, data: Readonly<Record<string, unknown>>): Record
     case 'caught': {
       // Second chance: the first catch does not count, and Mabel says so.
       if (data.forgiven === true) return { line: PERK_PLAY.forgiven };
-      const n = Number(data.catches) || 1;
-      return { line: catchesEnd() && n >= CATCH_LIMIT ? words().lastCatch : words().caught(n) };
+      return undefined; // Mabel's lines for a catch are fixed events (story.ts), chosen in storyShown
+
     }
     default:
       return undefined;
@@ -721,7 +755,9 @@ function start(): void {
   const perk = readPerk(saved);
   if (perk) save(PERK_KEY, '');
   pendingPerks = [];
-  const intro = { type: 'intro', at: 0, data: { line: words().intro + lengthNote(size) + (perk ? perkStartLine(perk) : '') } };
+  // After the opening, a note if the house is small or large, or a perk is in force.
+  const note = (lengthNote(size) + (perk ? perkStartLine(perk) : '')).trim();
+  const intro = { type: 'intro', at: 0, data: { line: note } };
   walk = createWalk({
     maze: house,
     speed: profile.speed,
@@ -733,7 +769,8 @@ function start(): void {
     settings: { hintLabel: 'Ask Mabel: the phantom moves once', freeHintLabel: 'Ask Mabel: free this once, the phantom does not move' },
     // The walk waits for each spoken line to finish before it reads out the options.
     speechMs: (event) => spokenMs(event),
-    quietMs: spokenMs(intro),
+    // The opening is told before the walk's clock begins (see `opening`), so nothing is under way when it starts.
+    quietMs: 0,
     // Say that again, and where am I: the last options of every stop, free, and the phantom does not move.
     help: (id) => (id === HELP_AGAIN ? helpAgain() : helpWhere()),
     simple: profile.simple,
@@ -742,7 +779,21 @@ function start(): void {
     speaking: () => adapter.speaking(),
   });
   snapshot = walk.snapshot();
-  announce('intro', intro.data);
+  // The opening, told by Mabel before the house begins: all of it the first time, only the control line after that.
+  // The walk's clock stands still while it is told (like a pause), so it is no part of a run's length. One press skips a line.
+  const firstTime = saved(OPENING_KEY) !== 'seen';
+  save(OPENING_KEY, 'seen');
+  opening = true;
+  openingFrom = performance.now();
+  tale.start(openingLines(profile, directNow(), firstTime, note), openingFrom, endOpening);
+}
+
+/** The opening is over (told, skipped, or Escape): the walk's clock carries on from where it stood. */
+function endOpening(): void {
+  if (!opening) return;
+  opening = false;
+  tale.cancel();
+  skew += performance.now() - openingFrom;
 }
 
 /** What the run was, for its end. */
@@ -757,8 +808,9 @@ function runEndFacts(how: RunEnd['how']): RunEnd | null {
 function earnedPerks(): PerkWords[] {
   if (!maze || !walk) return [];
   const left = walk.snapshot().relicsLeft;
-  const found = maze.relics.map((r, i) => i).filter((i) => !left.some((c) => c.x === maze!.relics[i]!.x && c.y === maze!.relics[i]!.y));
-  return perksFor(found);
+  // The story names the relics in the order you find them (the candle, the locket, the planchette), so the perks follow that order.
+  const count = maze.relics.length - left.length;
+  return perksFor(Array.from({ length: count }, (_, i) => i));
 }
 
 function finish(): void {
@@ -803,7 +855,11 @@ function endRunCaught(): void {
   lockoutUntil = performance.now() + 1500;
   // Let the last catch be heard first.
   setTimeout(() => {
-    if (mode === 'ended') announce('run-end', { line: caughtEndLine(end), caption: caughtEndCaption(end) });
+    if (mode === 'ended') {
+      // Mabel: the house lets you go. Then the facts of the run, said after her line (the voice waits its turn).
+      announce('story-lets-go');
+      announce('run-end', { line: caughtEndLine(end), caption: caughtEndCaption(end) });
+    }
   }, 3200);
 }
 
@@ -816,6 +872,8 @@ function closeView(): void {
 }
 
 function toMenu(): void {
+  opening = false;
+  tale.cancel();
   closeView();
   paused = false;
   mode = 'menu';
@@ -1056,6 +1114,7 @@ function escape(): void {
   const now = performance.now();
   if (menus.top() && menus.depth() > 1) return menus.back(now);
   if (paused) return resume();
+  if (opening) return endOpening(); // Escape skips the rest of the opening
   if (mode === 'playing' && walk) return pause();
   toMenu();
 }
@@ -1065,6 +1124,11 @@ function press(): void {
   if (now < lockoutUntil) return;
   adapter.unlock();
   unlocked = true;
+  // The opening: one press skips the line being said (and a press after the last line is the walk's, once it has begun).
+  if (opening && mode === 'playing') {
+    tale.skip(now);
+    return;
+  }
   // An open menu (the title menu, Settings, or the pause menu) takes the press: it chooses what is lit.
   if (menus.top()) menuPress(now);
   else if (mode === 'menu' && (profile.scanning || directNow())) {
@@ -1219,7 +1283,8 @@ function frame(): void {
   if (mode === 'guide') guideTick(now);
   if (mode === 'perk') perkTick(now);
   if (mode === 'menu' || paused || menus.top()) menus.tick(real);
-  if (walk && mode === 'playing' && !paused) {
+  if (opening) tale.tick(real);
+  if (walk && mode === 'playing' && !paused && !opening) {
     walk.advance(now);
     snapshot = walk.snapshot();
     atmosphere(now);
@@ -1276,13 +1341,13 @@ function frame(): void {
 
 // Arrows, the pointer, touch and the d-pad choose from an open menu directly; any key still presses what is lit.
 const menuInput = bindMenuInput({ canvas, menus, hits: () => menuHits, active: () => menus.top() !== null, choose: press, now: () => performance.now() });
-adapter.bind({ onPress: press, onEscape: escape, onAgain: () => void helpAgain(), onWhere: () => void helpWhere(), onNav: (direction) => menuInput.nav(direction) || directNav(direction) });
+adapter.bind({ onPress: press, onEscape: escape, onAgain: () => void tale.hold(performance.now(), helpAgain()), onWhere: () => void helpWhere(), onNav: (direction) => menuInput.nav(direction) || directNav(direction) });
 
 // ---- direct controls: the keys, a tap and the d-pad ---------------------------------------------------
 
 /** Take what a key, a tap or the d-pad chose at a stop. Only while a house is being played with direct controls. */
 function chooseDirect(pick: KeyPick): boolean {
-  if (!walkDirect || mode !== 'playing' || !walk || !snapshot || paused || menus.top()) return false;
+  if (!walkDirect || mode !== 'playing' || !walk || !snapshot || paused || opening || menus.top()) return false;
   const now = performance.now() - skew;
   if (pick.kind === 'where') {
     void helpWhere();
@@ -1301,7 +1366,7 @@ function directNav(direction: 'up' | 'down' | 'left' | 'right'): boolean {
 window.addEventListener(
   'keydown',
   (event) => {
-    if (!walkDirect || mode !== 'playing' || paused || menus.top() || event.ctrlKey || event.altKey || event.metaKey || isControl(event.target)) return;
+    if (!walkDirect || mode !== 'playing' || paused || opening || menus.top() || event.ctrlKey || event.altKey || event.metaKey || isControl(event.target)) return;
     const pick = pickOfKey(event.code, event.key);
     if (!pick) return;
     event.preventDefault();
@@ -1314,7 +1379,7 @@ window.addEventListener(
 canvas.addEventListener(
   'pointerdown',
   (event) => {
-    if (!walkDirect || mode !== 'playing' || paused || menus.top()) return;
+    if (!walkDirect || mode !== 'playing' || paused || opening || menus.top()) return;
     const box = canvas.getBoundingClientRect();
     if (box.width < 2 || box.height < 2) return;
     event.stopPropagation();

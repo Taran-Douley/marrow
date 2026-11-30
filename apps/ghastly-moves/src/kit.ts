@@ -8,6 +8,7 @@ import { defineProjectile, defineThrow } from './objects/projectile';
 import { patternByEar, patternEvents, patternSong, tellsClearOfCountdowns } from './pattern';
 import { defineStone } from './objects/stone';
 import { bossLesson, bossTrackOf, type Stage } from './stages';
+import { storyEvents } from './story';
 
 export interface GhastlyKitOptions {
   /** Build the boss fight of a stage: the boss throws, harder numbers, the boss's own track. */
@@ -46,6 +47,7 @@ export function createGhastlyKit(what: number | Stage | Lesson, options: Ghastly
     ...(pattern ? { properties: [patternByEar(pattern), tellsClearOfCountdowns(pattern)] } : {}),
     ...(track ? { audio: { keyHz: track.rootHz, track } } : {}),
     events: {
+      ...storyEvents(),
       ...(pattern ? patternEvents(pattern) : {}),
       // Beating your best: a rising chime, a caption and two words. It plays once an attempt.
       'new-best': {
@@ -80,18 +82,16 @@ export function createGhastlyKit(what: number | Stage | Lesson, options: Ghastly
         simple: { say: 'Ghastly Moves. {where} Press any key to go.' },
         caption: '{where} Press any key to go.',
       },
+      // The story line of a stage comes first (see story.ts); this is the invitation after it. The rule is on the card.
       'story-card': {
-        say: '{story} Today: {rule}. Press any key to begin.',
+        say: 'Press any key to begin.',
         caption: '{rule}. Press any key to begin.',
       },
+      // The result of a stage. The boss then arrives, speaks in its own voice and invites you to fight: those are
+      // story lines of their own (story.ts), so each can be skipped and each can be recorded.
       'stage-clear': {
         say: '{place} done. {right} of {total} right. Rank {rank}.',
-        simple: { say: '{place} is done. {right} of {total} right.', also: [{ say: '{taunt}' }, { say: 'Press any key to fight {boss}.' }] },
-        // The boss taunts in its own voice, then the narrator says what to do. No countdown is running.
-        also: [
-          { say: '{taunt}', speaker: '{boss}', caption: '{taunt}' },
-          { say: 'Press any key to fight {boss}.' },
-        ],
+        simple: { say: '{place} is done. {right} of {total} right.' },
         caption: '{place} done: rank {rank}. Next: {boss}',
         sound: { hz: 659, wave: 'sine', gain: 0.6, role: 'reward', shape: { hzTo: 880, seconds: 0.6 } },
         haptic: [60, 50, 60],

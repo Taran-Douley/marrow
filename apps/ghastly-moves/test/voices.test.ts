@@ -27,13 +27,14 @@ describe('Ghastly Moves characters', () => {
     for (const l of lines) expect(signatureLeadMs(l.speaker)).toBe(0);
   });
 
-  it('the boss taunts under its own name, with its signature, and the narrator says the rest', () => {
+  it('the narrator introduces the boss, then the boss taunts under its own name, with its signature', () => {
     const stage = STAGES[0]!;
     const kit = createGhastlyKit(stage, { boss: true });
-    const out = kit.render({ type: 'stage-clear', at: 0, data: { place: stage.name, right: 3, total: 3, rank: 'S', taunt: stage.boss.taunt, boss: stage.boss.name } });
+    const arrives = kit.render({ type: `story-boss-${stage.id}`, at: 0 });
+    expect(arrives.filter((c): c is Extract<OutputCommand, { channel: 'speech' }> => c.channel === 'speech').map((c) => c.speaker?.id)).toEqual(['narrator']);
+    const out = kit.render({ type: 'story-taunt', at: 0, data: { taunt: stage.boss.taunt, boss: stage.boss.name } });
     const speech = out.filter((c): c is Extract<OutputCommand, { channel: 'speech' }> => c.channel === 'speech');
-    expect(speech.map((c) => c.speaker?.id)).toEqual(['narrator', stage.boss.name, 'narrator']);
-    expect(speech[1]!.speaker!.signature).toBeDefined();
+    expect(speech.map((c) => c.speaker?.id)).toEqual([stage.boss.name]);
+    expect(speech[0]!.speaker!.signature).toBeDefined();
     expect(out.filter((c) => c.channel === 'captions').map((c) => (c as { text: string }).text)).toContain(`${stage.boss.name}: ${stage.boss.taunt}`);
-  });
-});
+  });});

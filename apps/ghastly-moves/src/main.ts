@@ -25,6 +25,7 @@ import {
   validVoiceSpeed,
   type MenuEntry,
   createSessionLog,
+  createStory,
   mergeProfile,
   totalSpokenMs,
   wordsHoldMs,
@@ -41,6 +42,8 @@ import {
 } from '@marrow/skeleton';
 import { NARRATOR_BROWSER_VOICES, bindMenuInput, clipsBySlug, createShell, createVoiceClips, createWebAdapter, mirrorSettings, registerOffline, type UiHit } from '@marrow/skeleton/web';
 import { createGhastlyKit } from './kit';
+import { afterBossLines, bossLines, endingLines, openingLines, stageLines } from './story';
+import { drawEnding } from './ui/ending';
 import { directRules } from './direct';
 import { CREDITS, GHASTLY_LOOK, drawMenuLayer, drawPauseLayer } from './ui/screens';
 import { TABLES } from './lessons';
@@ -84,6 +87,10 @@ const STAGE_KEY = 'ghastly.stage';
 const PROGRESS_KEY = 'ghastly.progress';
 const FAR_KEY = 'ghastly.far';
 const EASE_KEY = 'ghastly.ease';
+/** Set once the opening of the story has been heard in full: after that, a return to the first stage plays only the control line. */
+const OPENING_KEY = 'ghastly.opening';
+/** Set once the rules of a boss fight have been told: they are told once, before the first boss. */
+const RULES_KEY = 'ghastly.rules';
 
 /** Read a saved choice, if storage lets us. A blocked or empty store just means the default. */
 function saved(key: string): string | null {
@@ -186,7 +193,7 @@ const rules = directRules([]);
 const directNow = (): boolean => isDirect(profile);
 /** What an event sends to the player in the controls in force: option labels not said aloud, descriptions not captioned. */
 const toPlayer = (type: string, commands: OutputCommand[]): OutputCommand[] => forDirect(type, commands, profile, rules);
-let mode: 'menu' | 'card' | 'playing' = 'menu';
+let mode: 'menu' | 'card' | 'playing' | 'ending' = 'menu';
 let run: Run | null = null;
 let level: Level | null = null;
 let lastSnapshot: RunSnapshot | null = null;
@@ -444,6 +451,27 @@ function announce(type: string, data?: Record<string, unknown>, aloud = true): v
   adapter.perform(toPlayer(type, kit.render(event, profile)), { now: 0, rate: 1 }, aloud ? profile : { ...profile, voice: false });
 }
 
+/**
+ * The story is told one fixed line at a time (story.ts). Each line is said through the channels, and the next one
+ * comes when it has been said. One press skips the line being said; "Say that again" says it again. It only runs
+ * in the quiet: a stage card, a result, the ending. Never inside a countdown.
+ */
+const tale = createStory({
+  say: (line) => {
+    const event: SemanticEvent = line.data ? { type: line.type, at: 0, data: { ...line.data } } : { type: line.type, at: 0 };
+    const commands = toPlayer(line.type, kit.render(event, profile));
+    adapter.perform(commands, { now: 0, rate: 1 }, profile);
+    // How long it takes at the player's voice speed, with any boss's signature before it.
+    return totalSpokenMs(commands);
+  },
+  speaking: () => adapter.speaking(),
+  stop: () => adapter.cancelPending({ silence: true }),
+});
+/** The ending: set when the last boss is beaten, and the next press begins it. */
+let endingNext = false;
+let endingAt = 0;
+let endingDone = false;
+
 /** The menu line: the story says where you are; free practice just says to start. */
 function announceMenu(aloud = true): void {
   if (selectedStage()) announce('story-menu', { where: describeNext(progress) }, aloud);
@@ -590,7 +618,10 @@ function finish(): void {
     upNext = 'boss';
     setTimeout(() => {
       if (mode === 'card') {
-        announce('stage-clear', { place: played.name, right, total, rank, taunt: played.boss.taunt, boss: played.boss.name });
+        // The result, the boss arriving and speaking in its own voice, the rules of a boss fight (once), the invitation.
+        const rulesHeard = saved(RULES_KEY) === 'seen';
+        if (!rulesHeard) save(RULES_KEY, 'seen');
+        tale.start(bossLines(played.id, { place: played.name, right, total, rank }, { name: played.boss.name, taunt: played.boss.taunt }, rulesHeard), performance.now());
       }
     }, 1200);
   } else if (was === 'boss' && played) {
@@ -617,7 +648,9 @@ function finish(): void {
     setTimeout(() => {
       if (mode === 'playing') return;
       if (won) {
-        announce('boss-won', { boss: played.boss.name, item: played.boss.item.name, blurb: played.boss.item.blurb });
+        // The keeper falls and the light comes home; then the item. After the last keeper, the next press tells the ending.
+        tale.start(afterBossLines({ boss: played.boss.name, item: played.boss.item.name, blurb: played.boss.item.blurb }), performance.now());
+        endingNext = played.id === STAGES[STAGES.length - 1]!.id;
       } else {
         announce('boss-lost', { boss: played.boss.name, hits, need });
       }
@@ -631,6 +664,8 @@ function finish(): void {
 
 /** Stop everything and come back to the start. */
 function toMenu(): void {
+  tale.cancel();
+  endingNext = false;
   helpScan = null;
   paused = false;
   pauseQueued = false;
@@ -644,6 +679,19 @@ function toMenu(): void {
   menus.close();
   if (directNow() || (profile.scanning && soundUnlocked)) openMenus(performance.now());
   else announceMenu();
+}
+
+/** The ending: the lit Above, and the last lines of the story over it. The next press after them goes back to the title. */
+function beginEnding(now: number): void {
+  endingNext = false;
+  endingDone = false;
+  endingAt = now;
+  mode = 'ending';
+  helpScan = null;
+  tale.start(endingLines(), now, () => {
+    endingDone = true;
+    say('Press any key to go back to the title.');
+  });
 }
 
 // ---- the one-switch menu ------------------------------------------------------------
@@ -902,7 +950,11 @@ function play(): void {
     kit = createGhastlyKit(story);
     mode = 'card';
     upNext = 'stage';
-    announce('story-card', { story: story.story, rule: story.rule });
+    // The story: the opening before the first stage (all of it the first time, only the control line after that),
+    // then the stage's own line, then the invitation to begin.
+    const opening = story.id === 1 ? openingLines(profile, directNow(), saved(OPENING_KEY) !== 'seen') : [];
+    if (story.id === 1) save(OPENING_KEY, 'seen');
+    tale.start([...opening, ...stageLines(story.id, story.rule)], performance.now());
   } else {
     start('practice');
   }
@@ -1011,6 +1063,7 @@ function helpKey(which: 'again' | 'where'): void {
   helpScan = null;
   const ms = which === 'again' ? helpAgain() : helpWhere();
   menus.hold(now, ms);
+  tale.hold(now, ms); // a story line said again is heard before the next one
 }
 
 function helpTick(now: number): void {
@@ -1030,6 +1083,14 @@ function press(): void {
   if (now < lockoutUntil) return;
   adapter.unlock();
   soundUnlocked = true;
+  // A story line being said: one press skips it and goes on to the next. Never inside a level, so never a countdown.
+  if (mode !== 'playing' && tale.skip(now)) return;
+  if (mode === 'ending') {
+    if (endingDone) toMenu();
+    return;
+  }
+  // After the last keeper, the next press tells the ending.
+  if (endingNext && mode === 'menu' && !menus.top()) return beginEnding(now);
   // An open menu (the title menu, Settings, or the pause menu) takes the press: it chooses what is lit.
   if (menus.top()) return menuPress(now);
   if (mode === 'playing') {
@@ -1172,6 +1233,7 @@ function frame(): void {
   adapter.poll();
   adapter.duckMusic(adapter.speaking()); // the music steps back while a line is spoken
   const now = performance.now();
+  tale.tick(now);
   if (run && mode === 'playing') {
     if (paused) {
       run.holdUntil(now + 300); // the level's clock stands still while the pause menu is open
@@ -1221,7 +1283,10 @@ function frame(): void {
       };
       // The title and its menus have their own scene; the map shows for the story card and under the map menu.
       if (mode === 'menu') menuHits = drawMenuLayer(ctx!, profile, { nowMs: now, view: menus.view(), map: theMap, scanning: profile.scanning && !directNow() });
-      else {
+      else if (mode === 'ending') {
+        drawEnding(ctx!, profile, { sinceMs: now - endingAt, nowMs: now });
+        menuHits = [];
+      } else {
         theMap();
         menuHits = [];
       }

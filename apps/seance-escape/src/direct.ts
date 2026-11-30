@@ -57,6 +57,10 @@ export function directVisual(types: readonly string[]): Record<string, string> {
     const blip = blipOf(type);
     if (blip) out[type] = `a ${blip} icon pulses on the radar where it sounds`;
     else if (HUD[type]) out[type] = HUD[type]!;
+    // The story's lines: Mabel's are subtitles with her name; the HUD still counts the relics and the catches.
+    else if (type.startsWith('story-')) out[type] = "subtitle with Mabel's name";
+    else if (type.startsWith('walk-relic-')) out[type] = "subtitle with Mabel's name; the HUD counts the relics";
+    else if (type.startsWith('caught-')) out[type] = 'the red wash and the HUD count of catches; Mabel\'s line is a subtitle with her name';
   }
   return out;
 }
@@ -66,7 +70,7 @@ export function directRules(types: readonly string[]): DirectRules {
   return {
     options: OPTION_EVENTS,
     // A result is a screen, not a description. A search turns up a note. A whisper (in the room line) is a character's.
-    captions: ['summary', 'run-end', 'walk-search', 'walk-room'],
+    captions: ['summary', 'run-end', 'walk-search', 'walk-room', 'escaped', 'caught-final'],
     visual: directVisual([...types, ...Object.keys(ROOM_EVENT_STYLES).map((id) => `room-event-${id}`)]),
   };
 }

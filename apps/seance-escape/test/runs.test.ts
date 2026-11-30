@@ -126,8 +126,9 @@ describe('every run is a new house, proven before it is served', () => {
     const meanWhisper = WHISPERS.map((w) => lineMs(`A whisper: ${w}`)).reduce((a, b) => a + b, 0) / WHISPERS.length;
     near(meanName + 0.33 * meanAside + 0.2 * meanWhisper, DEFAULT_RUN_LINES.roomFirst);
     near(meanName, DEFAULT_RUN_LINES.roomAgain);
-    near(lineMs(said({ type: 'walk-relic', at: 0, data: { line: MABEL.relic('The Silver Candle', 1, 3), relic: 'The Silver Candle', found: 1, total: 3 } })), DEFAULT_RUN_LINES.relic);
-    near(lineMs(said({ type: 'walk-ritual', at: 0, data: { line: MABEL.ritual } })), DEFAULT_RUN_LINES.ritual);
+    const relicMs = [1, 2, 3].map((found) => lineMs(said({ type: 'walk-relic-' + found, at: 0, data: { relic: 'A relic', found, total: 3 } })));
+    near(relicMs.reduce((a, b) => a + b, 0) / relicMs.length, DEFAULT_RUN_LINES.relic);
+    near(lineMs(said({ type: 'walk-ritual', at: 0 })), DEFAULT_RUN_LINES.ritual);
     near(lineMs(said({ type: 'walk-sealed', at: 0, data: { line: MABEL.sealed(2), left: 2 } })), DEFAULT_RUN_LINES.sealed);
   });
 });
@@ -139,7 +140,9 @@ describe('three catches end a run, told gently', () => {
 
   it('says the house lets you go, with the relics, and never says game over', () => {
     const line = caughtEndLine(end());
-    expect(line).toMatch(/^The house lets you go\. You found 2 of 3 relics\./);
+    expect(line).toMatch(/^You found 2 of 3 relics\./);
+    // Mabel says that the house lets you go, in her own fixed line (story.ts), before these facts.
+    expect(caughtEndCaption(end())).toMatch(/^The house lets you go\./);
     expect(line).toMatch(/14 rooms in 6 minutes 12 seconds/);
     expect(line).toMatch(/caught 3 times/);
     expect(line).toMatch(/Press any key to enter a new house/);

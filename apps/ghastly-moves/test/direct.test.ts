@@ -56,7 +56,10 @@ describe('the countdown with direct controls (R9.3)', () => {
 
   it('a boss\'s taunt is subtitled with its name, and the reason for a fall stays, because it is the lesson', () => {
     const kit = createGhastlyKit(STAGES[0]!);
-    const taunt = forDirect('stage-clear', kit.render({ type: 'stage-clear', at: 0, data: { place: 'The Woods', right: 9, total: 12, rank: 'A', taunt: 'Ha.', boss: STAGES[0]!.boss.name } }, profile), profile, rules);
+    const taunt = forDirect('story-taunt', kit.render({ type: 'story-taunt', at: 0, data: { taunt: 'Ha.', boss: STAGES[0]!.boss.name } }, profile), profile, rules);
+    // The story's own lines are subtitles too: they are what the voice says.
+    const arrives = forDirect('story-boss-1', kit.render({ type: 'story-boss-1', at: 0 }, profile), profile, rules);
+    expect(arrives.some((c) => c.channel === 'captions' && c.text.length > 0)).toBe(true);
     expect(taunt.some((c) => c.channel === 'captions' && c.text.startsWith(`${STAGES[0]!.boss.name}:`))).toBe(true);
     const fall = forDirect('fall-reason', kit.render({ type: 'fall-reason', at: 0, data: { reason: 'late', object: 'stone' } }, profile), profile, rules);
     expect(fall.some((c) => c.channel === 'captions' && c.text.length > 0)).toBe(true);
