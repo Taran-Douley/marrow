@@ -17,6 +17,8 @@ export interface OfflinePluginOptions {
   fileName?: string;
   /** The folder of recorded voice clips, relative to where the build runs. Default 'public/voice'. */
   publicVoiceDir?: string;
+  /** The folder of recorded songs. Default 'public/music'. Only the .mp3 files are kept offline. */
+  publicMusicDir?: string;
 }
 
 /** The files of a public folder, as `<prefix>/<file>` with their sizes, so the offline copy includes them. Empty when there is none. */
@@ -60,8 +62,9 @@ export function offlinePlugin(options: OfflinePluginOptions = {}): OfflinePlugin
       });
       // Recorded voice clips live in public/voice, which is copied to the build but is not in the bundle: keep them too.
       const clips = publicFiles(options.publicVoiceDir ?? 'public/voice', 'voice');
-      const names = [...built, ...clips.map((c) => c.name)];
-      contents.push(...clips.map((c) => String(c.size)));
+      const songs = publicFiles(options.publicMusicDir ?? 'public/music', 'music').filter((c) => c.name.endsWith('.mp3'));
+      const names = [...built, ...clips.map((c) => c.name), ...songs.map((c) => c.name)];
+      contents.push(...clips.map((c) => String(c.size)), ...songs.map((c) => String(c.size)));
       this.emitFile({
         type: 'asset',
         fileName,

@@ -210,7 +210,12 @@ export const CREDITS: readonly string[] = [
   'Ghastly Moves',
   'A rhythm game where a ghost dances to your times tables.',
   'Built on Marrow, a kit that makes games playable with one switch.',
-  'Every picture and every sound is drawn or made in code.',
+  'Every picture is drawn in code, and so are the sounds and the music you can switch to.',
   'The narrator is a recorded voice. See public/voice/LICENCE.md.',
+  'Songs from Pixabay (Pixabay Content Licence), see public/music/LICENCE.md:',
+  'Haunted Halloween by Nastelbom. Satan\'s Claws by MelodyayresGriffiths.',
+  'Game Music by ArpMedia. Against Villainous Robot by 8059346.',
+  '8-Bit Warriors by Echobrainz. Synthwave Arcade Retro Nights by Alex Morgan.',
+  'Vocaloid Electroswing Noir by ChrisDjYogi.',
   'Thank you for playing.',
 ];

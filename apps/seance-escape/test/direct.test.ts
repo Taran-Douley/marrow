@@ -1,4 +1,4 @@
-import { defaultProfile, directEventsKeepTwoSenses, forDirect, noOptionReadAloud, type OutputCommand, type Profile, type ScanOption, type SemanticEvent } from '@marrow/skeleton';
+import { defaultProfile, directEventsKeepTwoSenses, forDirect, noOptionReadAloud, subtitlesOffKeepSight, type OutputCommand, type Profile, type ScanOption, type SemanticEvent } from '@marrow/skeleton';
 import { describe, expect, it } from 'vitest';
 import { OPTION_EVENTS, blipOf, createRadar, directRules, optionFor, pickOfKey, pickOfTap, BLIP_MS } from '../src/direct';
 import { keyHints } from '../src/direct-view';
@@ -41,6 +41,12 @@ describe('property 106: every event has a visual form with direct controls (R9.5
     const decorative = types.filter((t) => kit.events.presentation(t)?.decorative);
     const result = directEventsKeepTwoSenses(types.map(sample), render, rules, profile, ['atmosphere', ...decorative]);
     expect(result, result.counterexamples?.join('\n')).toMatchObject({ id: 106, pass: true });
+  });
+
+  it('property 107: with subtitles off no caption keeps its words, and only the story\'s own lines are left with nothing else to see', () => {
+    const decorative = types.filter((t) => kit.events.presentation(t)?.decorative);
+    const result = subtitlesOffKeepSight(types.map(sample), render, rules, profile, ['atmosphere', ...decorative]);
+    expect(result, result.counterexamples?.join('\n')).toMatchObject({ id: 107, pass: true });
   });
 
   it('what the radar shows of a sound is where it sounded, nearer the middle the closer it is', () => {

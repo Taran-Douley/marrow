@@ -14,6 +14,7 @@
     "proof-report": "vitest run test/proof-report.test.ts -u",
     "quality": "vitest run test/quality.test.ts -u",
     "music-demo": "node scripts/music-demo.mjs",
+    "beatmap": "node scripts/beatmap.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -22,6 +23,7 @@
   "devDependencies": {
     "@types/node": "^26.6.6",
     "jsdom": "^31.0.1",
+    "mpg123-decoder": "^1.0.3",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "vitest": "^5.1.1"

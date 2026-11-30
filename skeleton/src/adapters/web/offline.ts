@@ -45,6 +45,25 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   event.respondWith(
     caches.match(request, { ignoreSearch: true }).then((hit) => {
+      // A recorded song is played by an audio element, which asks for byte ranges to seek. The cache answers whole files, so cut the range here.
+      const range = hit && request.headers.get('range');
+      if (hit && range) {
+        return hit.arrayBuffer().then((buf) => {
+          const m = /bytes=([0-9]*)-([0-9]*)/.exec(range);
+          const size = buf.byteLength;
+          const start = m && m[1] ? Number(m[1]) : 0;
+          const end = m && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+          return new Response(buf.slice(start, end + 1), {
+            status: 206,
+            statusText: 'Partial Content',
+            headers: {
+              'Content-Type': hit.headers.get('Content-Type') || 'audio/mpeg',
+              'Content-Range': 'bytes ' + start + '-' + end + '/' + size,
+              'Content-Length': String(end - start + 1),
+            },
+          });
+        });
+      }
       if (hit) return hit;
       return fetch(request)
         .then((response) => {

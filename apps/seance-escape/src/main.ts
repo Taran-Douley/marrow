@@ -301,7 +301,7 @@ voiceSpeedSelect.addEventListener('change', () => {
   say(`Voice speed: ${voiceSpeedSelect.selectedOptions[0]?.text ?? ''}.`); // heard at once, at the new speed
 });
 // Turning Keep it simple on turns Gentle scares on too (R5.1); either can be turned off on its own afterwards.
-simpleBox.addEventListener('change', () => change({ simple: simpleBox.checked, ...(simpleBox.checked ? { gentleScares: true } : {}) }));
+simpleBox.addEventListener('change', () => change({ simple: simpleBox.checked, ...(simpleBox.checked ? { gentleScares: true, subtitles: true } : {}) }));
 gentleBox.addEventListener('change', () => change({ gentleScares: gentleBox.checked }));
 // The Start button goes straight in: a mouse user does not need the scanning menu.
 element('start').addEventListener('click', () => {
@@ -391,7 +391,7 @@ function say(text: string): void {
   // With direct controls a line like "Voice speed: Normal" is said and written to the live text, not captioned on screen.
   const cmds: OutputCommand[] = [
     { channel: 'speech', senses: ['hearing'], at: 0, text },
-    ...(directNow() ? [] : [{ channel: 'captions', senses: ['sight'], at: 0, text } as OutputCommand]),
+    ...(directNow() || !profile.subtitles ? [] : [{ channel: 'captions', senses: ['sight'], at: 0, text } as OutputCommand]),
   ];
   adapter.perform(cmds, { now: 0, rate: 1 }, profile);
 }
@@ -509,7 +509,7 @@ const HELP_OPTIONS: ScanOption[] = [
 function sayHelp(text: string, again = false): number {
   const cmds: OutputCommand[] = [
     { channel: 'speech', senses: ['hearing'], at: 0, text, mode: 'cut-in', ...(again ? {} : { recall: false }) },
-    { channel: 'captions', senses: ['sight'], at: 0, text },
+    ...(profile.subtitles ? [{ channel: 'captions', senses: ['sight'], at: 0, text } as OutputCommand] : []),
   ];
   adapter.perform(cmds, { now: 0, rate: 1 }, profile);
   return Math.round(speechMs(text) * 1.2);

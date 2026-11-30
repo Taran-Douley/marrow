@@ -485,3 +485,15 @@ A second spec, written before any code: `.kiro/specs/marrow-advisor/` (requireme
 - **Work.** Every spoken line is now the guide talking to the hero (Wick, Mabel), in both games, with a first-time aside on menu entries. Lines with slots are stitched from recorded pieces and value clips (skeleton/src/speech/pieces.ts, web speech and voice manifest, scripts/voice-clips.mjs).
 - **Check.** Skeleton 735 tests, Ghastly Moves 231, Séance Escape 148; both builds, the import check, the claims check, both audits 14 of 14, and `npm run voice -- --dry-run` (173 lines, 1390 pieces, 1520 recordings, 29221 characters).
 - **Limits.** Not heard with real recordings or played by a person. Scores stay on the browser voice. Nothing committed or pushed.
+
+## 2026-11-30 - Recorded songs for every stage (branch stage-tracks)
+
+- **Work.** Seven Pixabay songs matched to the stages by tempo and mood. Offline beat maps (npm run beatmap), levels built from them (countdown beat a multiple of the music beat), playback through an audio element into the music bus kept on the run's clock, fades on holds, a Music source setting with fallback to the coded music, shake and pulse on the song's beat, offline copy with byte ranges, licence file and credits.
+- **Check.** Skeleton 750 tests, Ghastly Moves see the report of the branch; build, import check and audit (14 of 14) pass.
+- **Limits.** Not heard by a person: the tempo, first downbeat and parts are measured and may need a correction in OVERRIDES. Titles and artists come from the file names. Nothing committed or pushed.
+
+## 2026-11-30 - Boss cutscenes, the keepers' lettering and a Subtitles setting (branch stage-tracks)
+
+- **Work.** Entrance, half-health and defeat cutscenes for all seven bosses, drawn in code over the arena with the existing rigs, each with its own line in a code-drawn demonic lettering on a torn banner; the run's clock holds during a scene and one press skips it. A Subtitles setting in the skeleton profile, menus and pages (off only after "Just play"), applied in both games, and property 107: with subtitles off nothing a player must see is left as a subtitle alone.
+- **Check.** Skeleton 750 tests, Ghastly Moves 251, Séance Escape 149 (one long generator test timed out in a loaded full run, passed alone and in a rerun of the suite); both builds, the import check, the claims check and both audits (14 of 14). Screenshots of every entrance, a turn and a fall in headless Edge, read and polished (banner moved clear of the title card and the keeper).
+- **Limits.** Not played by a person or tried with a screen reader. With direct controls the narrator's descriptions of actions stay off screen as before (R9); Subtitles governs the story, characters and kept lines. The "Just play" setup line still says "Everything is on" because it has a recording. Nothing committed or pushed.

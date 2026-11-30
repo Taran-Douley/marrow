@@ -42,6 +42,12 @@ export interface Timing {
    * tempo. Gaps stay inside `gap`. Default true.
    */
   onBeat: boolean;
+  /**
+   * A song played from a recording: the length of one beat of the music itself, in running seconds. The
+   * countdown beat is a whole multiple of it (or half of it), and the picture's pulse and shake follow this
+   * one. Leave out when the countdown beat is the music's beat.
+   */
+  musicBeat?: number;
 }
 
 export const DEFAULT_TIMING: Timing = {

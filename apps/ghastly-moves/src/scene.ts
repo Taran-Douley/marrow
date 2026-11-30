@@ -5,7 +5,9 @@ import { drawMound, drawPatchFront, MOUND_HEIGHT } from './patch';
 import { drawStages24Front } from './places/stages-2-4';
 import { drawStages57Front } from './places/stages-5-7';
 import { throwByName, type BossPattern } from './pattern';
-import { drawBoss, drawHealth } from './boss';
+import { drawBoss, drawHealth, type BossPose } from './boss';
+import { cutFrame, type Cutscene } from './cutscene';
+import { HEAD_ABOVE, drawBars, drawBossBanner, drawCutBoss, drawTitleCard } from './cutscene-draw';
 import { drawItem } from './map';
 import type { BossLook, Scenery } from './stages';
 
@@ -47,6 +49,8 @@ export interface SceneState {
   pattern?: BossPattern | undefined;
   /** How the run is going, in numbers, so progress is read and not only felt. */
   stats?: { percent: number; attempt: number; best: number } | null;
+  /** A boss cutscene playing over the arena, and how far through it is (0 to 1). The level's clock holds meanwhile. */
+  cutscene?: { cut: Cutscene; u: number } | null;
 }
 
 export interface BossState {
@@ -82,12 +86,13 @@ export function bumpAt(kit: Kit, profile: Profile, scene: SceneState, t: number)
     presses = level.obstacles.map((o) => idealPress(o, kit.timing));
     pressCache.set(level, presses);
   }
-  const beat = kit.timing.beat;
+  // With a recorded song the bump is on the song's own beat (the countdown beat is a multiple of it), from its first downbeat.
+  const beat = kit.timing.musicBeat ?? kit.timing.beat;
   const part = sectionAt(level, t);
   const at = part ? level.sections.indexOf(part) : -1;
   const drop = (part?.energy ?? 0) >= 0.9;
   const dropHit = drop && part !== undefined && t - part.from < beat * 1.01 && at > 0 && (level.sections[at - 1]?.energy ?? 1) < 0.9;
-  const offset = presses.length > 0 ? ((presses[0]! % beat) + beat) % beat : 0;
+  const offset = kit.timing.musicBeat !== undefined ? 0 : presses.length > 0 ? ((presses[0]! % beat) + beat) % beat : 0;
   return shakeAt(t, beat, { shake: profile.screenShake, reducedMotion: profile.reducedMotion, boss: scene.boss != null, drop, dropHit, offset, presses });
 }
 
@@ -97,7 +102,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, kit: Kit, profile: Prof
   const titleSize = Math.round(20 * Math.min(profile.textScale, 1.5));
   // The picture breathes with the song: one soft swell a beat, none when motion is reduced, and none
   // in a level that has no song to keep time with.
-  const pulse = scene.level?.sections ? pulseAt(t, kit.timing.beat, profile.reducedMotion) : 0;
+  const pulse = scene.level?.sections ? pulseAt(t, kit.timing.musicBeat ?? kit.timing.beat, profile.reducedMotion) : 0;
   const art: ArtState = {
     scenery: scene.scenery ?? 'moon',
     t,
@@ -112,13 +117,22 @@ export function drawScene(ctx: CanvasRenderingContext2D, kit: Kit, profile: Prof
   };
   // The picture bumps with the kick (see shakeAt). The ghost, the ground and every obstacle move together, so none
   // moves against another; the far scenery moves a third as far, for depth. The words stay still.
-  const bump = bumpAt(kit, profile, scene, t);
+  // In a cutscene the level's clock holds, so the beat's bump stands still; the scene's own camera moves instead.
+  const cut = scene.cutscene ?? null;
+  const frame = cut ? cutFrame(cut.cut.kind, cut.cut.look, cut.u, { reducedMotion: profile.reducedMotion, shake: profile.screenShake }) : null;
+  const bump = frame ? { x: frame.shakeX, y: frame.shakeY, scale: 1, vignette: 0, barStart: false } : bumpAt(kit, profile, scene, t);
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
   ctx.save();
   ctx.translate(WIDTH / 2 + bump.x, HEIGHT / 2 + bump.y);
   ctx.scale(bump.scale, bump.scale);
   ctx.translate(-WIDTH / 2, -HEIGHT / 2);
+  if (frame && frame.zoom !== 1) {
+    // The camera closes on the keeper.
+    ctx.translate(FOCUS.x, FOCUS.y);
+    ctx.scale(frame.zoom, frame.zoom);
+    ctx.translate(-FOCUS.x, -FOCUS.y);
+  }
   // Sky, moon, three layers of scenery, and the ground. All of it is dim behind the obstacles.
   ctx.save();
   ctx.translate(-bump.x * 0.7, -bump.y * 0.7);
@@ -139,7 +153,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, kit: Kit, profile: Prof
     const volleyMotion = part?.name.startsWith('Volley ') ? kindOf(part.name.slice(7)) : undefined;
     const raised = boss.look === 'pumpkin';
     if (raised) drawMound(ctx, BOSS_X, GROUND_Y);
-    drawBoss(ctx, boss.look, BOSS_X, raised ? GROUND_Y - MOUND_HEIGHT : GROUND_Y, {
+    const pose: BossPose = {
       ...(tellMotion && part ? { windup: { motion: tellMotion, u: Math.min(1, Math.max(0, (t - part.from) / Math.max(1e-6, part.to - part.from))) } } : {}),
       ...(volleyMotion ? { throwMotion: volleyMotion } : {}),
       ...(boss.health === 0 ? { down: Math.min(1, Math.max(0, (scene.nowMs - boss.hurtAt - 250) / 2000)) } : {}),
@@ -149,7 +163,13 @@ export function drawScene(ctx: CanvasRenderingContext2D, kit: Kit, profile: Prof
       health: boss.max === 0 ? 0 : boss.health / boss.max,
       reducedMotion: profile.reducedMotion,
       nowMs: scene.nowMs,
-    });
+    };
+    const feet = raised ? GROUND_Y - MOUND_HEIGHT : GROUND_Y;
+    if (cut && frame) drawCutBoss(ctx, cut.cut, frame, cut.u, BOSS_X, feet, pose);
+    else drawBoss(ctx, boss.look, BOSS_X, feet, pose);
+  }
+  // The health bar is not there yet while the keeper arrives.
+  if (boss && cut?.cut.kind !== 'entrance') {
     drawHealth(
       ctx,
       `${boss.name}: ${boss.health} ${boss.health === 1 ? 'hit' : 'hits'} to go`,
@@ -253,7 +273,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, kit: Kit, profile: Prof
     // The dots sit under whatever is above them: the move line, or in a boss fight the health bar (never over it).
     const modeSize = Math.round(18 * Math.min(profile.textScale, 1.4));
     const modeY = TITLE_Y + titleSize + 4;
-    drawBeat(ctx, t, kit.timing.beat, profile.reducedMotion, theme.line, theme.amber, boss ? BAR_Y + BAR_H + 16 : modeY + modeSize + 14);
+    drawBeat(ctx, t, kit.timing.musicBeat ?? kit.timing.beat, profile.reducedMotion || cut !== null, theme.line, theme.amber, boss ? BAR_Y + BAR_H + 16 : modeY + modeSize + 14);
     const part = sectionAt(level, t);
     ctx.fillStyle = theme.text;
     ctx.textAlign = 'center';
@@ -306,7 +326,19 @@ export function drawScene(ctx: CanvasRenderingContext2D, kit: Kit, profile: Prof
     ctx.fillText(`Attempt ${scene.stats.attempt}   Best ${scene.stats.best}%`, WIDTH - 24, statsY + lineSize + 6);
   }
   (scene.items ?? []).forEach((id, i) => drawItem(ctx, id, WIDTH - 36 - i * 44, 36, 15, '#14101f'));
+
+  // The cutscene over it all: the black bars, the title card as the keeper arrives, and the keeper's words beside it.
+  if (cut && frame && boss) {
+    drawBars(ctx, frame.bars);
+    if (cut.cut.kind === 'entrance') drawTitleCard(ctx, profile, cut.cut, frame.title, scene.nowMs);
+    const feet = boss.look === 'pumpkin' ? GROUND_Y - MOUND_HEIGHT : GROUND_Y;
+    const head = { x: FOCUS.x + (BOSS_X - FOCUS.x) * frame.zoom + bump.x, y: FOCUS.y + (feet - HEAD_ABOVE - FOCUS.y) * frame.zoom + bump.y };
+    drawBossBanner(ctx, profile, cut.cut, frame.banner, head, scene.nowMs);
+  }
 }
+
+/** Where the cutscene camera closes in: on the keeper, a little to its left, so the ghost stays in view. */
+const FOCUS = { x: BOSS_X - 80, y: GROUND_Y - 150 };
 
 function placeholder(
   ctx: CanvasRenderingContext2D,

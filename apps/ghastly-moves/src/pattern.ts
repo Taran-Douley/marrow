@@ -124,7 +124,7 @@ export const throwByName = (pattern: BossPattern, name: string): ThrowKind | und
 const intro = { name: 'Intro', bars: 2, feel: 'rest' } as const;
 
 /** The boss fight as a song: an intro, then for each volley a bar of rest (the tell) and the volley. */
-export function patternSong(pattern: BossPattern, beat: number, name = 'Boss pattern'): StageSong {
+export function patternSong(pattern: BossPattern, beat: number, name = 'Boss pattern'): Omit<StageSong, 'track'> {
   const sections = [
     intro,
     ...pattern.volleys.flatMap((id, i) => {

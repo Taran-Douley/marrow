@@ -139,8 +139,9 @@ export function generateSong(seed: number, song: Song, options: SongOptions): Le
       // Every press on the beat of the music.
       const kMin = Math.ceil((lo + half(width)) / beat - 1e-9);
       const kMax = Math.floor((hi + half(width)) / beat + 1e-9);
+      // If no beat falls inside the window (a slow beat), take the next one: a press is never off the beat.
       const start =
-        kMax >= kMin ? (kMin + Math.min(kMax - kMin, Math.floor(lean * (kMax - kMin + 1)))) * beat - half(width) : lo + lean * (hi - lo);
+        kMax >= kMin ? (kMin + Math.min(kMax - kMin, Math.floor(lean * (kMax - kMin + 1)))) * beat - half(width) : kMin * beat - half(width);
       // It must be passed before the part ends, so a rest is really a rest.
       if (start + width + timing.halfWidth > to + 1e-9) break;
       placed.push({ kind: kind.name, start, width, move: here });
