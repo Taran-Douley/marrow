@@ -72,7 +72,8 @@ try {
     // Real seconds: the speed makes the song slower or faster.
     const real = notes.map((n) => ({ ...n, at: n.at / rate, span: (n.shape?.span ?? 0.16) / rate }));
     const total = (barsWanted * barLen) / rate + 3;
-    const wav = render(real, total, rate);
+    // The third argument is the sample rate, not the speed: passing the speed rate made 30-sample files.
+    const wav = render(real, total, 44100);
     const slug = SLUGS[i] + (boss ? '-boss' : '');
     writeFileSync(join(out, `${slug}.wav`), wav);
     writeFileSync(join(out, `${slug}.txt`), table(spec, entry, notes, barLen, parts, rate));
