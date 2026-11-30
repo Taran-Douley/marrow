@@ -41,7 +41,7 @@ import {
   type SemanticEvent,
 } from '@marrow/skeleton';
 import { NARRATOR_BROWSER_VOICES, bindMenuInput, clipsBySlug, createShell, createVoiceClips, createWebAdapter, mirrorSettings, registerOffline, type UiHit } from '@marrow/skeleton/web';
-import { createGhastlyKit } from './kit';
+import { createGhastlyKit, songTrackOf } from './kit';
 import { SAYS, WHERE_AM_I, fill, numberWords } from './guide';
 import { createMenuVoice } from './spoken';
 import { afterBossLines, bossLines, endingLines, openingLines, stageLines } from './story';
@@ -69,6 +69,7 @@ import {
   type Progress,
 } from './progress';
 import { HEIGHT, WIDTH, bumpAt, drawScene, type BossState } from './scene';
+import { CUT_SKIP_AFTER_MS, cutOver, cutProgress, cutscene, type CutKind, type Cutscene } from './cutscene';
 import { STAGES, needed, stageById, type Stage } from './stages';
 
 function element<T extends HTMLElement>(id: string): T {
@@ -328,7 +329,7 @@ voiceSpeedSelect.addEventListener('change', () => {
   say(fill(SAYS.voiceSpeed, { speed: voiceSpeedSelect.selectedOptions[0]?.text ?? '' })); // heard at once, at the new speed
 });
 // Turning Keep it simple on turns Gentle scares on too (R5.1); either can be turned off on its own afterwards.
-simpleBox.addEventListener('change', () => change({ simple: simpleBox.checked, ...(simpleBox.checked ? { gentleScares: true } : {}) }));
+simpleBox.addEventListener('change', () => change({ simple: simpleBox.checked, ...(simpleBox.checked ? { gentleScares: true, subtitles: true } : {}) }));
 gentleBox.addEventListener('change', () => change({ gentleScares: gentleBox.checked }));
 // The Start button plays at once: a mouse user does not need the scanning menu.
 element('start').addEventListener('click', () => {
@@ -389,8 +390,58 @@ let phase2FromBar: number | null = null;
 /** The boss's state while a fight is on. Every right move is a hit. At zero the boss falls. */
 let boss: BossState | null = null;
 let bossDown = false;
-/** How long the last hit's collapse is shown before the fight ends: the King falls slowly into his pile. */
-const BOSS_FALL_MS = 2600;
+/** The last hit lands, then the keeper's fall is played as a short scene, then the fight ends. */
+const BOSS_FALL_AFTER_MS = 250;
+
+// ---- the boss cutscenes ------------------------------------------------------------
+
+/** The scene playing now, if any: the keeper's entrance, its turn at half health, or its fall. The level's clock holds. */
+let cut: Cutscene | null = null;
+/** What comes when the scene ends (or is skipped): the introduction, the second phase, the result. */
+let cutAfter: (() => void) | null = null;
+/** The keeper is down to half: its turn plays at the next quiet moment, never inside a countdown. */
+let phaseQueued = false;
+let phaseShown = false;
+let defeatShown = false;
+
+/**
+ * The keeper's own words. On screen they are the banner beside it (cutscene-draw.ts), not a caption. Every line goes to
+ * the live text; with scanning, or with the picture off, the voice reads it in the keeper's own voice too.
+ */
+function sayBossLine(line: string): void {
+  if (!stage) return;
+  const voiced = !directNow() || !profile.picture;
+  const commands = kit
+    .render({ type: 'story-taunt', at: 0, data: { taunt: line, boss: stage.boss.name } }, profile)
+    .flatMap((c): OutputCommand[] => (c.channel === 'captions' ? [] : c.channel === 'speech' && !voiced ? [{ ...c, aloud: false, recall: false }] : [c]));
+  adapter.perform(commands, { now: 0, rate: 1 }, profile);
+}
+
+function beginCut(kind: CutKind, now: number, after: () => void): void {
+  if (!stage) return after();
+  cut = cutscene(kind, stage.boss.look, stage.boss.name, stage.name, now);
+  cutAfter = after;
+  helpScan = null;
+  run?.holdUntil(now + 300);
+  sayBossLine(cut.line);
+}
+
+/** End the scene, played out or skipped, and go on. */
+function endCut(skipped: boolean): void {
+  const after = cutAfter;
+  if (skipped) adapter.cancelPending({ silence: true }); // the keeper's line stops with its scene
+  cut = null;
+  cutAfter = null;
+  after?.();
+}
+
+function resetCuts(): void {
+  cut = null;
+  cutAfter = null;
+  phaseQueued = false;
+  phaseShown = false;
+  defeatShown = false;
+}
 
 /** Play a boss's recorded grunt after `delayMs`, at the player's speech volume. A file that will not play is simply silent. */
 function playGrunt(url: string, delayMs: number): void {
@@ -435,6 +486,8 @@ function bossReacts(event: SemanticEvent, now: number): void {
     boss.hurtAt = realNow;
     say('boss-hurt', event.at, { boss: boss.name, left: boss.health });
     if (boss.health === 0) bossDown = true; // the frame loop ends the fight once the hit has landed
+    // Down to half: the keeper's turn plays at the next quiet moment (the frame loop waits for one).
+    else if (!phaseShown && boss.health * 2 <= boss.max) phaseQueued = true;
   } else if (event.type === EVENT_TYPES.fallReason) {
     boss.laughAt = realNow;
     say('boss-laugh', event.at);
@@ -486,7 +539,7 @@ function say(text: string): void {
   // With direct controls a line like "Voice speed: Normal" is said and written to the live text, not captioned on screen.
   const cmds: OutputCommand[] = [
     { channel: 'speech', senses: ['hearing'], at: 0, text },
-    ...(directNow() ? [] : [{ channel: 'captions', senses: ['sight'], at: 0, text } as OutputCommand]),
+    ...(directNow() || !profile.subtitles ? [] : [{ channel: 'captions', senses: ['sight'], at: 0, text } as OutputCommand]),
   ];
   adapter.perform(cmds, { now: 0, rate: 1 }, profile);
 }
@@ -549,6 +602,11 @@ function start(what: Kind): void {
   tellIndex = 0;
   lastSnapshot = null;
   attemptsAtStart = log.entries().length;
+  // A stage plays over its recorded song (the boss fight over its most intense stretch). Practice, and the
+  // setting Music source: Made in code, keep the coded music. A song that fails to load falls back to it.
+  const songTrack = stage && kind !== 'practice' && profile.musicSource !== 'code' ? songTrackOf(stage, kind === 'boss') : undefined;
+  if (songTrack) adapter.startSong({ url: songTrack.url, at0: songTrack.at0, loopFrom: songTrack.loopFrom, loopTo: songTrack.loopTo, duck: songTrack.duck });
+  else adapter.stopSong();
   mode = 'playing';
   const total = level.obstacles.length;
   run = kit.run({
@@ -578,13 +636,20 @@ function start(what: Kind): void {
     const need = needed(stage.boss, total);
     boss = { look: stage.boss.look, name: stage.boss.name, health: need, max: need, throwAt: -1e9, hurtAt: -1e9, laughAt: -1e9 };
     bossDown = false;
+    resetCuts();
     const intro = { boss: stage.boss.name, need, total, prompt: kit.lesson?.prompt ?? '' };
-    announce('boss-intro', intro);
     const introMs = wordsMs({ type: 'boss-intro', at: 0, data: intro });
-    // With a pattern, the first tell comes soon after the start, so the whole introduction is heard first.
-    if (stage.boss.pattern) run.holdUntil(performance.now() + introMs);
-    else run.holdForWords(performance.now(), introMs);
+    const pattern = stage.boss.pattern !== undefined;
+    // The keeper arrives first (a short scene, one press skips it), then the introduction; the clock holds for both.
+    beginCut('entrance', performance.now(), () => {
+      if (!run || mode !== 'playing') return;
+      announce('boss-intro', intro);
+      // With a pattern, the first tell comes soon after the start, so the whole introduction is heard first.
+      if (pattern) run.holdUntil(performance.now() + introMs);
+      else run.holdForWords(performance.now(), introMs);
+    });
   } else {
+    resetCuts();
     boss = null;
     announce('intro', { prompt: kit.lesson?.prompt ?? '' });
     // The first countdown waits until the rule has been said.
@@ -608,6 +673,7 @@ function finish(): void {
   lastSnapshot = run?.snapshot() ?? null;
   mode = 'menu';
   run = null;
+  resetCuts();
   falling = false;
   hud = '';
   lockoutUntil = performance.now() + 1500; // a stray press must not restart at once
@@ -674,6 +740,7 @@ function toMenu(): void {
   pauseQueued = false;
   mode = 'menu';
   run = null;
+  resetCuts();
   lastSnapshot = null;
   falling = false;
   hud = '';
@@ -910,7 +977,7 @@ function menuPress(now: number): void {
 
 /** Hold the game and open the pause menu. The level's clock stands still; sound that is already playing rings out. */
 function pause(): void {
-  if (mode !== 'playing' || !run || paused || bossDown) return;
+  if (mode !== 'playing' || !run || paused || bossDown || cut) return;
   const now = performance.now();
   helpScan = null;
   pauseQueued = false;
@@ -937,6 +1004,8 @@ function escape(): void {
   const now = performance.now();
   if (menus.top() && menus.depth() > 1) return menus.back(now);
   if (paused) return resume();
+  // Escape skips a cutscene, as a press does.
+  if (cut && mode === 'playing') return endCut(true);
   if (mode === 'playing' && run) {
     // Held at once in the quiet; inside a countdown it waits for the next quiet moment and says so.
     if (calmNow(now) >= PAUSE_KEEP_MS) return pause();
@@ -980,7 +1049,7 @@ function play(): void {
 function sayHelp(text: string, again = false): number {
   const cmds: OutputCommand[] = [
     { channel: 'speech', senses: ['hearing'], at: 0, text, mode: 'cut-in', ...(again ? {} : { recall: false }) },
-    { channel: 'captions', senses: ['sight'], at: 0, text },
+    ...(profile.subtitles ? [{ channel: 'captions', senses: ['sight'], at: 0, text } as OutputCommand] : []),
   ];
   adapter.perform(cmds, { now: 0, rate: 1 }, profile);
   return wordsHoldMs(speechMs(text));
@@ -1104,6 +1173,11 @@ function press(): void {
   // An open menu (the title menu, Settings, or the pause menu) takes the press: it chooses what is lit.
   if (menus.top()) return menuPress(now);
   if (mode === 'playing') {
+    // One press skips a cutscene. It is never a jump: the clock is held, and no countdown runs in a scene.
+    if (cut) {
+      if (now - cut.startMs >= CUT_SKIP_AFTER_MS) endCut(true);
+      return;
+    }
     if (helpScan) {
       // A press chooses what is lit. It is never a jump: the scan closes before any countdown.
       if (calmNow(now) >= HELP_KEEP_MS) {
@@ -1193,6 +1267,11 @@ let holdBarReal = 0;
 let holdBar = 0;
 let holding = false;
 function holdMusic(nowReal: number, held: boolean): void {
+  // A recorded song waits for the level by itself (it fades out and resumes); only the coded music needs its own breakdown.
+  if (adapter.songState() === 'loading' || adapter.songState() === 'playing') {
+    holding = false;
+    return;
+  }
   if (!held) {
     holding = false;
     return;
@@ -1249,17 +1328,36 @@ function frame(): void {
       run.holdUntil(now + 300); // the level's clock stands still while the pause menu is open
       menus.tick(now);
     } else if (pauseQueued && calmNow(now) >= PAUSE_KEEP_MS) pause();
+    // A cutscene holds the level's clock. It ends when played out and its line heard, or at a press.
+    if (cut) {
+      run.holdUntil(now + 300);
+      if (cutOver(cut, now, adapter.speaking())) endCut(false);
+    } else if (phaseQueued && !bossDown && !paused && calmNow(now) >= PAUSE_KEEP_MS) {
+      // The keeper's turn at half health, in the quiet between countdowns. Then a short breath before the second phase.
+      phaseQueued = false;
+      phaseShown = true;
+      beginCut('phase', now, () => run?.holdUntil(performance.now() + 600));
+    }
+  }
+  if (run && mode === 'playing') {
     run.advance(now);
     lastSnapshot = run.snapshot();
+    // The song follows the run's clock; while the level is held (words, a fall, the pause menu) it fades out and waits.
+    adapter.syncSong(lastSnapshot.t, { held: lastSnapshot.held || paused, rate: rate() }, profile);
     holdMusic(now, lastSnapshot.held);
     trackBest(lastSnapshot);
     sendTells(lastSnapshot.t);
-    // The boss falls as soon as its last hit has landed; otherwise the fight ends with the level.
-    if (bossDown && boss && now - boss.hurtAt > BOSS_FALL_MS) {
-      adapter.cancelPending();
-      finish();
-    } else if (lastSnapshot.phase === 'done') finish();
+    // The boss falls as soon as its last hit has landed, in a short scene, and then the fight ends; otherwise it ends with the level.
+    if (bossDown && boss && !defeatShown && now - boss.hurtAt > BOSS_FALL_AFTER_MS) {
+      defeatShown = true;
+      phaseQueued = false;
+      beginCut('defeat', now, () => {
+        adapter.cancelPending();
+        finish();
+      });
+    } else if (!cut && !bossDown && lastSnapshot.phase === 'done') finish();
   } else {
+    if (adapter.songState() === 'loading' || adapter.songState() === 'playing') adapter.stopSong();
     menuMusic(now);
     if (mode === 'menu') menus.tick(now);
   }
@@ -1281,6 +1379,7 @@ function frame(): void {
         boss,
         pattern: boss ? stage?.boss.pattern : undefined,
         stats: lastSnapshot ? { percent: percentNow(lastSnapshot), attempt: lastSnapshot.falls + 1, best: Math.max(bestNow(), percentNow(lastSnapshot)) } : null,
+        cutscene: cut ? { cut, u: cutProgress(cut, now) } : null,
       });
       const pauseView = paused ? menus.view() : null;
       menuHits = pauseView ? drawPauseLayer(ctx!, profile, pauseView, now) : [];
@@ -1302,7 +1401,9 @@ function frame(): void {
       }
     }
     // The full caption box with its countdown pips is for play; the title, menus, map and pause have a slim subtitle line.
-    adapter.drawCaptionBox(ctx!, profile, { x: 40, y: HEIGHT - 110, width: WIDTH - 80, height: 90 }, directNow() ? (mode === 'playing' && !paused ? 'pips' : 'icons') : mode === 'playing' && !paused ? 'box' : 'line');
+    // In a cutscene there is no countdown, so the narrator's words are the slim subtitle line too.
+    const inPlay = mode === 'playing' && !paused && !cut;
+    adapter.drawCaptionBox(ctx!, profile, { x: 40, y: HEIGHT - 110, width: WIDTH - 80, height: 90 }, directNow() ? (inPlay ? 'pips' : 'icons') : inPlay ? 'box' : 'line');
   }
   requestAnimationFrame(frame);
 }

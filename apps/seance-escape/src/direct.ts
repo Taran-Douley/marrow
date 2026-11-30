@@ -32,7 +32,7 @@ const HUD: Readonly<Record<string, string>> = {
   'walk-room': 'the room name in the HUD; a whisper as a subtitle',
   'walk-relic': 'subtitle with Mabel\'s name; the HUD counts the relics',
   'walk-ritual': 'subtitle with Mabel\'s name; the HUD says all relics are found',
-  'walk-sealed': 'subtitle with Mabel\'s name',
+  'walk-sealed': 'subtitle with Mabel\'s name; the HUD counts the relics found',
   'walk-hint': 'subtitle with Mabel\'s name; the doorway she points to glows gold',
   'walk-hide': 'the HUD says Hiding',
   'walk-unhide': 'the HUD stops saying Hiding',
@@ -71,6 +71,8 @@ export function directRules(types: readonly string[]): DirectRules {
     options: OPTION_EVENTS,
     // A result is a screen, not a description. A search turns up a note. A whisper (in the room line) is a character's.
     captions: ['summary', 'run-end', 'walk-search', 'walk-room', 'escaped', 'caught-final'],
+    // Mabel's story asks nothing of the player: with subtitles off it is spoken only (property 107).
+    narration: ['story-', 'intro'],
     visual: directVisual([...types, ...Object.keys(ROOM_EVENT_STYLES).map((id) => `room-event-${id}`)]),
   };
 }

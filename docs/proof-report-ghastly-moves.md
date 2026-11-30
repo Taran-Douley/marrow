@@ -16,13 +16,13 @@ Smallest take-off window across all levels: **717 ms at Slow, 538 ms at Medium, 
 | 1 boss | The Pumpkin King | 200 of 200 | 717 / 538 / 430 | 99% / 90% |
 | 2 | Crypt Steps | 200 of 200 | 717 / 538 / 430 | 100% / 92% |
 | 2 boss | The Bone Warden | 200 of 200 | 717 / 538 / 430 | 99% / 90% |
-| 3 | Whispering Woods | 200 of 200 | 717 / 538 / 430 | 100% / 92% |
+| 3 | Whispering Woods | 200 of 200 | 717 / 538 / 430 | 100% / 93% |
 | 3 boss | The Moss Witch | 200 of 200 | 717 / 538 / 430 | 99% / 90% |
 | 4 | The Old Gate | 200 of 200 | 717 / 538 / 430 | 100% / 93% |
 | 4 boss | The Gatekeeper | 200 of 200 | 717 / 538 / 430 | 99% / 90% |
-| 5 | Haunted Mill | 200 of 200 | 717 / 538 / 430 | 100% / 94% |
+| 5 | Haunted Mill | 200 of 200 | 884 / 663 / 530 | 100% / 95% |
 | 5 boss | The Spider Miller | 200 of 200 | 717 / 538 / 430 | 99% / 90% |
-| 6 | The Hollow | 200 of 200 | 717 / 538 / 430 | 100% / 93% |
+| 6 | The Hollow | 200 of 200 | 717 / 538 / 430 | 100% / 94% |
 | 6 boss | The Hollow Wraith | 200 of 200 | 717 / 538 / 430 | 99% / 90% |
 | 7 | Midnight Manor | 200 of 200 | 717 / 538 / 430 | 100% / 93% |
 | 7 boss | Count Vexar | 200 of 200 | 717 / 538 / 430 | 99% / 90% |

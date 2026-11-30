@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createGhastlyKit } from '../src/kit';
 import { defaultProfile, totalSpokenMs } from '@marrow/skeleton';
 import { STAGES, needed } from '../src/stages';
+import { BOSS_LINES, CUT_SKIP_AFTER_MS } from '../src/cutscene';
 
 // Loads the real page and main.ts in a simulated browser, with fakes for the
 // parts jsdom does not have (canvas, audio, speech). It checks the wiring: that
@@ -399,6 +400,9 @@ function beginStage(page: Booted, lines: number): void {
 describe('the story', () => {
   const stage1 = STAGES[0]!;
 
+  /** Every line the live text held while playPerfect played, for a test to check afterwards. */
+  const heardInPlay = new Set<string>();
+
   /** Play every target of a level perfectly, then wait for the end. */
   function playPerfect(
     page: Booted,
@@ -416,19 +420,39 @@ describe('the story', () => {
     const words = intro ? totalSpokenMs(kit.render(intro)) : 0;
     const firstCue = ((lv.obstacles[0]!.start - halfWidth + (lv.obstacles[0]!.start + lv.obstacles[0]!.width + halfWidth - airtime)) / 2 - 3 * kit.timing.beat) / rates.slow * 1000;
     const hold = words === 0 ? 0 : Math.max(0, Math.round(words * 1.2) + 300 - (wholeHold ? 0 : firstCue));
-    const startedAt = page.clock.ms + hold;
+    let startedAt = page.clock.ms + hold;
     const beat = (i: number): number => {
       const o = lv.obstacles[i]!;
       return (((o.start - halfWidth + (o.start + o.width + halfWidth - airtime)) / 2) / rates.slow) * 1000;
     };
+    // A boss's turn at half health is a short scene that holds the clock. It is skipped with one press, as a player may,
+    // and the level then waits a 600 ms breath: every press after it comes that much later.
+    const turns = Object.values(BOSS_LINES).map((l) => l.phase);
+    let turned = false;
+    const waitUntil = (at: number): void => {
+      while (page.clock.ms < at) {
+        page.frames(16);
+        for (const l of page.region()) heardInPlay.add(l);
+        if (!turned && page.region().some((l) => turns.some((t) => l.endsWith(t)))) {
+          turned = true;
+          const from = page.clock.ms - 16;
+          page.frames(CUT_SKIP_AFTER_MS + 20);
+          page.key('Space', ' ');
+          page.frames(16);
+          const shift = page.clock.ms + 600 - from;
+          startedAt += shift;
+          at += shift;
+        }
+      }
+    };
     lv.obstacles.forEach((o, i) => {
       if (stop() || o.solid === false) return;
-      page.frames(Math.max(0, startedAt + beat(i) - page.clock.ms));
+      waitUntil(startedAt + beat(i));
       if (stop()) return; // the fight may have ended while we waited
       page.key('Space', ' ');
       page.frames(150);
     });
-    page.frames(Math.max(0, startedAt + beat(lv.obstacles.length - 1) + 2500 - page.clock.ms));
+    waitUntil(startedAt + beat(lv.obstacles.length - 1) + 2500);
   }
 
   it('opens on the story: the menu names the next place, and a card tells the story before the first press begins', async () => {
@@ -484,6 +508,11 @@ describe('the story', () => {
       /The Pumpkin King rises from the vines.*The Pumpkin King: No little ghost leaves my patch!.*bomb will lob high.*Every true number you leap strikes the keeper.*Press any key to fight The Pumpkin King\./,
     );
     page.key('Space', ' ');
+    // The King's entrance plays first (a short scene, with his line in the live text), then the introduction.
+    page.frames(400);
+    expect(page.region().join(' | ')).toMatch(/The Pumpkin King: Every scrap of light in this patch is mine\. Yours too, little ghost!/);
+    expect(page.region().join(' | ')).not.toMatch(/The Pumpkin King! I heard/);
+    page.key('Space', ' '); // one press skips the scene
     page.frames(200);
     expect(page.region().join(' | ')).toMatch(/The Pumpkin King! I heard a story once that the Pumpkin King only trusts even numbers\. Jump over every bomb with an even number, Wick\. The others are duds: let them fly through you\. Before each volley you hear what is coming\. A rising sound means lobbed bombs\. A low rumble means rolled bombs\..* Hit \d+ times to win\./);
 
@@ -496,6 +525,9 @@ describe('the story', () => {
     playPerfect(page, bossKit, 1 + 7919, stage1.boss.count, () => page.region().some((l) => /You beat The Pumpkin King/.test(l)), bossIntro, true);
     vi.advanceTimersByTime(1300);
     page.frames(1700);
+    // At half health the King's turn played, and his fall: both lines are in the live text.
+    expect([...heardInPlay].join(' | ')).toContain(`The Pumpkin King: ${BOSS_LINES.pumpkin.phase}`);
+    expect([...heardInPlay].join(' | ')).toContain(`The Pumpkin King: ${BOSS_LINES.pumpkin.defeat}`);
     // The keeper falls and the light comes home, and then the item.
     expect(page.region().join(' | ')).toMatch(/The keeper falls, and a piece of the light comes home to your lantern\./);
     for (let i = 0; i < 4 && !/You beat The Pumpkin King/.test(page.region().at(-1) ?? ''); i++) {

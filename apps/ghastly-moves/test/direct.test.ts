@@ -1,4 +1,4 @@
-import { defaultProfile, directEventsKeepTwoSenses, forDirect, noOptionReadAloud, type OutputCommand, type Profile, type SemanticEvent } from '@marrow/skeleton';
+import { defaultProfile, directEventsKeepTwoSenses, forDirect, noOptionReadAloud, subtitlesOffKeepSight, type OutputCommand, type Profile, type SemanticEvent } from '@marrow/skeleton';
 import { describe, expect, it } from 'vitest';
 import { OPTION_EVENTS, directRules } from '../src/direct';
 import { createGhastlyKit } from '../src/kit';
@@ -40,6 +40,14 @@ describe('property 106: every event has a visual form with direct controls (R9.5
     const decorative = types.filter((t) => kits.some((k) => k.events.presentation(t)?.decorative));
     const result = directEventsKeepTwoSenses(types.map(sample), renderWith, rules, profile, ['atmosphere', ...decorative]);
     expect(result, result.counterexamples?.join('\n')).toMatchObject({ id: 106, pass: true });
+  });
+});
+
+describe('property 107: subtitles off keeps what the player needs visible', () => {
+  it('no caption keeps its words, and every event but the story\'s own lines has a pip, a picture or a HUD mark', () => {
+    const decorative = types.filter((t) => kits.some((k) => k.events.presentation(t)?.decorative));
+    const result = subtitlesOffKeepSight(types.map(sample), renderWith, rules, profile, ['atmosphere', ...decorative]);
+    expect(result, result.counterexamples?.join('\n')).toMatchObject({ id: 107, pass: true });
   });
 });
 

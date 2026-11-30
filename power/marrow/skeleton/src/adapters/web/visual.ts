@@ -89,6 +89,8 @@ export function drawCaptionBox(
   style: Partial<WebStyle> = {},
   mode: CaptionMode = 'box',
 ): void {
+  // Subtitles off: no words, whatever reached the caption (a line said again, for instance). The pips and the sound marker stay.
+  if (profile.subtitles === false && state.caption !== '') state = { ...state, caption: '' };
   if (mode === 'line' || mode === 'icons' || mode === 'pips') {
     drawCaptionLine(ctx, state, profile, rect, nowMs, style, mode !== 'line');
     if (mode === 'pips') drawPips(ctx, state, profile, rect, nowMs, style);

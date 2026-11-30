@@ -379,6 +379,7 @@ export function trackNotes(spec: TrackSpec, w: TrackWindow): OutputCommand[] {
   const out: OutputCommand[] = [];
   const quietAt = (t: number, end: number): boolean => w.quiet === undefined || w.quiet.some(([a, b]) => end > a && t < b);
   const room: Partial<SoundShape> = spec.space ? { echo: spec.space.wet, echoSeconds: spec.space.seconds } : {};
+  let doomLayer = false;
   const push = (at: number, hz: number, wave: Wave, gain: number, pan: number, shape: SoundShape): void => {
     if (gain <= 0) return;
     out.push({
@@ -390,7 +391,7 @@ export function trackNotes(spec: TrackSpec, w: TrackWindow): OutputCommand[] {
       wave,
       gain,
       pan: w.mono ? 0 : pan,
-      shape,
+      shape: doomLayer ? { ...shape, layer: 'doom' } : shape,
     });
   };
   const phase2 = w.phase === 1 ? spec.phase2 : undefined;
@@ -521,6 +522,7 @@ export function trackNotes(spec: TrackSpec, w: TrackWindow): OutputCommand[] {
     // The doom layer of a boss. Every part is silent under a cue (its ducked share is nil), so none of it
     // sits on a countdown, and every part is a note on the grid, so no press moves.
     const doom = spec.doom;
+    doomLayer = true;
     if (doom) {
       const heavy = w.phase === 1 ? 1.35 : 1;
       const sw = swell(bar, doom.swellBars);
@@ -580,6 +582,8 @@ export function trackNotes(spec: TrackSpec, w: TrackWindow): OutputCommand[] {
       }
     }
 
+    doomLayer = false;
+
     // ---- Electronic layers ----
 
     // An arpeggio: fast notes on its own voice (a chip pulse, a supersaw, a pluck). It joins in full with the pluck stem.
@@ -618,7 +622,8 @@ export function trackNotes(spec: TrackSpec, w: TrackWindow): OutputCommand[] {
     if (spec.build && w.partBars !== undefined && w.partBar !== undefined) {
       const buildBars = Math.min(spec.build.bars ?? 2, w.partBars);
       const left = w.partBars - w.partBar; // bars left in this part, this one included
-      if ((w.nextEnergy ?? 0) >= ENERGY.drop && energy < ENERGY.drop && left <= buildBars) {
+      // `left` is under 1 when a two-bar stretch runs on into the next part: the build is over, so it stays silent (never climbs past the ceiling).
+      if ((w.nextEnergy ?? 0) >= ENERGY.drop && energy < ENERGY.drop && left <= buildBars && left >= 1) {
         const total = buildBars * TRACK_SLOTS;
         const idx = (buildBars - left) * TRACK_SLOTS + s;
         if (s % 2 === 0) {

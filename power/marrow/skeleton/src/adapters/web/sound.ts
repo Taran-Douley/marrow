@@ -1,3 +1,4 @@
+import { createSongPlayer, type SongPlayer } from './song';
 import { GentleBus, MUSIC_BUS_GAIN as MUSIC_BUS, envelopeOf } from '../../gentle';
 import type { Instrument, OutputCommand } from '../../types';
 
@@ -126,6 +127,8 @@ export interface SoundPlayer {
    * on the master bus. Sounds already playing are not touched.
    */
   gentle(on: boolean): void;
+  /** A recorded song as the music of a level (see song.ts). It joins the music bus, so duck, muffle and the limiter apply. */
+  readonly song: SongPlayer;
 }
 
 /** Which sounds give way first when too many play at once. A cue is never dropped. */
@@ -931,7 +934,10 @@ export function createSoundPlayer(ctx: AudioContextLike, options: SoundOptions =
     track(source);
   };
 
+  const song = createSongPlayer({ ctx: ctx as never, bus: musicBus });
+
   return {
+    song,
     play(cmd, delaySeconds, mono, rate = 1) {
       const start = ctx.currentTime + Math.max(0, delaySeconds);
       // A busy game: at most `maxVoices` sounds at once. The least important gives way; a beep never does.

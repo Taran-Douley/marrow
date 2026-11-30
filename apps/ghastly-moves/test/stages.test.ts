@@ -242,8 +242,15 @@ describe('songs, portals and number gates', () => {
       expect(s.song.song.sections[0]!.feel, s.name).toBe('rest');
       expect(s.song.song.sections.some((p) => p.feel === 'rest' && p !== s.song.song.sections[0]), s.name).toBe(true);
     }
-    // Slower songs first.
-    expect(STAGES[0]!.song.beat).toBeGreaterThanOrEqual(STAGES[6]!.song.beat);
+    // Each stage is a recorded song: its countdown beat is k x the song's beat (k a half, 1, 2 or 4), near 0.4 s, and the intro is two bars.
+    for (const s of STAGES) {
+      const t = s.song.track;
+      expect(s.song.beat, s.name).toBeCloseTo(t.k * t.musicBeat, 5);
+      expect(s.song.beat, s.name).toBeGreaterThanOrEqual(0.34);
+      expect(s.song.beat, s.name).toBeLessThanOrEqual(0.75);
+      expect([0.5, 1, 2, 4]).toContain(t.k);
+      expect(s.song.song.sections[0]!.bars, s.name).toBe(2);
+    }
   });
 
   it('the moves arrive one at a time: jumps, then flips, then gates, then all of them', () => {

@@ -268,11 +268,27 @@ export const PROFILE_SETTINGS: readonly ProfileSetting[] = [
     ],
   },
   {
+    id: 'musicsource',
+    name: 'Music source',
+    choices: [
+      { label: 'Songs, the recorded songs', patch: { musicSource: 'songs' }, is: (p: Profile) => p.musicSource !== 'code' },
+      { label: 'Made in code, the game plays its own music', patch: { musicSource: 'code' }, is: (p: Profile) => p.musicSource === 'code' },
+    ],
+  },
+  {
     id: 'rumble',
     name: 'Gamepad rumble',
     choices: [
       { label: 'Off', patch: { rumble: false }, is: (p: Profile) => !p.rumble },
       { label: 'On, a light buzz on each bar', patch: { rumble: true }, is: (p: Profile) => p.rumble },
+    ],
+  },
+  {
+    id: 'subtitles',
+    name: 'Subtitles',
+    choices: [
+      { label: 'On, every spoken line is written at the foot of the screen', patch: { subtitles: true }, is: (p: Profile) => p.subtitles },
+      { label: 'Off, the lines are only spoken', patch: { subtitles: false }, is: (p: Profile) => !p.subtitles },
     ],
   },
   {
@@ -319,7 +335,8 @@ export const PROFILE_SETTINGS: readonly ProfileSetting[] = [
     choices: [
       { label: 'Off', patch: { simple: false }, is: (p: Profile) => !p.simple },
       // Turning it on turns Gentle scares on too (R5.1). Gentle scares is its own setting after that.
-      { label: 'On: one thing at a time, plain words', patch: { simple: true, gentleScares: true }, is: (p: Profile) => p.simple },
+      // Subtitles come on with it too: plain words are easier read as well as heard.
+      { label: 'On: one thing at a time, plain words', patch: { simple: true, gentleScares: true, subtitles: true }, is: (p: Profile) => p.simple },
     ],
   },
   {
@@ -368,23 +385,23 @@ export function applySetting(profile: Profile, id: string, choice: number): Prof
  * a disability. Each one is a change to the profile; "More settings" opens the settings menu.
  */
 export const SETUP_CHOICES = [
-  { id: 'setup:just-play', label: 'Just play', patch: { controls: 'direct' } as ProfilePatch, says: 'Arrow keys, W A S D, the d-pad or a tap. Everything is on.' },
+  { id: 'setup:just-play', label: 'Just play', patch: { controls: 'direct', subtitles: false } as ProfilePatch, says: 'Arrow keys, W A S D, the d-pad or a tap. Everything is on.' },
   {
     id: 'setup:sound',
     label: 'Play by sound',
-    patch: { controls: 'scan', voice: true, volume: { music: 0.6, speech: 1, cues: 1 } } as ProfilePatch,
+    patch: { controls: 'scan', voice: true, subtitles: true, volume: { music: 0.6, speech: 1, cues: 1 } } as ProfilePatch,
     says: 'One button. The voice says everything. Headphones help.',
   },
   {
     id: 'setup:sight',
     label: 'Play by sight',
-    patch: { controls: 'direct', textScale: 1.5 } as ProfilePatch,
+    patch: { controls: 'direct', textScale: 1.5, subtitles: true } as ProfilePatch,
     says: 'Arrow keys, and a marker for every sound. Large subtitles.',
   },
   {
     id: 'setup:one-button',
     label: 'One button (scanning)',
-    patch: { controls: 'scan', speed: 'slow', dwellMs: 3000 } as ProfilePatch,
+    patch: { controls: 'scan', speed: 'slow', dwellMs: 3000, subtitles: true } as ProfilePatch,
     says: 'One button. Every choice is lit and said in turn.',
   },
   { id: 'setup:time', label: 'More time', patch: { speed: 'slow', dwellMs: 3000 } as ProfilePatch, says: 'Slow speed, and slower scanning.' },

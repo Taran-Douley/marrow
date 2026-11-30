@@ -23,7 +23,7 @@ export { EVENT_TYPES } from './channels';
 export { themeFor, contrastRatio } from './theme';
 export { mergeProfile } from './profile';
 export { OPTION_GAP_MS, createScanner, dwellFor, mayMoveOn, scanningAudible, setClipDurations, setVoiceSpeed, speechMs, spokenLabelMs, voiceSpeedNow, waitCapMs, withVoiceSpeed } from './scanning';
-export { controlsOf, directionOfKey, forDirect, isDialogue, isDirect } from './direct';
+export { controlsOf, directionOfKey, forDirect, isDialogue, isDirect, withoutSubtitles } from './direct';
 export { NUMBER_WORD_PIECES, numberWords, pieceKey, segment, splitTemplate, wordsOf } from './speech/pieces';
 export type { PieceIndex, TemplatePart } from './speech/pieces';
 export { STORY_GAP_MS, STORY_PATIENCE, createStory } from './story';
@@ -133,7 +133,7 @@ export { GATE_MIN_VOICE_SPEED, GATE_SHORT_BELOW_SPEED, gateReading } from './spe
 export { VOICE_PROOF_SPEEDS, charactersApart, oneThingAtATime, timingAtEveryVoiceSpeed } from './proof';
 export type { Lesson } from './lesson';
 export type { AudioOptions } from './channels';
-export { directEventsKeepTwoSenses, noOptionReadAloud } from './proof';
+export { directEventsKeepTwoSenses, formBesidesSubtitle, noOptionReadAloud, subtitlesOffKeepSight } from './proof';
 export { cuesAudible, eventsReachTwoSenses, trackClearOfCues, linesInScript, noHoldOrChord, noUnsafeFlashing, repairsKeepTheLevel, themesHaveContrast } from './proof';
 export { validateTrack, trackCeilingHz, trackNotes, TRACK_SHARE, TRACK_LEVELS } from './channels';
 export type { DoomSpec, TrackSpec } from './channels';

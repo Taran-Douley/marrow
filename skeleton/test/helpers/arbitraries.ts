@@ -31,6 +31,8 @@ export const profileArb: fc.Arbitrary<Profile> = fc.record({
   gentleScares: fc.boolean(),
   screenShake: fc.constantFrom('off', 'gentle', 'full'),
   rumble: fc.boolean(),
+  subtitles: fc.boolean(),
+  musicSource: fc.constantFrom('songs' as const, 'code' as const),
 });
 
 /** Seeds for the level generator. */

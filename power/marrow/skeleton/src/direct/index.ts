@@ -8,7 +8,7 @@ import type { Controls, OutputCommand, Profile } from '../types';
 // Pure data and functions, so the rules can be proved without a browser.
 
 /** What decides the controls: the profile's choice, and whether the first-run setup has been done. */
-export type ControlsProfile = Pick<Profile, 'controls'> & { setupDone?: boolean };
+export type ControlsProfile = Pick<Profile, 'controls'> & { setupDone?: boolean; subtitles?: boolean };
 
 /**
  * The controls in force. Before the first-run setup is done the game is scanned and spoken whatever the default says, so a
@@ -33,6 +33,11 @@ export interface DirectRules {
    * the world itself. Plain words naming the form (`'radar: phantom'`). Property 106 checks every event has one.
    */
   visual: Readonly<Record<string, string>>;
+  /**
+   * The story's own lines, by exact type or by a prefix ending in '-': they tell the tale and ask nothing of the player.
+   * With subtitles off they are only spoken (and sent to the live text). Property 107 lets them have no other visual form.
+   */
+  narration?: readonly string[];
 }
 
 /** A caption that is a character's line: it starts with the name of someone who speaks in the same event. */
@@ -47,20 +52,31 @@ export function isDialogue(text: string, commands: readonly OutputCommand[]): bo
  * - A caption is dropped unless a character says it, or the game keeps it (`rules.captions`).
  * - A countdown caption keeps its pip and loses its words, so the pips alone count down.
  * - Sound, the indicator and touch are never changed.
+ *
+ * Subtitles (`profile.subtitles`, on unless it is `false`):
+ * - On: as above. The narrator's story and every character's line are subtitles; a description of an action is still
+ *   not written in direct mode, because the picture shows it (R9).
+ * - Off, no caption keeps its words, in scan mode too: a countdown keeps only its pip. The words still go to the voice
+ *   and the live text, and what the player must see keeps its picture, icon or HUD mark (property 107).
  */
 export function forDirect(eventType: string, commands: readonly OutputCommand[], profile: ControlsProfile, rules: DirectRules): OutputCommand[] {
-  if (!isDirect(profile)) return [...commands];
+  const subtitles = profile.subtitles !== false;
+  if (!isDirect(profile)) return subtitles ? [...commands] : withoutSubtitles(commands);
   const isOption = rules.options.includes(eventType);
   const out: OutputCommand[] = [];
   for (const c of commands) {
     if (c.channel === 'speech' && isOption) out.push({ ...c, aloud: false, recall: false });
     else if (c.channel === 'captions') {
       if (c.pip !== undefined) out.push({ ...c, text: '' });
-      else if (isDialogue(c.text, commands) || rules.captions?.includes(eventType)) out.push(c);
+      else if (subtitles && (isDialogue(c.text, commands) || rules.captions?.includes(eventType))) out.push(c);
     } else out.push(c);
   }
   return out;
 }
+
+/** The captions an event keeps with subtitles off: only the countdown's pips, with no words. */
+export const withoutSubtitles = (commands: readonly OutputCommand[]): OutputCommand[] =>
+  commands.flatMap((c): OutputCommand[] => (c.channel !== 'captions' ? [c] : c.pip !== undefined ? [{ ...c, text: '' }] : []));
 
 /** The four ways a key can point, for any game: arrows and WASD, by `KeyboardEvent.code` or `key`. */
 export type Direction = 'up' | 'down' | 'left' | 'right';

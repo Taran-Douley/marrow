@@ -59,5 +59,7 @@ export function directRules(types: readonly string[]): DirectRules {
     // The reason for a fall is the lesson, and a result is a screen. A boss's taunt is subtitled by its speaker's name. The story's lines are subtitles: they are what the voice says.
     captions: ['fall-reason', 'level-complete', 'summary', 'new-best', 'attempt', ...STORY_EVENT_TYPES],
     visual,
+    // The story's own lines ask nothing of the player: with subtitles off they are spoken only (property 107).
+    narration: ['story-'],
   };
 }

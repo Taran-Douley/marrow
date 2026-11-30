@@ -204,3 +204,9 @@ The drop lands where the first busy part starts; the breakdown bar (a rest) play
 
 ### Proof ids
 | 28 | Gentle screen shake | kit `provePresentation`, with any song |
+
+## Recorded songs (branch stage-tracks)
+
+- **Beat map.** scripts/beatmap.mjs decodes each mp3 (mpg123-decoder, no ffmpeg), builds an onset envelope (whole band and a low band), finds the tempo by autocorrelation with a prior near 120 and a half/double check, refines tempo and phase on a comb filter, picks the downbeat from the low band, and cuts parts from the energy of each bar (rest, calm, busy). Output: src/music/beatmaps.json.
+- **Level.** src/songs.ts turns a map into a Song: countdown beat = k x music beat (Timing.musicBeat keeps the music's own beat for the pulse and the shake); the first two bars rest; a rest is at most two bars; a part is at most twelve bars; each part takes the next move of the stage's plan. A boss fight plays the same song from its most intense stretch (bossTrack).
+- **Playback.** skeleton/src/adapters/web/song.ts. Level time t is at0 + t in the recording, looped inside the song's bars if the level is longer. The run's clock is the master; the song's rate is the speed rate (pitch kept), nudged up to 5 per cent for a drift over 25 ms and seeked over 150 ms. Holds fade it out over 150 ms. While a song loads or plays the coded music is left out except the boss's doom layer (shape.layer = 'doom').

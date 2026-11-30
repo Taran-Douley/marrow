@@ -128,6 +128,8 @@ export interface SoundShape {
   pump?: number;
   /** Grit on a kick: 0 to 1, a harder, brighter edge (a hardstyle kick). */
   grit?: number;
+  /** The doom layer of a boss. A recorded song plays under it; the rest of the coded music steps aside for the song. */
+  layer?: 'doom';
 }
 
 /** How a spoken line sounds, where the voice allows it. 1 is normal for both. */
@@ -301,8 +303,20 @@ export interface Profile {
   screenShake: ScreenShake;
   /** A light rumble on a gamepad on the first beat of each bar, following screenShake. Off by default. */
   rumble: boolean;
+  /**
+   * Subtitles: what the narrator and the characters say is written at the foot of the screen. On for every way to play
+   * except "Just play", as in most games. Off, the lines are still spoken and still sent to the live text, and nothing a
+   * player needs is lost: the countdown pips, the icons and the HUD stay (property 107).
+   */
+  subtitles: boolean;
+  /**
+   * Where the music of a level comes from: 'songs' plays the recorded songs (a game with none plays its coded music),
+   * 'code' plays the music the game makes itself. A song that fails to load falls back to the coded music.
+   */
+  musicSource: MusicSource;
 }
 
+export type MusicSource = 'songs' | 'code';
 export type ScreenShake = 'off' | 'gentle' | 'full';
 export const SCREEN_SHAKES: readonly ScreenShake[] = ['off', 'gentle', 'full'];
 

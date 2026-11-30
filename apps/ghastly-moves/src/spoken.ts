@@ -53,6 +53,7 @@ const SETTING_ASIDES: Record<string, Record<string, string>> = {
   'profile:colours': { Normal: 'The road in its own colours.', '*': 'Colours that never blur together.' },
   'profile:motion': { Full: 'The road drifts and pulses.', '*': 'The road holds still. Nothing flashes, ever.' },
   'profile:shake': { '*': 'How the road bumps on the beat.', Off: 'The road keeps still.' },
+  'profile:musicsource': { Songs: 'The real songs, then.', '*': 'My own little tunes, made on the spot.' },
   'profile:rumble': { Off: 'Your pad stays quiet.', '*': 'A light rumble in your hands.' },
   'profile:announce': { Normal: 'The things that matter.', '*': 'How much I say while we walk.', Minimal: 'Only what matters right now.', Detailed: 'Every little thing.' },
   'profile:coach': { Off: 'You will not hear me before a stone.', '*': 'I will warn you before each stone.' },

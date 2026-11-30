@@ -8,9 +8,23 @@ import { defineProjectile, defineThrow } from './objects/projectile';
 import { patternByEar, patternEvents, patternSong, tellsClearOfCountdowns } from './pattern';
 import { defineStone } from './objects/stone';
 import { bossLesson, bossTrackOf, type Stage } from './stages';
+import { bossTrack, type StageSong } from './songs';
 import { storyEvents } from './story';
 import { RESULTS, TIMING_LESSONS } from './guide';
 import { GHASTLY_CLIP_PIECES, GHASTLY_CLIP_VALUES } from './spoken';
+
+/** The boss fight of a stage as a song: the pattern's volleys over the stage's recording, from its most intense stretch. */
+export function bossSong(stage: Stage, pattern: NonNullable<Stage['boss']['pattern']>): StageSong {
+  const song = patternSong(pattern, stage.song.beat, stage.boss.name);
+  const bars = song.song.sections.reduce((n, s) => n + s.bars, 0);
+  return { ...song, track: bossTrack(stage.id - 1, bars) };
+}
+
+/** The recording a level of this stage (or its boss fight) plays over, if it has one. */
+export function songTrackOf(stage: Stage, boss: boolean): StageSong['track'] | undefined {
+  if (!boss) return stage.song.track;
+  return stage.boss.pattern ? bossSong(stage, stage.boss.pattern).track : undefined;
+}
 
 export interface GhastlyKitOptions {
   /** Build the boss fight of a stage: the boss throws, harder numbers, the boss's own track. */
@@ -33,7 +47,7 @@ export function createGhastlyKit(what: number | Stage | Lesson, options: Ghastly
   // A stage is a song: the level follows its parts, its portals and its tempo. A boss fight is jumps only.
   // A boss with a pattern is a song too: tells and volleys in a fixed order, every press on the beat.
   const pattern = boss?.pattern;
-  const song = stage && !boss ? stage.song : pattern && stage ? patternSong(pattern, stage.song.beat, stage.boss.name) : undefined;
+  const song = stage && !boss ? stage.song : pattern && stage ? bossSong(stage, pattern) : undefined;
   const kit = createKit({
     lesson,
     // The coach says what is coming before each countdown, for players who want more warning. Off until the player picks a lead.
@@ -68,7 +82,7 @@ export function createGhastlyKit(what: number | Stage | Lesson, options: Ghastly
       portalSwitch: 'Now there are two lanes, Wick. Your number is first. Press to change lane.',
     },
     characters: GHASTLY_CHARACTERS,
-    ...(song ? { song: song.song, timing: { beat: song.beat } } : {}),
+    ...(song ? { song: song.song, timing: { beat: song.beat, musicBeat: song.track.musicBeat } } : {}),
     ...(pattern ? { properties: [patternByEar(pattern), tellsClearOfCountdowns(pattern)] } : {}),
     ...(track ? { audio: { keyHz: track.rootHz, track } } : {}),
     events: {

@@ -11,6 +11,7 @@ const clampTone = (v: number): number => Math.max(0.5, Math.min(2, v));
 const clampRate = (v: number): number => Math.max(0.25, Math.min(4, v));
 import { createHaptics, type Haptics, type RumblePadLike } from './haptics';
 import { bindInput, createGamepadPoller, type EventTargetLike, type GamepadLike, type InputHandlers } from './input';
+import type { SongStart, SongState } from './song';
 import { createSoundPlayer, type AudioContextLike, type SoundOptions, type SoundPlayer } from './sound';
 import {
   chooseVoice,
@@ -29,6 +30,8 @@ import { createProfileStore, type ProfileStore, type StorageLike } from './stora
 import { createVisual, drawCaptionBox, type CaptionMode, type Rect, type Visual, type WebStyle } from './visual';
 
 export { createSoundPlayer } from './sound';
+export { createSongPlayer, songPosition, SONG_FADE_SECONDS } from './song';
+export type { SongStart, SongState } from './song';
 export { createGame } from './game';
 export type { Game, GameOptions } from './game';
 export { fingerprint, registerOffline, serviceWorkerSource } from './offline';
@@ -174,6 +177,17 @@ export interface WebAdapter {
   muffleMusic(on: boolean): void;
   /** Duck the music while a line is spoken (call each frame with `speaking()`; it only acts when the answer changes). */
   duckMusic(on: boolean): void;
+  /**
+   * Play a recorded song as the music of a level. While it plays (or loads), the coded music is left out, except a boss's
+   * doom layer, which plays on top. If it cannot load, `songState()` says 'failed' and the coded music plays as before.
+   * `duck` is the share the music drops to while a line is spoken.
+   */
+  startSong(song: SongStart & { duck?: number }): void;
+  /** Fade the song out and stop it. */
+  stopSong(): void;
+  /** Call each frame with the level time: keeps the song on the run's clock, and holds it while the level is held. */
+  syncSong(t: number, o: { held: boolean; rate: number }, profile: Profile): void;
+  songState(): SongState;
   loadProfile(): Profile | null;
   saveProfile(profile: Profile): void;
   osPreferences(): OsPreferences;
@@ -298,6 +312,7 @@ export function createWebAdapter(options: WebAdapterOptions): WebAdapter {
 
   let unbind: (() => void) | undefined;
   let ducking = false;
+  let songDuck: number | undefined;
   let simpleNow = false;
   /** Gentle scares: told to the sound player when it is made, and again whenever the profile changes. */
   let gentleNow = false;
@@ -329,6 +344,8 @@ export function createWebAdapter(options: WebAdapterOptions): WebAdapter {
         const delayMs = Math.max(0, ((cmd.at - timing.now) / timing.rate) * 1000);
         switch (cmd.channel) {
           case 'sound':
+            // A recorded song is the music: the coded music steps aside, but a boss's doom layer plays on top of it.
+            if (cmd.role === 'music' && cmd.shape?.layer !== 'doom' && (audio?.song.state() === 'loading' || audio?.song.state() === 'playing')) break;
             getAudio()?.play(quieter(cmd, profile), delayMs / 1000, profile.mono, timing.rate);
             break;
           case 'speech':
@@ -397,8 +414,17 @@ export function createWebAdapter(options: WebAdapterOptions): WebAdapter {
     duckMusic(on) {
       if (on === ducking) return;
       ducking = on;
-      audio?.duck(on, simpleNow ? SIMPLE_MUSIC_DUCK : undefined);
+      audio?.duck(on, simpleNow ? SIMPLE_MUSIC_DUCK : songDuck);
     },
+    startSong(song) {
+      songDuck = song.duck;
+      getAudio()?.song.start(song);
+    },
+    stopSong: () => audio?.song.stop(),
+    syncSong(t, o, profile) {
+      audio?.song.sync(t, { ...o, volume: profile.volume.music * (profile.simple ? SIMPLE_QUIET_SHARE : 1) });
+    },
+    songState: () => audio?.song.state() ?? 'off',
     loadProfile() {
       const loaded = store.load();
       if (loaded) follow(loaded);

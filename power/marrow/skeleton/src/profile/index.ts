@@ -39,6 +39,8 @@ export function defaultProfile(): Profile {
     gentleScares: false,
     screenShake: 'gentle',
     rumble: false,
+    subtitles: true,
+    musicSource: 'songs',
   };
 }
 
@@ -145,6 +147,9 @@ export function parseProfile(input: unknown): Profile {
     gentleScares: pickBool(raw.gentleScares, pickBool(raw.simple, base.simple)),
     screenShake: pickEnum(raw.screenShake, SCREEN_SHAKES, base.screenShake),
     rumble: pickBool(raw.rumble, base.rumble),
+    // A profile saved before this setting existed gets subtitles on.
+    subtitles: pickBool(raw.subtitles, base.subtitles),
+    musicSource: raw.musicSource === 'code' || raw.musicSource === 'songs' ? raw.musicSource : base.musicSource,
   };
 }
 
