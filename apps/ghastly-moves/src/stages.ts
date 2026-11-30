@@ -1,4 +1,5 @@
 import type { Lesson, TrackSpec } from '@marrow/skeleton';
+import { BOSS_LORE, BOSS_PROMPT, LESSON_LINES, PROMPTS, fill } from './guide';
 import { PUMPKIN_PATTERN, type BossPattern } from './pattern';
 import { BONE_PATTERN, GATEKEEPER_PATTERN, MOSS_PATTERN, SPIDER_PATTERN, VEXAR_PATTERN, WRAITH_PATTERN } from './patterns';
 import { SONGS, type StageSong } from './songs';
@@ -87,13 +88,13 @@ export function multiplesOf(tables: readonly number[], values: readonly [number,
   const first = (value: number): number => tables.find((n) => value % n === 0) ?? tables[0]!;
   return {
     title: title ?? (tables.length === 1 ? `${tables[0]} times table` : `${words} times tables`),
-    prompt: `Jump on every multiple of ${words}. Let the others pass.`,
+    prompt: fill(PROMPTS.multiples, { words }),
     values,
     isTarget: (value) => tables.some((n) => value % n === 0),
-    explainWrong: (value) => `${value} is not a multiple of ${words}.`,
+    explainWrong: (value) => fill(LESSON_LINES.multiplesWrong, { v: value, words }),
     explainMiss: (value) => {
       const n = first(value);
-      return `${value} is a multiple of ${n}: ${value / n} times ${n}.`;
+      return fill(LESSON_LINES.multiplesMiss, { v: value, n, q: value / n });
     },
   };
 }
@@ -101,11 +102,11 @@ export function multiplesOf(tables: readonly number[], values: readonly [number,
 export function evenNumbers(values: readonly [number, number], title = 'Even numbers'): Lesson {
   return {
     title,
-    prompt: 'Jump on every even number. Let the odd ones pass.',
+    prompt: PROMPTS.even,
     values,
     isTarget: (v) => v % 2 === 0,
-    explainWrong: (v) => `${v} is odd. Even numbers end in 0, 2, 4, 6 or 8.`,
-    explainMiss: (v) => `${v} is even: it ends in ${v % 10}.`,
+    explainWrong: (v) => fill(LESSON_LINES.evenWrong, { v }),
+    explainMiss: (v) => fill(LESSON_LINES.evenMiss, { v, last: v % 10 }),
   };
 }
 
@@ -114,11 +115,11 @@ const isSquare = (v: number): boolean => v >= 1 && Number.isInteger(Math.sqrt(v)
 export function squareNumbers(values: readonly [number, number], title = 'Square numbers'): Lesson {
   return {
     title,
-    prompt: 'Jump on every square number. That is a number times itself, like 3 times 3. Let the others pass.',
+    prompt: PROMPTS.square,
     values,
     isTarget: isSquare,
-    explainWrong: (v) => `${v} is not a square. No whole number times itself makes ${v}.`,
-    explainMiss: (v) => `${v} is a square: ${Math.sqrt(v)} times ${Math.sqrt(v)}.`,
+    explainWrong: (v) => fill(LESSON_LINES.squareWrong, { v }),
+    explainMiss: (v) => fill(LESSON_LINES.squareMiss, { v, r: Math.sqrt(v) }),
   };
 }
 
@@ -131,11 +132,11 @@ export const isPrime = (v: number): boolean => v >= 2 && smallestFactor(v) === v
 export function primeNumbers(values: readonly [number, number], title = 'Prime numbers'): Lesson {
   return {
     title,
-    prompt: 'Jump on every prime number. A prime can only be shared out by 1 and itself. Let the others pass.',
+    prompt: PROMPTS.prime,
     values,
     isTarget: isPrime,
-    explainWrong: (v) => `${v} is not prime: ${smallestFactor(v)} times ${v / smallestFactor(v)} makes ${v}.`,
-    explainMiss: (v) => `${v} is prime: only 1 and ${v} go into it.`,
+    explainWrong: (v) => fill(LESSON_LINES.primeWrong, { v, f: smallestFactor(v), g: v / smallestFactor(v) }),
+    explainMiss: (v) => fill(LESSON_LINES.primeMiss, { v }),
   };
 }
 
@@ -324,13 +325,14 @@ export const bossTrackOf = (stage: Stage): TrackSpec => bossTrack(stage.track);
 
 /** What the player is told at the start of a boss fight: what to jump, and what to let fly through. */
 export function bossPrompt(stage: Stage): string {
-  const p = stage.boss.projectile.label;
+  const lore = BOSS_LORE[stage.boss.name] ?? '';
+  const boss = stage.boss.name;
   if (stage.boss.pattern) {
     // A pattern boss: say how to read it by ear, then what to jump.
-    const sounds = stage.boss.pattern.throws.map((t) => `${t.heard} means ${t.plural}`);
-    return `Jump over every ${stage.boss.pattern.noun} with ${stage.ruleWords}. The others are duds: let them fly through you. Before each volley you hear what is coming. ${sounds.join('. ')}. Every right move hurts ${stage.boss.name}.`;
+    const sounds = stage.boss.pattern.throws.map((t) => fill(BOSS_PROMPT.heard, { heard: t.heard, plural: t.plural })).join(' ');
+    return fill(BOSS_PROMPT.pattern, { lore, noun: stage.boss.pattern.noun, rule: stage.ruleWords, sounds, boss }).replace(/\s+/g, ' ').trim();
   }
-  return `Jump over every ${p} with ${stage.ruleWords}. The others are duds: let them fly through you. Every right move hurts ${stage.boss.name}.`;
+  return fill(BOSS_PROMPT.single, { lore, noun: stage.boss.projectile.label, rule: stage.ruleWords, boss }).replace(/\s+/g, ' ').trim();
 }
 
 /** The boss's lesson: the same rule and harder numbers, told as a fight. */

@@ -1,4 +1,5 @@
 import type { Lesson } from '@marrow/skeleton';
+import { LESSON_LINES, PROMPTS, fill } from './guide';
 
 /** The tables on offer. */
 export const TABLES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
@@ -12,10 +13,10 @@ export function timesTable(n: number): Lesson {
   if (!Number.isInteger(n) || n < 2) throw new Error('A times table needs a whole number from 2 up.');
   return {
     title: `${n} times table`,
-    prompt: `Jump on every multiple of ${n}. Let the others pass.`,
+    prompt: fill(PROMPTS.multiples, { words: n }),
     values: [1, n * 12],
     isTarget: (value) => value % n === 0,
-    explainWrong: (value) => `${value} is not a multiple of ${n}.`,
-    explainMiss: (value) => `${value} is a multiple of ${n}: ${value / n} times ${n}.`,
+    explainWrong: (value) => fill(LESSON_LINES.multiplesWrong, { v: value, words: n }),
+    explainMiss: (value) => fill(LESSON_LINES.multiplesMiss, { v: value, n, q: value / n }),
   };
 }

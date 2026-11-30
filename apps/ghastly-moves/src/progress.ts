@@ -1,3 +1,4 @@
+import { WHERE, fill } from './guide';
 import { STAGES, type Item, type Stage } from './stages';
 
 /** What the player has done so far. Saved as plain JSON. */
@@ -49,10 +50,10 @@ export const itemsWon = (p: Progress): Item[] => STAGES.filter((s) => p.cleared.
 /** One plain line for the menu, spoken and written. */
 export function describeNext(p: Progress): string {
   const next = nextStage(p);
-  if (!next) return 'You have won every item and the lights are back on. Pick any stage to play it again.';
+  if (!next) return WHERE.done;
   const items = itemsWon(p).length;
-  const have = items === 0 ? 'No items yet.' : `${items} of ${STAGES.length} items won.`;
-  return `${have} Next: stage ${next.id}, ${next.name}.`;
+  const have = items === 0 ? WHERE.noItems : fill(WHERE.someItems, { n: items, total: STAGES.length });
+  return `${have} ${fill(WHERE.next, { id: next.id, name: next.name })}`;
 }
 
 /** The story map in words, one line per place. Also used by the page for screen readers. */
@@ -78,6 +79,13 @@ export function bestWords(far: Far, stageId: number): string {
   const stage = far[String(stageId)];
   const boss = far[`${stageId}b`];
   return [stage ? `Best run ${stage}%.` : '', boss ? `Boss best ${boss}%.` : ''].filter(Boolean).join(' ');
+}
+
+/** The same as `bestWords`, with "percent" in words, for the voice: a recording says "62 percent", not "62". */
+export function bestWordsSpoken(far: Far, stageId: number): string {
+  const stage = far[String(stageId)];
+  const boss = far[`${stageId}b`];
+  return [stage ? fill(WHERE.bestRun, { percent: stage }) : '', boss ? fill(WHERE.bossBest, { percent: boss }) : ''].filter(Boolean).join(' ');
 }
 
 // ---- the furthest you got ------------------------------------------------------------

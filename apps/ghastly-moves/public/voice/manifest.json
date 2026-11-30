@@ -5,61 +5,49 @@
       "file": "voice/stone-ahead.mp3",
       "ms": 1097
     },
-    "Early.": {
-      "file": "voice/early.mp3",
-      "ms": 758
+    "Too early, Wick.": {
+      "file": "voice/too-early-wick.mp3",
+      "ms": 1123
     },
-    "Late.": {
-      "file": "voice/late.mp3",
-      "ms": 758
+    "Too late, Wick.": {
+      "file": "voice/too-late-wick.mp3",
+      "ms": 1123
     },
-    "Missed.": {
-      "file": "voice/missed.mp3",
-      "ms": 862
+    "It slipped by, Wick.": {
+      "file": "voice/it-slipped-by-wick.mp3",
+      "ms": 1411
     },
-    "Hurt.": {
-      "file": "voice/hurt.mp3",
-      "ms": 758
+    "Hurt, Wick.": {
+      "file": "voice/hurt-wick.mp3",
+      "ms": 940
     },
-    "Level complete.": {
-      "file": "voice/level-complete.mp3",
-      "ms": 993
+    "Level complete, Wick.": {
+      "file": "voice/level-complete-wick.mp3",
+      "ms": 1358
     },
     "Perfect": {
       "file": "voice/perfect.mp3",
       "ms": 1045
     },
-    "Wrong number.": {
-      "file": "voice/wrong-number.mp3",
-      "ms": 993
+    "Not that one, Wick.": {
+      "file": "voice/not-that-one-wick.mp3",
+      "ms": 1228
     },
-    "Jump mode. Press to jump.": {
-      "file": "voice/jump-mode-press-to-jump.mp3",
-      "ms": 1411
+    "Jump mode, Wick. Press to jump.": {
+      "file": "voice/jump-mode-wick-press-to-jump.mp3",
+      "ms": 1776
     },
-    "Too early.": {
-      "file": "voice/too-early.mp3",
-      "ms": 758
-    },
-    "Too late.": {
-      "file": "voice/too-late.mp3",
-      "ms": 888
-    },
-    "You did not press.": {
-      "file": "voice/you-did-not-press.mp3",
+    "You did not press, Wick.": {
+      "file": "voice/you-did-not-press-wick.mp3",
       "ms": 1358
     },
-    "Level done.": {
-      "file": "voice/level-done.mp3",
-      "ms": 940
-    },
-    "Not that one.": {
-      "file": "voice/not-that-one.mp3",
-      "ms": 993
-    },
-    "Now press to jump.": {
-      "file": "voice/now-press-to-jump.mp3",
+    "Level done, Wick.": {
+      "file": "voice/level-done-wick.mp3",
       "ms": 1123
+    },
+    "Now press to jump, Wick.": {
+      "file": "voice/now-press-to-jump-wick.mp3",
+      "ms": 1463
     },
     "Every soul in Grimsby Hollow has gone home to the Above: a city of light high over the hills. Every soul but one.": {
       "file": "voice/every-soul-in-grimsby-hollow-has-gone-home-to-the-above-a-city-of-light-high-over-the-hills-every-soul-but-one.mp3",
@@ -261,21 +249,21 @@
       "file": "voice/the-gate-of-the-above-opens-every-lantern-in-grimsby-hollow-lights-up-welcome-home-wick.mp3",
       "ms": 5355
     },
-    "New best.": {
-      "file": "voice/new-best.mp3",
-      "ms": 1045
+    "New best, Wick.": {
+      "file": "voice/new-best-wick.mp3",
+      "ms": 1097
     },
-    "Ghastly Moves. Press any key to start. Escape comes back here.": {
-      "file": "voice/ghastly-moves-press-any-key-to-start-escape-comes-back-here.mp3",
-      "ms": 3631
+    "Ghastly Moves. Press any key to start. Escape comes back here. I am right beside you, Wick.": {
+      "file": "voice/ghastly-moves-press-any-key-to-start-escape-comes-back-here-i-am-right-beside-you-wick.mp3",
+      "ms": 6478
     },
-    "Ghastly Moves. Press any key to start.": {
-      "file": "voice/ghastly-moves-press-any-key-to-start.mp3",
-      "ms": 1933
+    "Ghastly Moves. Press any key to start, Wick.": {
+      "file": "voice/ghastly-moves-press-any-key-to-start-wick.mp3",
+      "ms": 2482
     },
-    "Press any key to begin.": {
-      "file": "voice/press-any-key-to-begin.mp3",
-      "ms": 1515
+    "Press any key to begin, Wick.": {
+      "file": "voice/press-any-key-to-begin-wick.mp3",
+      "ms": 1593
     },
     "Lobbed bomb ahead.": {
       "file": "voice/lobbed-bomb-ahead.mp3",
@@ -297,13 +285,13 @@
       "file": "voice/spike-ahead.mp3",
       "ms": 1228
     },
-    "Flip mode. Press to flip.": {
-      "file": "voice/flip-mode-press-to-flip.mp3",
-      "ms": 1411
+    "Flip mode, Wick. Press to flip.": {
+      "file": "voice/flip-mode-wick-press-to-flip.mp3",
+      "ms": 2011
     },
-    "Now press to flip.": {
-      "file": "voice/now-press-to-flip.mp3",
-      "ms": 1306
+    "Now press to flip, Wick.": {
+      "file": "voice/now-press-to-flip-wick.mp3",
+      "ms": 1411
     },
     "Thrown bone ahead.": {
       "file": "voice/thrown-bone-ahead.mp3",
@@ -325,13 +313,13 @@
       "file": "voice/gate-ahead.mp3",
       "ms": 1045
     },
-    "Gates. Yours first. Press to switch.": {
-      "file": "voice/gates-yours-first-press-to-switch.mp3",
+    "Gates, Wick. Yours first. Press to switch.": {
+      "file": "voice/gates-wick-yours-first-press-to-switch.mp3",
       "ms": 2194
     },
-    "Now there are two lanes. Your number is first. Press to change lane.": {
-      "file": "voice/now-there-are-two-lanes-your-number-is-first-press-to-change-lane.mp3",
-      "ms": 4153
+    "Now there are two lanes, Wick. Your number is first. Press to change lane.": {
+      "file": "voice/now-there-are-two-lanes-wick-your-number-is-first-press-to-change-lane.mp3",
+      "ms": 4624
     },
     "Hex ahead.": {
       "file": "voice/hex-ahead.mp3",
@@ -444,6 +432,3592 @@
     "Bats.": {
       "file": "voice/bats.mp3",
       "ms": 862
+    }
+  },
+  "pieces": {
+    "0": {
+      "file": "voice/p-0.mp3",
+      "ms": 758
+    },
+    "1": {
+      "file": "voice/p-1.mp3",
+      "ms": 940
+    },
+    "2": {
+      "file": "voice/p-2.mp3",
+      "ms": 679
+    },
+    "3": {
+      "file": "voice/p-3.mp3",
+      "ms": 705
+    },
+    "4": {
+      "file": "voice/p-4.mp3",
+      "ms": 679
+    },
+    "5": {
+      "file": "voice/p-5.mp3",
+      "ms": 705
+    },
+    "6": {
+      "file": "voice/p-6.mp3",
+      "ms": 679
+    },
+    "7": {
+      "file": "voice/p-7.mp3",
+      "ms": 810
+    },
+    "8": {
+      "file": "voice/p-8.mp3",
+      "ms": 679
+    },
+    "9": {
+      "file": "voice/p-9.mp3",
+      "ms": 705
+    },
+    "10": {
+      "file": "voice/p-10.mp3",
+      "ms": 810
+    },
+    "11": {
+      "file": "voice/p-11.mp3",
+      "ms": 758
+    },
+    "12": {
+      "file": "voice/p-12.mp3",
+      "ms": 705
+    },
+    "13": {
+      "file": "voice/p-13.mp3",
+      "ms": 444
+    },
+    "14": {
+      "file": "voice/p-14.mp3",
+      "ms": 810
+    },
+    "15": {
+      "file": "voice/p-15.mp3",
+      "ms": 575
+    },
+    "16": {
+      "file": "voice/p-16.mp3",
+      "ms": 444
+    },
+    "17": {
+      "file": "voice/p-17.mp3",
+      "ms": 705
+    },
+    "18": {
+      "file": "voice/p-18.mp3",
+      "ms": 758
+    },
+    "19": {
+      "file": "voice/p-19.mp3",
+      "ms": 705
+    },
+    "20": {
+      "file": "voice/p-20.mp3",
+      "ms": 862
+    },
+    "21": {
+      "file": "voice/p-21.mp3",
+      "ms": 810
+    },
+    "22": {
+      "file": "voice/p-22.mp3",
+      "ms": 522
+    },
+    "23": {
+      "file": "voice/p-23.mp3",
+      "ms": 705
+    },
+    "24": {
+      "file": "voice/p-24.mp3",
+      "ms": 888
+    },
+    "25": {
+      "file": "voice/p-25.mp3",
+      "ms": 993
+    },
+    "26": {
+      "file": "voice/p-26.mp3",
+      "ms": 810
+    },
+    "27": {
+      "file": "voice/p-27.mp3",
+      "ms": 862
+    },
+    "28": {
+      "file": "voice/p-28.mp3",
+      "ms": 575
+    },
+    "29": {
+      "file": "voice/p-29.mp3",
+      "ms": 758
+    },
+    "30": {
+      "file": "voice/p-30.mp3",
+      "ms": 758
+    },
+    "31": {
+      "file": "voice/p-31.mp3",
+      "ms": 705
+    },
+    "32": {
+      "file": "voice/p-32.mp3",
+      "ms": 575
+    },
+    "33": {
+      "file": "voice/p-33.mp3",
+      "ms": 888
+    },
+    "34": {
+      "file": "voice/p-34.mp3",
+      "ms": 627
+    },
+    "35": {
+      "file": "voice/p-35.mp3",
+      "ms": 862
+    },
+    "36": {
+      "file": "voice/p-36.mp3",
+      "ms": 522
+    },
+    "37": {
+      "file": "voice/p-37.mp3",
+      "ms": 888
+    },
+    "38": {
+      "file": "voice/p-38.mp3",
+      "ms": 940
+    },
+    "39": {
+      "file": "voice/p-39.mp3",
+      "ms": 627
+    },
+    "40": {
+      "file": "voice/p-40.mp3",
+      "ms": 810
+    },
+    "41": {
+      "file": "voice/p-41.mp3",
+      "ms": 862
+    },
+    "42": {
+      "file": "voice/p-42.mp3",
+      "ms": 940
+    },
+    "43": {
+      "file": "voice/p-43.mp3",
+      "ms": 862
+    },
+    "44": {
+      "file": "voice/p-44.mp3",
+      "ms": 993
+    },
+    "45": {
+      "file": "voice/p-45.mp3",
+      "ms": 888
+    },
+    "46": {
+      "file": "voice/p-46.mp3",
+      "ms": 627
+    },
+    "47": {
+      "file": "voice/p-47.mp3",
+      "ms": 1045
+    },
+    "48": {
+      "file": "voice/p-48.mp3",
+      "ms": 940
+    },
+    "49": {
+      "file": "voice/p-49.mp3",
+      "ms": 522
+    },
+    "50": {
+      "file": "voice/p-50.mp3",
+      "ms": 392
+    },
+    "51": {
+      "file": "voice/p-51.mp3",
+      "ms": 810
+    },
+    "52": {
+      "file": "voice/p-52.mp3",
+      "ms": 705
+    },
+    "53": {
+      "file": "voice/p-53.mp3",
+      "ms": 627
+    },
+    "54": {
+      "file": "voice/p-54.mp3",
+      "ms": 888
+    },
+    "55": {
+      "file": "voice/p-55.mp3",
+      "ms": 470
+    },
+    "56": {
+      "file": "voice/p-56.mp3",
+      "ms": 679
+    },
+    "57": {
+      "file": "voice/p-57.mp3",
+      "ms": 627
+    },
+    "58": {
+      "file": "voice/p-58.mp3",
+      "ms": 758
+    },
+    "59": {
+      "file": "voice/p-59.mp3",
+      "ms": 862
+    },
+    "60": {
+      "file": "voice/p-60.mp3",
+      "ms": 862
+    },
+    "61": {
+      "file": "voice/p-61.mp3",
+      "ms": 862
+    },
+    "62": {
+      "file": "voice/p-62.mp3",
+      "ms": 940
+    },
+    "63": {
+      "file": "voice/p-63.mp3",
+      "ms": 470
+    },
+    "64": {
+      "file": "voice/p-64.mp3",
+      "ms": 888
+    },
+    "65": {
+      "file": "voice/p-65.mp3",
+      "ms": 444
+    },
+    "66": {
+      "file": "voice/p-66.mp3",
+      "ms": 575
+    },
+    "67": {
+      "file": "voice/p-67.mp3",
+      "ms": 758
+    },
+    "68": {
+      "file": "voice/p-68.mp3",
+      "ms": 810
+    },
+    "69": {
+      "file": "voice/p-69.mp3",
+      "ms": 627
+    },
+    "70": {
+      "file": "voice/p-70.mp3",
+      "ms": 888
+    },
+    "71": {
+      "file": "voice/p-71.mp3",
+      "ms": 758
+    },
+    "72": {
+      "file": "voice/p-72.mp3",
+      "ms": 888
+    },
+    "73": {
+      "file": "voice/p-73.mp3",
+      "ms": 862
+    },
+    "74": {
+      "file": "voice/p-74.mp3",
+      "ms": 810
+    },
+    "75": {
+      "file": "voice/p-75.mp3",
+      "ms": 705
+    },
+    "76": {
+      "file": "voice/p-76.mp3",
+      "ms": 1045
+    },
+    "77": {
+      "file": "voice/p-77.mp3",
+      "ms": 758
+    },
+    "78": {
+      "file": "voice/p-78.mp3",
+      "ms": 1045
+    },
+    "79": {
+      "file": "voice/p-79.mp3",
+      "ms": 810
+    },
+    "80": {
+      "file": "voice/p-80.mp3",
+      "ms": 758
+    },
+    "81": {
+      "file": "voice/p-81.mp3",
+      "ms": 862
+    },
+    "82": {
+      "file": "voice/p-82.mp3",
+      "ms": 810
+    },
+    "83": {
+      "file": "voice/p-83.mp3",
+      "ms": 758
+    },
+    "84": {
+      "file": "voice/p-84.mp3",
+      "ms": 862
+    },
+    "85": {
+      "file": "voice/p-85.mp3",
+      "ms": 575
+    },
+    "86": {
+      "file": "voice/p-86.mp3",
+      "ms": 575
+    },
+    "87": {
+      "file": "voice/p-87.mp3",
+      "ms": 522
+    },
+    "88": {
+      "file": "voice/p-88.mp3",
+      "ms": 470
+    },
+    "89": {
+      "file": "voice/p-89.mp3",
+      "ms": 679
+    },
+    "90": {
+      "file": "voice/p-90.mp3",
+      "ms": 810
+    },
+    "91": {
+      "file": "voice/p-91.mp3",
+      "ms": 862
+    },
+    "92": {
+      "file": "voice/p-92.mp3",
+      "ms": 679
+    },
+    "93": {
+      "file": "voice/p-93.mp3",
+      "ms": 470
+    },
+    "94": {
+      "file": "voice/p-94.mp3",
+      "ms": 627
+    },
+    "95": {
+      "file": "voice/p-95.mp3",
+      "ms": 888
+    },
+    "96": {
+      "file": "voice/p-96.mp3",
+      "ms": 444
+    },
+    "97": {
+      "file": "voice/p-97.mp3",
+      "ms": 810
+    },
+    "98": {
+      "file": "voice/p-98.mp3",
+      "ms": 758
+    },
+    "99": {
+      "file": "voice/p-99.mp3",
+      "ms": 862
+    },
+    "100": {
+      "file": "voice/p-100.mp3",
+      "ms": 470
+    },
+    "101": {
+      "file": "voice/p-101.mp3",
+      "ms": 862
+    },
+    "102": {
+      "file": "voice/p-102.mp3",
+      "ms": 758
+    },
+    "103": {
+      "file": "voice/p-103.mp3",
+      "ms": 862
+    },
+    "104": {
+      "file": "voice/p-104.mp3",
+      "ms": 810
+    },
+    "105": {
+      "file": "voice/p-105.mp3",
+      "ms": 888
+    },
+    "106": {
+      "file": "voice/p-106.mp3",
+      "ms": 522
+    },
+    "107": {
+      "file": "voice/p-107.mp3",
+      "ms": 810
+    },
+    "108": {
+      "file": "voice/p-108.mp3",
+      "ms": 1097
+    },
+    "109": {
+      "file": "voice/p-109.mp3",
+      "ms": 810
+    },
+    "110": {
+      "file": "voice/p-110.mp3",
+      "ms": 888
+    },
+    "111": {
+      "file": "voice/p-111.mp3",
+      "ms": 810
+    },
+    "112": {
+      "file": "voice/p-112.mp3",
+      "ms": 888
+    },
+    "113": {
+      "file": "voice/p-113.mp3",
+      "ms": 862
+    },
+    "114": {
+      "file": "voice/p-114.mp3",
+      "ms": 758
+    },
+    "115": {
+      "file": "voice/p-115.mp3",
+      "ms": 1045
+    },
+    "116": {
+      "file": "voice/p-116.mp3",
+      "ms": 705
+    },
+    "117": {
+      "file": "voice/p-117.mp3",
+      "ms": 940
+    },
+    "118": {
+      "file": "voice/p-118.mp3",
+      "ms": 810
+    },
+    "119": {
+      "file": "voice/p-119.mp3",
+      "ms": 810
+    },
+    "120": {
+      "file": "voice/p-120.mp3",
+      "ms": 888
+    },
+    "121": {
+      "file": "voice/p-121.mp3",
+      "ms": 810
+    },
+    "122": {
+      "file": "voice/p-122.mp3",
+      "ms": 1045
+    },
+    "123": {
+      "file": "voice/p-123.mp3",
+      "ms": 862
+    },
+    "124": {
+      "file": "voice/p-124.mp3",
+      "ms": 1097
+    },
+    "125": {
+      "file": "voice/p-125.mp3",
+      "ms": 810
+    },
+    "126": {
+      "file": "voice/p-126.mp3",
+      "ms": 1097
+    },
+    "127": {
+      "file": "voice/p-127.mp3",
+      "ms": 888
+    },
+    "128": {
+      "file": "voice/p-128.mp3",
+      "ms": 810
+    },
+    "129": {
+      "file": "voice/p-129.mp3",
+      "ms": 993
+    },
+    "130": {
+      "file": "voice/p-130.mp3",
+      "ms": 679
+    },
+    "131": {
+      "file": "voice/p-131.mp3",
+      "ms": 993
+    },
+    "132": {
+      "file": "voice/p-132.mp3",
+      "ms": 862
+    },
+    "133": {
+      "file": "voice/p-133.mp3",
+      "ms": 940
+    },
+    "134": {
+      "file": "voice/p-134.mp3",
+      "ms": 888
+    },
+    "135": {
+      "file": "voice/p-135.mp3",
+      "ms": 888
+    },
+    "136": {
+      "file": "voice/p-136.mp3",
+      "ms": 888
+    },
+    "137": {
+      "file": "voice/p-137.mp3",
+      "ms": 993
+    },
+    "138": {
+      "file": "voice/p-138.mp3",
+      "ms": 940
+    },
+    "139": {
+      "file": "voice/p-139.mp3",
+      "ms": 888
+    },
+    "140": {
+      "file": "voice/p-140.mp3",
+      "ms": 862
+    },
+    "141": {
+      "file": "voice/p-141.mp3",
+      "ms": 862
+    },
+    "142": {
+      "file": "voice/p-142.mp3",
+      "ms": 888
+    },
+    "143": {
+      "file": "voice/p-143.mp3",
+      "ms": 993
+    },
+    "144": {
+      "file": "voice/p-144.mp3",
+      "ms": 888
+    },
+    "145": {
+      "file": "voice/p-145.mp3",
+      "ms": 1097
+    },
+    "146": {
+      "file": "voice/p-146.mp3",
+      "ms": 1123
+    },
+    "147": {
+      "file": "voice/p-147.mp3",
+      "ms": 993
+    },
+    "148": {
+      "file": "voice/p-148.mp3",
+      "ms": 810
+    },
+    "149": {
+      "file": "voice/p-149.mp3",
+      "ms": 940
+    },
+    "150": {
+      "file": "voice/p-150.mp3",
+      "ms": 888
+    },
+    "151": {
+      "file": "voice/p-151.mp3",
+      "ms": 993
+    },
+    "152": {
+      "file": "voice/p-152.mp3",
+      "ms": 1123
+    },
+    "153": {
+      "file": "voice/p-153.mp3",
+      "ms": 810
+    },
+    "154": {
+      "file": "voice/p-154.mp3",
+      "ms": 1045
+    },
+    "155": {
+      "file": "voice/p-155.mp3",
+      "ms": 575
+    },
+    "156": {
+      "file": "voice/p-156.mp3",
+      "ms": 862
+    },
+    "157": {
+      "file": "voice/p-157.mp3",
+      "ms": 940
+    },
+    "158": {
+      "file": "voice/p-158.mp3",
+      "ms": 888
+    },
+    "159": {
+      "file": "voice/p-159.mp3",
+      "ms": 888
+    },
+    "160": {
+      "file": "voice/p-160.mp3",
+      "ms": 679
+    },
+    "161": {
+      "file": "voice/p-161.mp3",
+      "ms": 810
+    },
+    "162": {
+      "file": "voice/p-162.mp3",
+      "ms": 862
+    },
+    "163": {
+      "file": "voice/p-163.mp3",
+      "ms": 1228
+    },
+    "164": {
+      "file": "voice/p-164.mp3",
+      "ms": 993
+    },
+    "165": {
+      "file": "voice/p-165.mp3",
+      "ms": 575
+    },
+    "166": {
+      "file": "voice/p-166.mp3",
+      "ms": 1176
+    },
+    "167": {
+      "file": "voice/p-167.mp3",
+      "ms": 993
+    },
+    "168": {
+      "file": "voice/p-168.mp3",
+      "ms": 993
+    },
+    "169": {
+      "file": "voice/p-169.mp3",
+      "ms": 993
+    },
+    "170": {
+      "file": "voice/p-170.mp3",
+      "ms": 862
+    },
+    "171": {
+      "file": "voice/p-171.mp3",
+      "ms": 993
+    },
+    "172": {
+      "file": "voice/p-172.mp3",
+      "ms": 888
+    },
+    "173": {
+      "file": "voice/p-173.mp3",
+      "ms": 1123
+    },
+    "174": {
+      "file": "voice/p-174.mp3",
+      "ms": 1176
+    },
+    "175": {
+      "file": "voice/p-175.mp3",
+      "ms": 862
+    },
+    "176": {
+      "file": "voice/p-176.mp3",
+      "ms": 1463
+    },
+    "177": {
+      "file": "voice/p-177.mp3",
+      "ms": 1123
+    },
+    "178": {
+      "file": "voice/p-178.mp3",
+      "ms": 940
+    },
+    "179": {
+      "file": "voice/p-179.mp3",
+      "ms": 993
+    },
+    "180": {
+      "file": "voice/p-180.mp3",
+      "ms": 705
+    },
+    "181": {
+      "file": "voice/p-181.mp3",
+      "ms": 810
+    },
+    "182": {
+      "file": "voice/p-182.mp3",
+      "ms": 888
+    },
+    "183": {
+      "file": "voice/p-183.mp3",
+      "ms": 810
+    },
+    "184": {
+      "file": "voice/p-184.mp3",
+      "ms": 1123
+    },
+    "185": {
+      "file": "voice/p-185.mp3",
+      "ms": 470
+    },
+    "186": {
+      "file": "voice/p-186.mp3",
+      "ms": 1045
+    },
+    "187": {
+      "file": "voice/p-187.mp3",
+      "ms": 1045
+    },
+    "188": {
+      "file": "voice/p-188.mp3",
+      "ms": 758
+    },
+    "189": {
+      "file": "voice/p-189.mp3",
+      "ms": 940
+    },
+    "190": {
+      "file": "voice/p-190.mp3",
+      "ms": 758
+    },
+    "191": {
+      "file": "voice/p-191.mp3",
+      "ms": 1176
+    },
+    "192": {
+      "file": "voice/p-192.mp3",
+      "ms": 940
+    },
+    "193": {
+      "file": "voice/p-193.mp3",
+      "ms": 993
+    },
+    "194": {
+      "file": "voice/p-194.mp3",
+      "ms": 862
+    },
+    "195": {
+      "file": "voice/p-195.mp3",
+      "ms": 940
+    },
+    "196": {
+      "file": "voice/p-196.mp3",
+      "ms": 993
+    },
+    "197": {
+      "file": "voice/p-197.mp3",
+      "ms": 940
+    },
+    "198": {
+      "file": "voice/p-198.mp3",
+      "ms": 940
+    },
+    "199": {
+      "file": "voice/p-199.mp3",
+      "ms": 810
+    },
+    "200": {
+      "file": "voice/p-200.mp3",
+      "ms": 758
+    },
+    "201": {
+      "file": "voice/p-201.mp3",
+      "ms": 810
+    },
+    "202": {
+      "file": "voice/p-202.mp3",
+      "ms": 810
+    },
+    "203": {
+      "file": "voice/p-203.mp3",
+      "ms": 888
+    },
+    "204": {
+      "file": "voice/p-204.mp3",
+      "ms": 888
+    },
+    "205": {
+      "file": "voice/p-205.mp3",
+      "ms": 522
+    },
+    "206": {
+      "file": "voice/p-206.mp3",
+      "ms": 627
+    },
+    "207": {
+      "file": "voice/p-207.mp3",
+      "ms": 993
+    },
+    "208": {
+      "file": "voice/p-208.mp3",
+      "ms": 888
+    },
+    "209": {
+      "file": "voice/p-209.mp3",
+      "ms": 679
+    },
+    "210": {
+      "file": "voice/p-210.mp3",
+      "ms": 888
+    },
+    "211": {
+      "file": "voice/p-211.mp3",
+      "ms": 810
+    },
+    "212": {
+      "file": "voice/p-212.mp3",
+      "ms": 758
+    },
+    "213": {
+      "file": "voice/p-213.mp3",
+      "ms": 522
+    },
+    "214": {
+      "file": "voice/p-214.mp3",
+      "ms": 862
+    },
+    "215": {
+      "file": "voice/p-215.mp3",
+      "ms": 940
+    },
+    "216": {
+      "file": "voice/p-216.mp3",
+      "ms": 1123
+    },
+    "217": {
+      "file": "voice/p-217.mp3",
+      "ms": 993
+    },
+    "218": {
+      "file": "voice/p-218.mp3",
+      "ms": 862
+    },
+    "219": {
+      "file": "voice/p-219.mp3",
+      "ms": 1097
+    },
+    "220": {
+      "file": "voice/p-220.mp3",
+      "ms": 758
+    },
+    "221": {
+      "file": "voice/p-221.mp3",
+      "ms": 1045
+    },
+    "222": {
+      "file": "voice/p-222.mp3",
+      "ms": 940
+    },
+    "223": {
+      "file": "voice/p-223.mp3",
+      "ms": 1123
+    },
+    "224": {
+      "file": "voice/p-224.mp3",
+      "ms": 1228
+    },
+    "225": {
+      "file": "voice/p-225.mp3",
+      "ms": 810
+    },
+    "226": {
+      "file": "voice/p-226.mp3",
+      "ms": 1123
+    },
+    "227": {
+      "file": "voice/p-227.mp3",
+      "ms": 1045
+    },
+    "228": {
+      "file": "voice/p-228.mp3",
+      "ms": 940
+    },
+    "229": {
+      "file": "voice/p-229.mp3",
+      "ms": 1045
+    },
+    "230": {
+      "file": "voice/p-230.mp3",
+      "ms": 888
+    },
+    "231": {
+      "file": "voice/p-231.mp3",
+      "ms": 993
+    },
+    "232": {
+      "file": "voice/p-232.mp3",
+      "ms": 758
+    },
+    "233": {
+      "file": "voice/p-233.mp3",
+      "ms": 1176
+    },
+    "234": {
+      "file": "voice/p-234.mp3",
+      "ms": 1123
+    },
+    "235": {
+      "file": "voice/p-235.mp3",
+      "ms": 993
+    },
+    "236": {
+      "file": "voice/p-236.mp3",
+      "ms": 1280
+    },
+    "237": {
+      "file": "voice/p-237.mp3",
+      "ms": 1306
+    },
+    "238": {
+      "file": "voice/p-238.mp3",
+      "ms": 1097
+    },
+    "239": {
+      "file": "voice/p-239.mp3",
+      "ms": 1097
+    },
+    "240": {
+      "file": "voice/p-240.mp3",
+      "ms": 888
+    },
+    "241": {
+      "file": "voice/p-241.mp3",
+      "ms": 1176
+    },
+    "242": {
+      "file": "voice/p-242.mp3",
+      "ms": 758
+    },
+    "243": {
+      "file": "voice/p-243.mp3",
+      "ms": 1097
+    },
+    "244": {
+      "file": "voice/p-244.mp3",
+      "ms": 888
+    },
+    "245": {
+      "file": "voice/p-245.mp3",
+      "ms": 575
+    },
+    "246": {
+      "file": "voice/p-246.mp3",
+      "ms": 1045
+    },
+    "247": {
+      "file": "voice/p-247.mp3",
+      "ms": 1097
+    },
+    "248": {
+      "file": "voice/p-248.mp3",
+      "ms": 810
+    },
+    "249": {
+      "file": "voice/p-249.mp3",
+      "ms": 993
+    },
+    "250": {
+      "file": "voice/p-250.mp3",
+      "ms": 862
+    },
+    "251": {
+      "file": "voice/p-251.mp3",
+      "ms": 1123
+    },
+    "252": {
+      "file": "voice/p-252.mp3",
+      "ms": 1123
+    },
+    "253": {
+      "file": "voice/p-253.mp3",
+      "ms": 1123
+    },
+    "254": {
+      "file": "voice/p-254.mp3",
+      "ms": 993
+    },
+    "255": {
+      "file": "voice/p-255.mp3",
+      "ms": 1123
+    },
+    "256": {
+      "file": "voice/p-256.mp3",
+      "ms": 1306
+    },
+    "257": {
+      "file": "voice/p-257.mp3",
+      "ms": 940
+    },
+    "258": {
+      "file": "voice/p-258.mp3",
+      "ms": 993
+    },
+    "259": {
+      "file": "voice/p-259.mp3",
+      "ms": 940
+    },
+    "260": {
+      "file": "voice/p-260.mp3",
+      "ms": 888
+    },
+    "261": {
+      "file": "voice/p-261.mp3",
+      "ms": 1045
+    },
+    "262": {
+      "file": "voice/p-262.mp3",
+      "ms": 1097
+    },
+    "263": {
+      "file": "voice/p-263.mp3",
+      "ms": 1097
+    },
+    "264": {
+      "file": "voice/p-264.mp3",
+      "ms": 1045
+    },
+    "265": {
+      "file": "voice/p-265.mp3",
+      "ms": 940
+    },
+    "266": {
+      "file": "voice/p-266.mp3",
+      "ms": 1228
+    },
+    "267": {
+      "file": "voice/p-267.mp3",
+      "ms": 1176
+    },
+    "268": {
+      "file": "voice/p-268.mp3",
+      "ms": 993
+    },
+    "269": {
+      "file": "voice/p-269.mp3",
+      "ms": 810
+    },
+    "270": {
+      "file": "voice/p-270.mp3",
+      "ms": 888
+    },
+    "271": {
+      "file": "voice/p-271.mp3",
+      "ms": 1280
+    },
+    "272": {
+      "file": "voice/p-272.mp3",
+      "ms": 940
+    },
+    "273": {
+      "file": "voice/p-273.mp3",
+      "ms": 1045
+    },
+    "274": {
+      "file": "voice/p-274.mp3",
+      "ms": 1176
+    },
+    "275": {
+      "file": "voice/p-275.mp3",
+      "ms": 758
+    },
+    "276": {
+      "file": "voice/p-276.mp3",
+      "ms": 1358
+    },
+    "277": {
+      "file": "voice/p-277.mp3",
+      "ms": 1176
+    },
+    "278": {
+      "file": "voice/p-278.mp3",
+      "ms": 1123
+    },
+    "279": {
+      "file": "voice/p-279.mp3",
+      "ms": 888
+    },
+    "280": {
+      "file": "voice/p-280.mp3",
+      "ms": 888
+    },
+    "281": {
+      "file": "voice/p-281.mp3",
+      "ms": 993
+    },
+    "282": {
+      "file": "voice/p-282.mp3",
+      "ms": 810
+    },
+    "283": {
+      "file": "voice/p-283.mp3",
+      "ms": 888
+    },
+    "284": {
+      "file": "voice/p-284.mp3",
+      "ms": 888
+    },
+    "285": {
+      "file": "voice/p-285.mp3",
+      "ms": 993
+    },
+    "286": {
+      "file": "voice/p-286.mp3",
+      "ms": 1228
+    },
+    "287": {
+      "file": "voice/p-287.mp3",
+      "ms": 1358
+    },
+    "288": {
+      "file": "voice/p-288.mp3",
+      "ms": 810
+    },
+    "289": {
+      "file": "voice/p-289.mp3",
+      "ms": 1097
+    },
+    "290": {
+      "file": "voice/p-290.mp3",
+      "ms": 888
+    },
+    "291": {
+      "file": "voice/p-291.mp3",
+      "ms": 993
+    },
+    "292": {
+      "file": "voice/p-292.mp3",
+      "ms": 1176
+    },
+    "293": {
+      "file": "voice/p-293.mp3",
+      "ms": 1097
+    },
+    "294": {
+      "file": "voice/p-294.mp3",
+      "ms": 993
+    },
+    "295": {
+      "file": "voice/p-295.mp3",
+      "ms": 1045
+    },
+    "296": {
+      "file": "voice/p-296.mp3",
+      "ms": 1228
+    },
+    "297": {
+      "file": "voice/p-297.mp3",
+      "ms": 1045
+    },
+    "298": {
+      "file": "voice/p-298.mp3",
+      "ms": 940
+    },
+    "299": {
+      "file": "voice/p-299.mp3",
+      "ms": 1097
+    },
+    "300": {
+      "file": "voice/p-300.mp3",
+      "ms": 810
+    },
+    "301": {
+      "file": "voice/p-301.mp3",
+      "ms": 862
+    },
+    "302": {
+      "file": "voice/p-302.mp3",
+      "ms": 940
+    },
+    "303": {
+      "file": "voice/p-303.mp3",
+      "ms": 993
+    },
+    "304": {
+      "file": "voice/p-304.mp3",
+      "ms": 1097
+    },
+    "305": {
+      "file": "voice/p-305.mp3",
+      "ms": 679
+    },
+    "306": {
+      "file": "voice/p-306.mp3",
+      "ms": 705
+    },
+    "307": {
+      "file": "voice/p-307.mp3",
+      "ms": 705
+    },
+    "308": {
+      "file": "voice/p-308.mp3",
+      "ms": 470
+    },
+    "309": {
+      "file": "voice/p-309.mp3",
+      "ms": 1045
+    },
+    "310": {
+      "file": "voice/p-310.mp3",
+      "ms": 575
+    },
+    "311": {
+      "file": "voice/p-311.mp3",
+      "ms": 940
+    },
+    "312": {
+      "file": "voice/p-312.mp3",
+      "ms": 705
+    },
+    "313": {
+      "file": "voice/p-313.mp3",
+      "ms": 679
+    },
+    "314": {
+      "file": "voice/p-314.mp3",
+      "ms": 888
+    },
+    "315": {
+      "file": "voice/p-315.mp3",
+      "ms": 993
+    },
+    "316": {
+      "file": "voice/p-316.mp3",
+      "ms": 1045
+    },
+    "317": {
+      "file": "voice/p-317.mp3",
+      "ms": 1176
+    },
+    "318": {
+      "file": "voice/p-318.mp3",
+      "ms": 940
+    },
+    "319": {
+      "file": "voice/p-319.mp3",
+      "ms": 1123
+    },
+    "320": {
+      "file": "voice/p-320.mp3",
+      "ms": 810
+    },
+    "321": {
+      "file": "voice/p-321.mp3",
+      "ms": 940
+    },
+    "322": {
+      "file": "voice/p-322.mp3",
+      "ms": 1045
+    },
+    "323": {
+      "file": "voice/p-323.mp3",
+      "ms": 1306
+    },
+    "324": {
+      "file": "voice/p-324.mp3",
+      "ms": 940
+    },
+    "325": {
+      "file": "voice/p-325.mp3",
+      "ms": 1097
+    },
+    "326": {
+      "file": "voice/p-326.mp3",
+      "ms": 940
+    },
+    "327": {
+      "file": "voice/p-327.mp3",
+      "ms": 1045
+    },
+    "328": {
+      "file": "voice/p-328.mp3",
+      "ms": 862
+    },
+    "329": {
+      "file": "voice/p-329.mp3",
+      "ms": 1097
+    },
+    "330": {
+      "file": "voice/p-330.mp3",
+      "ms": 862
+    },
+    "331": {
+      "file": "voice/p-331.mp3",
+      "ms": 940
+    },
+    "332": {
+      "file": "voice/p-332.mp3",
+      "ms": 1176
+    },
+    "333": {
+      "file": "voice/p-333.mp3",
+      "ms": 1280
+    },
+    "334": {
+      "file": "voice/p-334.mp3",
+      "ms": 1280
+    },
+    "335": {
+      "file": "voice/p-335.mp3",
+      "ms": 940
+    },
+    "336": {
+      "file": "voice/p-336.mp3",
+      "ms": 1280
+    },
+    "337": {
+      "file": "voice/p-337.mp3",
+      "ms": 1306
+    },
+    "338": {
+      "file": "voice/p-338.mp3",
+      "ms": 1176
+    },
+    "339": {
+      "file": "voice/p-339.mp3",
+      "ms": 1176
+    },
+    "340": {
+      "file": "voice/p-340.mp3",
+      "ms": 627
+    },
+    "341": {
+      "file": "voice/p-341.mp3",
+      "ms": 888
+    },
+    "342": {
+      "file": "voice/p-342.mp3",
+      "ms": 1045
+    },
+    "343": {
+      "file": "voice/p-343.mp3",
+      "ms": 1045
+    },
+    "344": {
+      "file": "voice/p-344.mp3",
+      "ms": 1097
+    },
+    "345": {
+      "file": "voice/p-345.mp3",
+      "ms": 1123
+    },
+    "346": {
+      "file": "voice/p-346.mp3",
+      "ms": 1411
+    },
+    "347": {
+      "file": "voice/p-347.mp3",
+      "ms": 1176
+    },
+    "348": {
+      "file": "voice/p-348.mp3",
+      "ms": 888
+    },
+    "349": {
+      "file": "voice/p-349.mp3",
+      "ms": 888
+    },
+    "350": {
+      "file": "voice/p-350.mp3",
+      "ms": 862
+    },
+    "351": {
+      "file": "voice/p-351.mp3",
+      "ms": 1045
+    },
+    "352": {
+      "file": "voice/p-352.mp3",
+      "ms": 940
+    },
+    "353": {
+      "file": "voice/p-353.mp3",
+      "ms": 1176
+    },
+    "354": {
+      "file": "voice/p-354.mp3",
+      "ms": 1097
+    },
+    "355": {
+      "file": "voice/p-355.mp3",
+      "ms": 705
+    },
+    "356": {
+      "file": "voice/p-356.mp3",
+      "ms": 1097
+    },
+    "357": {
+      "file": "voice/p-357.mp3",
+      "ms": 1123
+    },
+    "358": {
+      "file": "voice/p-358.mp3",
+      "ms": 1045
+    },
+    "359": {
+      "file": "voice/p-359.mp3",
+      "ms": 1097
+    },
+    "360": {
+      "file": "voice/p-360.mp3",
+      "ms": 705
+    },
+    "361": {
+      "file": "voice/p-361.mp3",
+      "ms": 993
+    },
+    "362": {
+      "file": "voice/p-362.mp3",
+      "ms": 1176
+    },
+    "363": {
+      "file": "voice/p-363.mp3",
+      "ms": 1097
+    },
+    "364": {
+      "file": "voice/p-364.mp3",
+      "ms": 1176
+    },
+    "365": {
+      "file": "voice/p-365.mp3",
+      "ms": 679
+    },
+    "366": {
+      "file": "voice/p-366.mp3",
+      "ms": 1358
+    },
+    "367": {
+      "file": "voice/p-367.mp3",
+      "ms": 1228
+    },
+    "368": {
+      "file": "voice/p-368.mp3",
+      "ms": 993
+    },
+    "369": {
+      "file": "voice/p-369.mp3",
+      "ms": 1228
+    },
+    "370": {
+      "file": "voice/p-370.mp3",
+      "ms": 888
+    },
+    "371": {
+      "file": "voice/p-371.mp3",
+      "ms": 1045
+    },
+    "372": {
+      "file": "voice/p-372.mp3",
+      "ms": 1228
+    },
+    "373": {
+      "file": "voice/p-373.mp3",
+      "ms": 1045
+    },
+    "374": {
+      "file": "voice/p-374.mp3",
+      "ms": 1176
+    },
+    "375": {
+      "file": "voice/p-375.mp3",
+      "ms": 810
+    },
+    "376": {
+      "file": "voice/p-376.mp3",
+      "ms": 1411
+    },
+    "377": {
+      "file": "voice/p-377.mp3",
+      "ms": 862
+    },
+    "378": {
+      "file": "voice/p-378.mp3",
+      "ms": 940
+    },
+    "379": {
+      "file": "voice/p-379.mp3",
+      "ms": 1176
+    },
+    "380": {
+      "file": "voice/p-380.mp3",
+      "ms": 888
+    },
+    "381": {
+      "file": "voice/p-381.mp3",
+      "ms": 940
+    },
+    "382": {
+      "file": "voice/p-382.mp3",
+      "ms": 1045
+    },
+    "383": {
+      "file": "voice/p-383.mp3",
+      "ms": 1097
+    },
+    "384": {
+      "file": "voice/p-384.mp3",
+      "ms": 862
+    },
+    "385": {
+      "file": "voice/p-385.mp3",
+      "ms": 1097
+    },
+    "386": {
+      "file": "voice/p-386.mp3",
+      "ms": 1123
+    },
+    "387": {
+      "file": "voice/p-387.mp3",
+      "ms": 1045
+    },
+    "388": {
+      "file": "voice/p-388.mp3",
+      "ms": 1045
+    },
+    "389": {
+      "file": "voice/p-389.mp3",
+      "ms": 1045
+    },
+    "390": {
+      "file": "voice/p-390.mp3",
+      "ms": 627
+    },
+    "391": {
+      "file": "voice/p-391.mp3",
+      "ms": 993
+    },
+    "392": {
+      "file": "voice/p-392.mp3",
+      "ms": 940
+    },
+    "393": {
+      "file": "voice/p-393.mp3",
+      "ms": 993
+    },
+    "394": {
+      "file": "voice/p-394.mp3",
+      "ms": 1123
+    },
+    "395": {
+      "file": "voice/p-395.mp3",
+      "ms": 940
+    },
+    "396": {
+      "file": "voice/p-396.mp3",
+      "ms": 1123
+    },
+    "397": {
+      "file": "voice/p-397.mp3",
+      "ms": 1123
+    },
+    "398": {
+      "file": "voice/p-398.mp3",
+      "ms": 1176
+    },
+    "399": {
+      "file": "voice/p-399.mp3",
+      "ms": 1045
+    },
+    "400": {
+      "file": "voice/p-400.mp3",
+      "ms": 888
+    },
+    "401": {
+      "file": "voice/p-401.mp3",
+      "ms": 888
+    },
+    "402": {
+      "file": "voice/p-402.mp3",
+      "ms": 575
+    },
+    "403": {
+      "file": "voice/p-403.mp3",
+      "ms": 1045
+    },
+    "404": {
+      "file": "voice/p-404.mp3",
+      "ms": 862
+    },
+    "405": {
+      "file": "voice/p-405.mp3",
+      "ms": 993
+    },
+    "406": {
+      "file": "voice/p-406.mp3",
+      "ms": 758
+    },
+    "407": {
+      "file": "voice/p-407.mp3",
+      "ms": 1123
+    },
+    "408": {
+      "file": "voice/p-408.mp3",
+      "ms": 940
+    },
+    "409": {
+      "file": "voice/p-409.mp3",
+      "ms": 627
+    },
+    "410": {
+      "file": "voice/p-410.mp3",
+      "ms": 940
+    },
+    "411": {
+      "file": "voice/p-411.mp3",
+      "ms": 940
+    },
+    "412": {
+      "file": "voice/p-412.mp3",
+      "ms": 888
+    },
+    "413": {
+      "file": "voice/p-413.mp3",
+      "ms": 1097
+    },
+    "414": {
+      "file": "voice/p-414.mp3",
+      "ms": 1097
+    },
+    "415": {
+      "file": "voice/p-415.mp3",
+      "ms": 1097
+    },
+    "416": {
+      "file": "voice/p-416.mp3",
+      "ms": 1045
+    },
+    "417": {
+      "file": "voice/p-417.mp3",
+      "ms": 1045
+    },
+    "418": {
+      "file": "voice/p-418.mp3",
+      "ms": 993
+    },
+    "419": {
+      "file": "voice/p-419.mp3",
+      "ms": 993
+    },
+    "420": {
+      "file": "voice/p-420.mp3",
+      "ms": 810
+    },
+    "421": {
+      "file": "voice/p-421.mp3",
+      "ms": 1097
+    },
+    "422": {
+      "file": "voice/p-422.mp3",
+      "ms": 758
+    },
+    "423": {
+      "file": "voice/p-423.mp3",
+      "ms": 1045
+    },
+    "424": {
+      "file": "voice/p-424.mp3",
+      "ms": 1228
+    },
+    "425": {
+      "file": "voice/p-425.mp3",
+      "ms": 1097
+    },
+    "426": {
+      "file": "voice/p-426.mp3",
+      "ms": 1228
+    },
+    "427": {
+      "file": "voice/p-427.mp3",
+      "ms": 1123
+    },
+    "428": {
+      "file": "voice/p-428.mp3",
+      "ms": 1045
+    },
+    "429": {
+      "file": "voice/p-429.mp3",
+      "ms": 1176
+    },
+    "430": {
+      "file": "voice/p-430.mp3",
+      "ms": 888
+    },
+    "431": {
+      "file": "voice/p-431.mp3",
+      "ms": 1045
+    },
+    "432": {
+      "file": "voice/p-432.mp3",
+      "ms": 1176
+    },
+    "433": {
+      "file": "voice/p-433.mp3",
+      "ms": 1045
+    },
+    "434": {
+      "file": "voice/p-434.mp3",
+      "ms": 1411
+    },
+    "435": {
+      "file": "voice/p-435.mp3",
+      "ms": 1228
+    },
+    "436": {
+      "file": "voice/p-436.mp3",
+      "ms": 1280
+    },
+    "437": {
+      "file": "voice/p-437.mp3",
+      "ms": 1358
+    },
+    "438": {
+      "file": "voice/p-438.mp3",
+      "ms": 1280
+    },
+    "439": {
+      "file": "voice/p-439.mp3",
+      "ms": 1176
+    },
+    "440": {
+      "file": "voice/p-440.mp3",
+      "ms": 810
+    },
+    "441": {
+      "file": "voice/p-441.mp3",
+      "ms": 1228
+    },
+    "442": {
+      "file": "voice/p-442.mp3",
+      "ms": 993
+    },
+    "443": {
+      "file": "voice/p-443.mp3",
+      "ms": 1045
+    },
+    "444": {
+      "file": "voice/p-444.mp3",
+      "ms": 1176
+    },
+    "445": {
+      "file": "voice/p-445.mp3",
+      "ms": 1097
+    },
+    "446": {
+      "file": "voice/p-446.mp3",
+      "ms": 1411
+    },
+    "447": {
+      "file": "voice/p-447.mp3",
+      "ms": 1097
+    },
+    "448": {
+      "file": "voice/p-448.mp3",
+      "ms": 940
+    },
+    "449": {
+      "file": "voice/p-449.mp3",
+      "ms": 888
+    },
+    "450": {
+      "file": "voice/p-450.mp3",
+      "ms": 862
+    },
+    "451": {
+      "file": "voice/p-451.mp3",
+      "ms": 1176
+    },
+    "452": {
+      "file": "voice/p-452.mp3",
+      "ms": 1123
+    },
+    "453": {
+      "file": "voice/p-453.mp3",
+      "ms": 1176
+    },
+    "454": {
+      "file": "voice/p-454.mp3",
+      "ms": 888
+    },
+    "455": {
+      "file": "voice/p-455.mp3",
+      "ms": 1358
+    },
+    "456": {
+      "file": "voice/p-456.mp3",
+      "ms": 1358
+    },
+    "457": {
+      "file": "voice/p-457.mp3",
+      "ms": 1306
+    },
+    "458": {
+      "file": "voice/p-458.mp3",
+      "ms": 888
+    },
+    "459": {
+      "file": "voice/p-459.mp3",
+      "ms": 1123
+    },
+    "460": {
+      "file": "voice/p-460.mp3",
+      "ms": 705
+    },
+    "461": {
+      "file": "voice/p-461.mp3",
+      "ms": 1097
+    },
+    "462": {
+      "file": "voice/p-462.mp3",
+      "ms": 1097
+    },
+    "463": {
+      "file": "voice/p-463.mp3",
+      "ms": 1306
+    },
+    "464": {
+      "file": "voice/p-464.mp3",
+      "ms": 1228
+    },
+    "465": {
+      "file": "voice/p-465.mp3",
+      "ms": 1306
+    },
+    "466": {
+      "file": "voice/p-466.mp3",
+      "ms": 1358
+    },
+    "467": {
+      "file": "voice/p-467.mp3",
+      "ms": 1176
+    },
+    "468": {
+      "file": "voice/p-468.mp3",
+      "ms": 1176
+    },
+    "469": {
+      "file": "voice/p-469.mp3",
+      "ms": 1228
+    },
+    "470": {
+      "file": "voice/p-470.mp3",
+      "ms": 940
+    },
+    "471": {
+      "file": "voice/p-471.mp3",
+      "ms": 1097
+    },
+    "472": {
+      "file": "voice/p-472.mp3",
+      "ms": 993
+    },
+    "473": {
+      "file": "voice/p-473.mp3",
+      "ms": 1123
+    },
+    "474": {
+      "file": "voice/p-474.mp3",
+      "ms": 1176
+    },
+    "475": {
+      "file": "voice/p-475.mp3",
+      "ms": 1123
+    },
+    "476": {
+      "file": "voice/p-476.mp3",
+      "ms": 1176
+    },
+    "477": {
+      "file": "voice/p-477.mp3",
+      "ms": 1176
+    },
+    "478": {
+      "file": "voice/p-478.mp3",
+      "ms": 1097
+    },
+    "479": {
+      "file": "voice/p-479.mp3",
+      "ms": 1045
+    },
+    "480": {
+      "file": "voice/p-480.mp3",
+      "ms": 888
+    },
+    "481": {
+      "file": "voice/p-481.mp3",
+      "ms": 888
+    },
+    "482": {
+      "file": "voice/p-482.mp3",
+      "ms": 1123
+    },
+    "483": {
+      "file": "voice/p-483.mp3",
+      "ms": 1358
+    },
+    "484": {
+      "file": "voice/p-484.mp3",
+      "ms": 1228
+    },
+    "485": {
+      "file": "voice/p-485.mp3",
+      "ms": 888
+    },
+    "486": {
+      "file": "voice/p-486.mp3",
+      "ms": 1228
+    },
+    "487": {
+      "file": "voice/p-487.mp3",
+      "ms": 1176
+    },
+    "488": {
+      "file": "voice/p-488.mp3",
+      "ms": 993
+    },
+    "489": {
+      "file": "voice/p-489.mp3",
+      "ms": 1045
+    },
+    "490": {
+      "file": "voice/p-490.mp3",
+      "ms": 940
+    },
+    "491": {
+      "file": "voice/p-491.mp3",
+      "ms": 1123
+    },
+    "492": {
+      "file": "voice/p-492.mp3",
+      "ms": 993
+    },
+    "493": {
+      "file": "voice/p-493.mp3",
+      "ms": 1097
+    },
+    "494": {
+      "file": "voice/p-494.mp3",
+      "ms": 1045
+    },
+    "495": {
+      "file": "voice/p-495.mp3",
+      "ms": 1228
+    },
+    "496": {
+      "file": "voice/p-496.mp3",
+      "ms": 1176
+    },
+    "497": {
+      "file": "voice/p-497.mp3",
+      "ms": 1280
+    },
+    "498": {
+      "file": "voice/p-498.mp3",
+      "ms": 1280
+    },
+    "499": {
+      "file": "voice/p-499.mp3",
+      "ms": 1176
+    },
+    "500": {
+      "file": "voice/p-500.mp3",
+      "ms": 575
+    },
+    "Too early, Wick. Attempt": {
+      "file": "voice/p-too-early-wick-attempt.mp3",
+      "ms": 1541
+    },
+    "Too late, Wick. Attempt": {
+      "file": "voice/p-too-late-wick-attempt.mp3",
+      "ms": 1515
+    },
+    "It slipped by, Wick. Attempt": {
+      "file": "voice/p-it-slipped-by-wick-attempt.mp3",
+      "ms": 1829
+    },
+    "Not that one, Wick. Attempt": {
+      "file": "voice/p-not-that-one-wick-attempt.mp3",
+      "ms": 1776
+    },
+    "In a row": {
+      "file": "voice/p-in-a-row.mp3",
+      "ms": 940
+    },
+    "Stone": {
+      "file": "voice/p-stone.mp3",
+      "ms": 940
+    },
+    "Spike": {
+      "file": "voice/p-spike.mp3",
+      "ms": 888
+    },
+    "Gate": {
+      "file": "voice/p-gate.mp3",
+      "ms": 810
+    },
+    "Coming. Get ready to": {
+      "file": "voice/p-coming-get-ready-to.mp3",
+      "ms": 1358
+    },
+    "jump": {
+      "file": "voice/p-jump.mp3",
+      "ms": 888
+    },
+    "flip": {
+      "file": "voice/p-flip.mp3",
+      "ms": 862
+    },
+    "switch": {
+      "file": "voice/p-switch.mp3",
+      "ms": 888
+    },
+    "decide": {
+      "file": "voice/p-decide.mp3",
+      "ms": 993
+    },
+    "choose": {
+      "file": "voice/p-choose.mp3",
+      "ms": 888
+    },
+    "Too early, Wick. Try number": {
+      "file": "voice/p-too-early-wick-try-number.mp3",
+      "ms": 1724
+    },
+    "Too late, Wick. Try number": {
+      "file": "voice/p-too-late-wick-try-number.mp3",
+      "ms": 1593
+    },
+    "You did not press, Wick. Try number": {
+      "file": "voice/p-you-did-not-press-wick-try-number.mp3",
+      "ms": 2377
+    },
+    "Not that one, Wick. Try number": {
+      "file": "voice/p-not-that-one-wick-try-number.mp3",
+      "ms": 1959
+    },
+    "Right in a row": {
+      "file": "voice/p-right-in-a-row.mp3",
+      "ms": 1097
+    },
+    "Is coming. Get ready to": {
+      "file": "voice/p-is-coming-get-ready-to.mp3",
+      "ms": 1358
+    },
+    "No little ghost leaves my patch!": {
+      "file": "voice/p-no-little-ghost-leaves-my-patch.mp3",
+      "ms": 1881
+    },
+    "Count in fives, little ghost, or count your last.": {
+      "file": "voice/p-count-in-fives-little-ghost-or-count-your-last.mp3",
+      "ms": 2717
+    },
+    "My threes will tangle you like roots.": {
+      "file": "voice/p-my-threes-will-tangle-you-like-roots.mp3",
+      "ms": 2064
+    },
+    "None pass. None. Ever.": {
+      "file": "voice/p-none-pass-none-ever.mp3",
+      "ms": 1306
+    },
+    "Squares, squares, a web of squares.": {
+      "file": "voice/p-squares-squares-a-web-of-squares.mp3",
+      "ms": 1959
+    },
+    "Sevens. Always sevens. You'll never see them coming.": {
+      "file": "voice/p-sevens-always-sevens-you-ll-never-see-them-coming.mp3",
+      "ms": 2769
+    },
+    "The light of the Above is mine. Take it from me, if you can.": {
+      "file": "voice/p-the-light-of-the-above-is-mine-take-it-from-me-if-you-can.mp3",
+      "ms": 3187
+    },
+    "Press any key to fight": {
+      "file": "voice/p-press-any-key-to-fight.mp3",
+      "ms": 1541
+    },
+    "The Pumpkin King": {
+      "file": "voice/p-the-pumpkin-king.mp3",
+      "ms": 1411
+    },
+    "The Bone Warden": {
+      "file": "voice/p-the-bone-warden.mp3",
+      "ms": 1280
+    },
+    "The Moss Witch": {
+      "file": "voice/p-the-moss-witch.mp3",
+      "ms": 1280
+    },
+    "The Gatekeeper": {
+      "file": "voice/p-the-gatekeeper.mp3",
+      "ms": 1228
+    },
+    "The Spider Miller": {
+      "file": "voice/p-the-spider-miller.mp3",
+      "ms": 1228
+    },
+    "The Hollow Wraith": {
+      "file": "voice/p-the-hollow-wraith.mp3",
+      "ms": 1358
+    },
+    "Count Vexar": {
+      "file": "voice/p-count-vexar.mp3",
+      "ms": 1228
+    },
+    "Stay close, Wick.": {
+      "file": "voice/p-stay-close-wick.mp3",
+      "ms": 1280
+    },
+    "Wick.": {
+      "file": "voice/p-wick.mp3",
+      "ms": 705
+    },
+    "Attempt": {
+      "file": "voice/p-attempt.mp3",
+      "ms": 993
+    },
+    "Percent. Best": {
+      "file": "voice/p-percent-best.mp3",
+      "ms": 1045
+    },
+    "Percent.": {
+      "file": "voice/p-percent.mp3",
+      "ms": 888
+    },
+    "Try number": {
+      "file": "voice/p-try-number.mp3",
+      "ms": 993
+    },
+    "Wick. You got": {
+      "file": "voice/p-wick-you-got.mp3",
+      "ms": 1123
+    },
+    "Percent. Your best is": {
+      "file": "voice/p-percent-your-best-is.mp3",
+      "ms": 1306
+    },
+    "Here we go, Wick.": {
+      "file": "voice/p-here-we-go-wick.mp3",
+      "ms": 1306
+    },
+    "Jump on every even number, Wick. Let the odd ones pass.": {
+      "file": "voice/p-jump-on-every-even-number-wick-let-the-odd-ones-pass.mp3",
+      "ms": 3082
+    },
+    "Jump on every multiple of 5, Wick. Let the others pass.": {
+      "file": "voice/p-jump-on-every-multiple-of-5-wick-let-the-others-pass.mp3",
+      "ms": 3370
+    },
+    "Jump on every multiple of 3, Wick. Let the others pass.": {
+      "file": "voice/p-jump-on-every-multiple-of-3-wick-let-the-others-pass.mp3",
+      "ms": 3213
+    },
+    "Jump on every multiple of 4 or 6, Wick. Let the others pass.": {
+      "file": "voice/p-jump-on-every-multiple-of-4-or-6-wick-let-the-others-pass.mp3",
+      "ms": 3500
+    },
+    "Jump on every square number, Wick. That is a number times itself, like 3 times 3. Let the others pass.": {
+      "file": "voice/p-jump-on-every-square-number-wick-that-is-a-number-times-itself-like-3-times-3-let-the-others-pass.mp3",
+      "ms": 6191
+    },
+    "Jump on every multiple of 7, Wick. Let the others pass.": {
+      "file": "voice/p-jump-on-every-multiple-of-7-wick-let-the-others-pass.mp3",
+      "ms": 3500
+    },
+    "Jump on every prime number, Wick. A prime can only be shared out by 1 and itself. Let the others pass.": {
+      "file": "voice/p-jump-on-every-prime-number-wick-a-prime-can-only-be-shared-out-by-1-and-itself-let-the-others-pass.mp3",
+      "ms": 5956
+    },
+    "I heard a story once that the Pumpkin King only trusts even numbers. Jump over every bomb with an even number, Wick. The others are duds: let them fly through you. Before each volley you hear what is coming. A rising sound means lobbed bombs. A low rumble means rolled bombs. Every right move hurts The Pumpkin King.": {
+      "file": "voice/p-i-heard-a-story-once-that-the-pumpkin-king-only-trusts-even-numbers-jump-over-every-bomb-with-an-even-number-wick-the-ot.mp3",
+      "ms": 19749
+    },
+    "I heard a story once that the Bone Warden counts everything in fives. Jump over every throw with a multiple of 5, Wick. The others are duds: let them fly through you. Before each volley you hear what is coming. A rising sound means thrown bones. A low rumble means rolling skulls. Every right move hurts The Bone Warden.": {
+      "file": "voice/p-i-heard-a-story-once-that-the-bone-warden-counts-everything-in-fives-jump-over-every-throw-with-a-multiple-of-5-wick-the.mp3",
+      "ms": 18495
+    },
+    "I heard a story once that the Moss Witch hates any multiple of 3. Jump over every throw with a multiple of 3, Wick. The others are duds: let them fly through you. Before each volley you hear what is coming. A rising sound means hexes. A low rumble means moss balls. Every right move hurts The Moss Witch.": {
+      "file": "voice/p-i-heard-a-story-once-that-the-moss-witch-hates-any-multiple-of-3-jump-over-every-throw-with-a-multiple-of-3-wick-the-oth.mp3",
+      "ms": 21107
+    },
+    "I heard a story once that the Gatekeeper cannot bear a four or a six. Jump over every throw with a multiple of 4 or 6, Wick. The others are duds: let them fly through you. Before each volley you hear what is coming. A low rumble means iron balls. A rising sound means spiked maces. A falling whistle means crossbow bolts. Every right move hurts The Gatekeeper.": {
+      "file": "voice/p-i-heard-a-story-once-that-the-gatekeeper-cannot-bear-a-four-or-a-six-jump-over-every-throw-with-a-multiple-of-4-or-6-wic.mp3",
+      "ms": 22021
+    },
+    "I heard a story once that the Spider Miller spins only squares. Jump over every throw with a square number, Wick. The others are duds: let them fly through you. Before each volley you hear what is coming. A rising sound means web balls. A low rumble means mill wheels. A falling whistle means spiderlings. Every right move hurts The Spider Miller.": {
+      "file": "voice/p-i-heard-a-story-once-that-the-spider-miller-spins-only-squares-jump-over-every-throw-with-a-square-number-wick-the-other.mp3",
+      "ms": 21760
+    },
+    "I heard a story once that the Hollow Wraith lives on sevens. Jump over every throw with a multiple of 7, Wick. The others are duds: let them fly through you. Before each volley you hear what is coming. A rising sound means wisps. A low rumble means rotten knots. A falling whistle means icicles. Every right move hurts The Hollow Wraith.": {
+      "file": "voice/p-i-heard-a-story-once-that-the-hollow-wraith-lives-on-sevens-jump-over-every-throw-with-a-multiple-of-7-wick-the-others-a.mp3",
+      "ms": 21891
+    },
+    "I heard a story once that Count Vexar is afraid of the primes. Jump over every throw with a prime number, Wick. The others are duds: let them fly through you. Before each volley you hear what is coming. A rising sound means blood orbs. A low rumble means rolling coffins. A falling whistle means bats. Every right move hurts Count Vexar.": {
+      "file": "voice/p-i-heard-a-story-once-that-count-vexar-is-afraid-of-the-primes-jump-over-every-throw-with-a-prime-number-wick-the-others-.mp3",
+      "ms": 21420
+    },
+    "Jump on every multiple of 2, Wick. Let the others pass.": {
+      "file": "voice/p-jump-on-every-multiple-of-2-wick-let-the-others-pass.mp3",
+      "ms": 3265
+    },
+    "Jump on every multiple of 4, Wick. Let the others pass.": {
+      "file": "voice/p-jump-on-every-multiple-of-4-wick-let-the-others-pass.mp3",
+      "ms": 3318
+    },
+    "Jump on every multiple of 6, Wick. Let the others pass.": {
+      "file": "voice/p-jump-on-every-multiple-of-6-wick-let-the-others-pass.mp3",
+      "ms": 3082
+    },
+    "Jump on every multiple of 8, Wick. Let the others pass.": {
+      "file": "voice/p-jump-on-every-multiple-of-8-wick-let-the-others-pass.mp3",
+      "ms": 3318
+    },
+    "Jump on every multiple of 9, Wick. Let the others pass.": {
+      "file": "voice/p-jump-on-every-multiple-of-9-wick-let-the-others-pass.mp3",
+      "ms": 3135
+    },
+    "Jump on every multiple of 10, Wick. Let the others pass.": {
+      "file": "voice/p-jump-on-every-multiple-of-10-wick-let-the-others-pass.mp3",
+      "ms": 3213
+    },
+    "Jump on every multiple of 11, Wick. Let the others pass.": {
+      "file": "voice/p-jump-on-every-multiple-of-11-wick-let-the-others-pass.mp3",
+      "ms": 3318
+    },
+    "Jump on every multiple of 12, Wick. Let the others pass.": {
+      "file": "voice/p-jump-on-every-multiple-of-12-wick-let-the-others-pass.mp3",
+      "ms": 3135
+    },
+    "Rank": {
+      "file": "voice/p-rank.mp3",
+      "ms": 862
+    },
+    "S": {
+      "file": "voice/p-s.mp3",
+      "ms": 522
+    },
+    "A": {
+      "file": "voice/p-a.mp3",
+      "ms": 862
+    },
+    "B": {
+      "file": "voice/p-b.mp3",
+      "ms": 627
+    },
+    "C": {
+      "file": "voice/p-c.mp3",
+      "ms": 679
+    },
+    "Of": {
+      "file": "voice/p-of.mp3",
+      "ms": 627
+    },
+    "Right.": {
+      "file": "voice/p-right.mp3",
+      "ms": 705
+    },
+    "Points. Press any key to play again.": {
+      "file": "voice/p-points-press-any-key-to-play-again.mp3",
+      "ms": 2064
+    },
+    "You got": {
+      "file": "voice/p-you-got.mp3",
+      "ms": 862
+    },
+    "Right, Wick. Press any key to play again.": {
+      "file": "voice/p-right-wick-press-any-key-to-play-again.mp3",
+      "ms": 2377
+    },
+    "Ghastly Moves.": {
+      "file": "voice/p-ghastly-moves.mp3",
+      "ms": 1176
+    },
+    "Press any key to go. Escape comes back here. Ready, Wick?": {
+      "file": "voice/p-press-any-key-to-go-escape-comes-back-here-ready-wick.mp3",
+      "ms": 3396
+    },
+    "Press any key to go, Wick.": {
+      "file": "voice/p-press-any-key-to-go-wick.mp3",
+      "ms": 1515
+    },
+    "Pumpkin Patch": {
+      "file": "voice/p-pumpkin-patch.mp3",
+      "ms": 1228
+    },
+    "Crypt Steps": {
+      "file": "voice/p-crypt-steps.mp3",
+      "ms": 1123
+    },
+    "Whispering Woods": {
+      "file": "voice/p-whispering-woods.mp3",
+      "ms": 1306
+    },
+    "The Old Gate": {
+      "file": "voice/p-the-old-gate.mp3",
+      "ms": 1123
+    },
+    "Haunted Mill": {
+      "file": "voice/p-haunted-mill.mp3",
+      "ms": 1123
+    },
+    "The Hollow": {
+      "file": "voice/p-the-hollow.mp3",
+      "ms": 810
+    },
+    "Midnight Manor": {
+      "file": "voice/p-midnight-manor.mp3",
+      "ms": 1176
+    },
+    "Done, Wick.": {
+      "file": "voice/p-done-wick.mp3",
+      "ms": 862
+    },
+    "Right. Rank": {
+      "file": "voice/p-right-rank.mp3",
+      "ms": 1045
+    },
+    "Is done, Wick.": {
+      "file": "voice/p-is-done-wick.mp3",
+      "ms": 993
+    },
+    "Hit": {
+      "file": "voice/p-hit.mp3",
+      "ms": 705
+    },
+    "Times to win.": {
+      "file": "voice/p-times-to-win.mp3",
+      "ms": 1176
+    },
+    "Is here, Wick.": {
+      "file": "voice/p-is-here-wick.mp3",
+      "ms": 1097
+    },
+    "Get": {
+      "file": "voice/p-get.mp3",
+      "ms": 758
+    },
+    "Right to win.": {
+      "file": "voice/p-right-to-win.mp3",
+      "ms": 1097
+    },
+    "You beat": {
+      "file": "voice/p-you-beat.mp3",
+      "ms": 810
+    },
+    "Wick! You win the": {
+      "file": "voice/p-wick-you-win-the.mp3",
+      "ms": 1280
+    },
+    "Pumpkin Lantern": {
+      "file": "voice/p-pumpkin-lantern.mp3",
+      "ms": 1306
+    },
+    "Bone Key": {
+      "file": "voice/p-bone-key.mp3",
+      "ms": 993
+    },
+    "Witch’s Broom": {
+      "file": "voice/p-witch-s-broom.mp3",
+      "ms": 1176
+    },
+    "Silver Bell": {
+      "file": "voice/p-silver-bell.mp3",
+      "ms": 1045
+    },
+    "Spider Silk Cape": {
+      "file": "voice/p-spider-silk-cape.mp3",
+      "ms": 1306
+    },
+    "Moon Mirror": {
+      "file": "voice/p-moon-mirror.mp3",
+      "ms": 993
+    },
+    "Crown of Midnight": {
+      "file": "voice/p-crown-of-midnight.mp3",
+      "ms": 1515
+    },
+    "A glowing pumpkin for your lantern.": {
+      "file": "voice/p-a-glowing-pumpkin-for-your-lantern.mp3",
+      "ms": 2064
+    },
+    "A key made of bone. It opens the old doors.": {
+      "file": "voice/p-a-key-made-of-bone-it-opens-the-old-doors.mp3",
+      "ms": 2534
+    },
+    "A little broom that sweeps the fog away.": {
+      "file": "voice/p-a-little-broom-that-sweeps-the-fog-away.mp3",
+      "ms": 2011
+    },
+    "A bell whose ring warns of ghosts.": {
+      "file": "voice/p-a-bell-whose-ring-warns-of-ghosts.mp3",
+      "ms": 2116
+    },
+    "A cape that shimmers in the dark.": {
+      "file": "voice/p-a-cape-that-shimmers-in-the-dark.mp3",
+      "ms": 1881
+    },
+    "A mirror that shows what hides in the dark.": {
+      "file": "voice/p-a-mirror-that-shows-what-hides-in-the-dark.mp3",
+      "ms": 2299
+    },
+    "The crown that brings the lights back to Grimsby Hollow.": {
+      "file": "voice/p-the-crown-that-brings-the-lights-back-to-grimsby-hollow.mp3",
+      "ms": 2664
+    },
+    "Press any key to go on.": {
+      "file": "voice/p-press-any-key-to-go-on.mp3",
+      "ms": 1358
+    },
+    "Laughs, Wick. You hit": {
+      "file": "voice/p-laughs-wick-you-hit.mp3",
+      "ms": 1515
+    },
+    "Times. You need": {
+      "file": "voice/p-times-you-need.mp3",
+      "ms": 1228
+    },
+    "We can do this. Press any key to try again.": {
+      "file": "voice/p-we-can-do-this-press-any-key-to-try-again.mp3",
+      "ms": 2142
+    },
+    "Wick. You need": {
+      "file": "voice/p-wick-you-need.mp3",
+      "ms": 1358
+    },
+    "Press any key to try again.": {
+      "file": "voice/p-press-any-key-to-try-again.mp3",
+      "ms": 1698
+    },
+    "zero": {
+      "file": "voice/p-zero.mp3",
+      "ms": 862
+    },
+    "one": {
+      "file": "voice/p-one.mp3",
+      "ms": 679
+    },
+    "two": {
+      "file": "voice/p-two.mp3",
+      "ms": 758
+    },
+    "three": {
+      "file": "voice/p-three.mp3",
+      "ms": 758
+    },
+    "four": {
+      "file": "voice/p-four.mp3",
+      "ms": 810
+    },
+    "five": {
+      "file": "voice/p-five.mp3",
+      "ms": 522
+    },
+    "six": {
+      "file": "voice/p-six.mp3",
+      "ms": 862
+    },
+    "seven": {
+      "file": "voice/p-seven.mp3",
+      "ms": 862
+    },
+    "eight": {
+      "file": "voice/p-eight.mp3",
+      "ms": 758
+    },
+    "nine": {
+      "file": "voice/p-nine.mp3",
+      "ms": 862
+    },
+    "ten": {
+      "file": "voice/p-ten.mp3",
+      "ms": 940
+    },
+    "eleven": {
+      "file": "voice/p-eleven.mp3",
+      "ms": 862
+    },
+    "twelve": {
+      "file": "voice/p-twelve.mp3",
+      "ms": 862
+    },
+    "thirteen": {
+      "file": "voice/p-thirteen.mp3",
+      "ms": 993
+    },
+    "fourteen": {
+      "file": "voice/p-fourteen.mp3",
+      "ms": 1045
+    },
+    "fifteen": {
+      "file": "voice/p-fifteen.mp3",
+      "ms": 888
+    },
+    "sixteen": {
+      "file": "voice/p-sixteen.mp3",
+      "ms": 940
+    },
+    "seventeen": {
+      "file": "voice/p-seventeen.mp3",
+      "ms": 993
+    },
+    "eighteen": {
+      "file": "voice/p-eighteen.mp3",
+      "ms": 862
+    },
+    "nineteen": {
+      "file": "voice/p-nineteen.mp3",
+      "ms": 888
+    },
+    "twenty": {
+      "file": "voice/p-twenty.mp3",
+      "ms": 862
+    },
+    "thirty": {
+      "file": "voice/p-thirty.mp3",
+      "ms": 888
+    },
+    "forty": {
+      "file": "voice/p-forty.mp3",
+      "ms": 888
+    },
+    "fifty": {
+      "file": "voice/p-fifty.mp3",
+      "ms": 810
+    },
+    "sixty": {
+      "file": "voice/p-sixty.mp3",
+      "ms": 888
+    },
+    "seventy": {
+      "file": "voice/p-seventy.mp3",
+      "ms": 993
+    },
+    "eighty": {
+      "file": "voice/p-eighty.mp3",
+      "ms": 862
+    },
+    "ninety": {
+      "file": "voice/p-ninety.mp3",
+      "ms": 888
+    },
+    "hundred": {
+      "file": "voice/p-hundred.mp3",
+      "ms": 940
+    },
+    "thousand": {
+      "file": "voice/p-thousand.mp3",
+      "ms": 993
+    },
+    "and": {
+      "file": "voice/p-and.mp3",
+      "ms": 810
+    },
+    "Is not a multiple of": {
+      "file": "voice/p-is-not-a-multiple-of.mp3",
+      "ms": 1358
+    },
+    "A lie, Wick. Let it roll past.": {
+      "file": "voice/p-a-lie-wick-let-it-roll-past.mp3",
+      "ms": 1933
+    },
+    "Is a multiple of": {
+      "file": "voice/p-is-a-multiple-of.mp3",
+      "ms": 1280
+    },
+    "Times": {
+      "file": "voice/p-times.mp3",
+      "ms": 940
+    },
+    "A true stone, Wick.": {
+      "file": "voice/p-a-true-stone-wick.mp3",
+      "ms": 1358
+    },
+    "Is odd, Wick. Even numbers end in 0, 2, 4, 6 or 8.": {
+      "file": "voice/p-is-odd-wick-even-numbers-end-in-0-2-4-6-or-8.mp3",
+      "ms": 3500
+    },
+    "Is even, Wick: it ends in": {
+      "file": "voice/p-is-even-wick-it-ends-in.mp3",
+      "ms": 1541
+    },
+    "Is not a square, Wick. No whole number times itself makes": {
+      "file": "voice/p-is-not-a-square-wick-no-whole-number-times-itself-makes.mp3",
+      "ms": 3082
+    },
+    "Is a square, Wick:": {
+      "file": "voice/p-is-a-square-wick.mp3",
+      "ms": 1306
+    },
+    "Is not prime, Wick:": {
+      "file": "voice/p-is-not-prime-wick.mp3",
+      "ms": 1228
+    },
+    "Makes": {
+      "file": "voice/p-makes.mp3",
+      "ms": 810
+    },
+    "Is prime, Wick: only 1 and": {
+      "file": "voice/p-is-prime-wick-only-1-and.mp3",
+      "ms": 1776
+    },
+    "Go into it.": {
+      "file": "voice/p-go-into-it.mp3",
+      "ms": 1045
+    },
+    "No items yet, Wick.": {
+      "file": "voice/p-no-items-yet-wick.mp3",
+      "ms": 1306
+    },
+    "Items won, Wick.": {
+      "file": "voice/p-items-won-wick.mp3",
+      "ms": 1228
+    },
+    "Next: stage": {
+      "file": "voice/p-next-stage.mp3",
+      "ms": 993
+    },
+    "You have won every item, Wick, and the lights are back on. Pick any stage to play it again.": {
+      "file": "voice/p-you-have-won-every-item-wick-and-the-lights-are-back-on-pick-any-stage-to-play-it-again.mp3",
+      "ms": 5042
+    },
+    "Best run": {
+      "file": "voice/p-best-run.mp3",
+      "ms": 1097
+    },
+    "Boss best": {
+      "file": "voice/p-boss-best.mp3",
+      "ms": 1097
+    },
+    "Stage": {
+      "file": "voice/p-stage.mp3",
+      "ms": 940
+    },
+    "Free practice, the": {
+      "file": "voice/p-free-practice-the.mp3",
+      "ms": 1358
+    },
+    "Times table, Wick.": {
+      "file": "voice/p-times-table-wick.mp3",
+      "ms": 1176
+    },
+    "Boss fight:": {
+      "file": "voice/p-boss-fight.mp3",
+      "ms": 993
+    },
+    "Hits to go.": {
+      "file": "voice/p-hits-to-go.mp3",
+      "ms": 1097
+    },
+    "The": {
+      "file": "voice/p-the.mp3",
+      "ms": 679
+    },
+    "Part of the song.": {
+      "file": "voice/p-part-of-the-song.mp3",
+      "ms": 1176
+    },
+    "Percent done.": {
+      "file": "voice/p-percent-done.mp3",
+      "ms": 1097
+    },
+    "Press on the fourth beat.": {
+      "file": "voice/p-press-on-the-fourth-beat.mp3",
+      "ms": 1411
+    },
+    "A press flips.": {
+      "file": "voice/p-a-press-flips.mp3",
+      "ms": 1228
+    },
+    "A press switches lane.": {
+      "file": "voice/p-a-press-switches-lane.mp3",
+      "ms": 1515
+    },
+    "Next is the fight with": {
+      "file": "voice/p-next-is-the-fight-with.mp3",
+      "ms": 1411
+    },
+    "You have tried": {
+      "file": "voice/p-you-have-tried.mp3",
+      "ms": 1176
+    },
+    "Today:": {
+      "file": "voice/p-today.mp3",
+      "ms": 993
+    },
+    "Press any key to begin.": {
+      "file": "voice/p-press-any-key-to-begin.mp3",
+      "ms": 1463
+    },
+    "You are at the menu, Wick.": {
+      "file": "voice/p-you-are-at-the-menu-wick.mp3",
+      "ms": 1306
+    },
+    "Is chosen:": {
+      "file": "voice/p-is-chosen.mp3",
+      "ms": 993
+    },
+    "Times table, is chosen.": {
+      "file": "voice/p-times-table-is-chosen.mp3",
+      "ms": 1358
+    },
+    "Choose Play to start.": {
+      "file": "voice/p-choose-play-to-start.mp3",
+      "ms": 1411
+    },
+    "Voice speed:": {
+      "file": "voice/p-voice-speed.mp3",
+      "ms": 1045
+    },
+    "I have written your steps down, Wick. The results are saved as a file.": {
+      "file": "voice/p-i-have-written-your-steps-down-wick-the-results-are-saved-as-a-file.mp3",
+      "ms": 3605
+    },
+    "Nothing to write down yet, Wick.": {
+      "file": "voice/p-nothing-to-write-down-yet-wick.mp3",
+      "ms": 1698
+    },
+    "Back on the road, Wick.": {
+      "file": "voice/p-back-on-the-road-wick.mp3",
+      "ms": 1358
+    },
+    "One moment, Wick. I will stop us at the next quiet moment.": {
+      "file": "voice/p-one-moment-wick-i-will-stop-us-at-the-next-quiet-moment.mp3",
+      "ms": 3187
+    },
+    "That was our road, Wick. Press any key to go back to the title.": {
+      "file": "voice/p-that-was-our-road-wick-press-any-key-to-go-back-to-the-title.mp3",
+      "ms": 3553
+    },
+    "Nothing to repeat yet, Wick.": {
+      "file": "voice/p-nothing-to-repeat-yet-wick.mp3",
+      "ms": 1593
+    },
+    "There is nothing to say again yet, Wick.": {
+      "file": "voice/p-there-is-nothing-to-say-again-yet-wick.mp3",
+      "ms": 1959
+    },
+    "Even numbers": {
+      "file": "voice/p-even-numbers.mp3",
+      "ms": 1097
+    },
+    "Multiples of 5": {
+      "file": "voice/p-multiples-of-5.mp3",
+      "ms": 1228
+    },
+    "Multiples of 3": {
+      "file": "voice/p-multiples-of-3.mp3",
+      "ms": 1306
+    },
+    "Multiples of 4 or 6": {
+      "file": "voice/p-multiples-of-4-or-6.mp3",
+      "ms": 1358
+    },
+    "Square numbers": {
+      "file": "voice/p-square-numbers.mp3",
+      "ms": 993
+    },
+    "Multiples of 7": {
+      "file": "voice/p-multiples-of-7.mp3",
+      "ms": 1411
+    },
+    "Prime numbers": {
+      "file": "voice/p-prime-numbers.mp3",
+      "ms": 1176
+    },
+    "intro": {
+      "file": "voice/p-intro.mp3",
+      "ms": 862
+    },
+    "verse": {
+      "file": "voice/p-verse.mp3",
+      "ms": 862
+    },
+    "chorus": {
+      "file": "voice/p-chorus.mp3",
+      "ms": 679
+    },
+    "breakdown": {
+      "file": "voice/p-breakdown.mp3",
+      "ms": 940
+    },
+    "last chorus": {
+      "file": "voice/p-last-chorus.mp3",
+      "ms": 1176
+    },
+    "upside down": {
+      "file": "voice/p-upside-down.mp3",
+      "ms": 1123
+    },
+    "two paths": {
+      "file": "voice/p-two-paths.mp3",
+      "ms": 1045
+    },
+    "outro": {
+      "file": "voice/p-outro.mp3",
+      "ms": 862
+    },
+    "drop": {
+      "file": "voice/p-drop.mp3",
+      "ms": 758
+    },
+    "last paths": {
+      "file": "voice/p-last-paths.mp3",
+      "ms": 1176
+    },
+    "last flip": {
+      "file": "voice/p-last-flip.mp3",
+      "ms": 1097
+    },
+    "finale": {
+      "file": "voice/p-finale.mp3",
+      "ms": 862
+    },
+    "Free practice": {
+      "file": "voice/p-free-practice.mp3",
+      "ms": 940
+    },
+    "or": {
+      "file": "voice/p-or.mp3",
+      "ms": 679
+    },
+    "won from": {
+      "file": "voice/p-won-from.mp3",
+      "ms": 940
+    },
+    "not won yet": {
+      "file": "voice/p-not-won-yet.mp3",
+      "ms": 1045
+    },
+    "Beat": {
+      "file": "voice/p-beat.mp3",
+      "ms": 810
+    },
+    "to win it": {
+      "file": "voice/p-to-win-it.mp3",
+      "ms": 1045
+    },
+    "Items": {
+      "file": "voice/p-items.mp3",
+      "ms": 888
+    },
+    "Practice table": {
+      "file": "voice/p-practice-table.mp3",
+      "ms": 1280
+    },
+    "Level number": {
+      "file": "voice/p-level-number.mp3",
+      "ms": 1097
+    },
+    "Timing help": {
+      "file": "voice/p-timing-help.mp3",
+      "ms": 1097
+    },
+    "Game speed": {
+      "file": "voice/p-game-speed.mp3",
+      "ms": 1045
+    },
+    "Slow": {
+      "file": "voice/p-slow.mp3",
+      "ms": 810
+    },
+    "Medium": {
+      "file": "voice/p-medium.mp3",
+      "ms": 888
+    },
+    "Fast": {
+      "file": "voice/p-fast.mp3",
+      "ms": 862
+    },
+    "Scan speed": {
+      "file": "voice/p-scan-speed.mp3",
+      "ms": 1097
+    },
+    "1.5 seconds": {
+      "file": "voice/p-1-5-seconds.mp3",
+      "ms": 940
+    },
+    "2.2 seconds": {
+      "file": "voice/p-2-2-seconds.mp3",
+      "ms": 993
+    },
+    "3 seconds": {
+      "file": "voice/p-3-seconds.mp3",
+      "ms": 1123
+    },
+    "4.5 seconds": {
+      "file": "voice/p-4-5-seconds.mp3",
+      "ms": 1045
+    },
+    "6.5 seconds": {
+      "file": "voice/p-6-5-seconds.mp3",
+      "ms": 993
+    },
+    "Voice": {
+      "file": "voice/p-voice.mp3",
+      "ms": 940
+    },
+    "On": {
+      "file": "voice/p-on.mp3",
+      "ms": 679
+    },
+    "Off, for screen readers": {
+      "file": "voice/p-off-for-screen-readers.mp3",
+      "ms": 1463
+    },
+    "Picture": {
+      "file": "voice/p-picture.mp3",
+      "ms": 940
+    },
+    "Off, play by sound": {
+      "file": "voice/p-off-play-by-sound.mp3",
+      "ms": 1176
+    },
+    "Music": {
+      "file": "voice/p-music.mp3",
+      "ms": 862
+    },
+    "Full": {
+      "file": "voice/p-full.mp3",
+      "ms": 810
+    },
+    "Normal": {
+      "file": "voice/p-normal.mp3",
+      "ms": 940
+    },
+    "Quiet": {
+      "file": "voice/p-quiet.mp3",
+      "ms": 940
+    },
+    "Off": {
+      "file": "voice/p-off.mp3",
+      "ms": 705
+    },
+    "Cue volume": {
+      "file": "voice/p-cue-volume.mp3",
+      "ms": 993
+    },
+    "Speech volume": {
+      "file": "voice/p-speech-volume.mp3",
+      "ms": 1176
+    },
+    "Text size": {
+      "file": "voice/p-text-size.mp3",
+      "ms": 1228
+    },
+    "Large": {
+      "file": "voice/p-large.mp3",
+      "ms": 810
+    },
+    "Largest": {
+      "file": "voice/p-largest.mp3",
+      "ms": 993
+    },
+    "Contrast": {
+      "file": "voice/p-contrast.mp3",
+      "ms": 993
+    },
+    "High": {
+      "file": "voice/p-high.mp3",
+      "ms": 758
+    },
+    "Colours": {
+      "file": "voice/p-colours.mp3",
+      "ms": 940
+    },
+    "Colour-blind safe": {
+      "file": "voice/p-colour-blind-safe.mp3",
+      "ms": 1411
+    },
+    "Motion": {
+      "file": "voice/p-motion.mp3",
+      "ms": 810
+    },
+    "Reduced": {
+      "file": "voice/p-reduced.mp3",
+      "ms": 993
+    },
+    "Screen shake": {
+      "file": "voice/p-screen-shake.mp3",
+      "ms": 1176
+    },
+    "Gentle, a small bump on the beat": {
+      "file": "voice/p-gentle-a-small-bump-on-the-beat.mp3",
+      "ms": 2142
+    },
+    "Full, a bigger bump, most in boss fights": {
+      "file": "voice/p-full-a-bigger-bump-most-in-boss-fights.mp3",
+      "ms": 2377
+    },
+    "Gamepad rumble": {
+      "file": "voice/p-gamepad-rumble.mp3",
+      "ms": 1045
+    },
+    "On, a light buzz on each bar": {
+      "file": "voice/p-on-a-light-buzz-on-each-bar.mp3",
+      "ms": 1933
+    },
+    "Announcements": {
+      "file": "voice/p-announcements.mp3",
+      "ms": 1045
+    },
+    "Detailed, every little thing": {
+      "file": "voice/p-detailed-every-little-thing.mp3",
+      "ms": 1593
+    },
+    "Minimal, only what matters now": {
+      "file": "voice/p-minimal-only-what-matters-now.mp3",
+      "ms": 1959
+    },
+    "Coach": {
+      "file": "voice/p-coach.mp3",
+      "ms": 888
+    },
+    "1 second early": {
+      "file": "voice/p-1-second-early.mp3",
+      "ms": 1176
+    },
+    "2 seconds early": {
+      "file": "voice/p-2-seconds-early.mp3",
+      "ms": 1280
+    },
+    "3 seconds early": {
+      "file": "voice/p-3-seconds-early.mp3",
+      "ms": 1280
+    },
+    "Half speed. Countdown words stay quicker": {
+      "file": "voice/p-half-speed-countdown-words-stay-quicker.mp3",
+      "ms": 2351
+    },
+    "Three quarters. Countdown words stay quicker": {
+      "file": "voice/p-three-quarters-countdown-words-stay-quicker.mp3",
+      "ms": 2351
+    },
+    "A quarter faster": {
+      "file": "voice/p-a-quarter-faster.mp3",
+      "ms": 1411
+    },
+    "One and a half times": {
+      "file": "voice/p-one-and-a-half-times.mp3",
+      "ms": 1306
+    },
+    "Twice as fast": {
+      "file": "voice/p-twice-as-fast.mp3",
+      "ms": 993
+    },
+    "Controls": {
+      "file": "voice/p-controls.mp3",
+      "ms": 1045
+    },
+    "Direct: arrows, WASD, the d-pad or a tap": {
+      "file": "voice/p-direct-arrows-wasd-the-d-pad-or-a-tap.mp3",
+      "ms": 2900
+    },
+    "One button, scanning: every choice is lit and said in turn": {
+      "file": "voice/p-one-button-scanning-every-choice-is-lit-and-said-in-turn.mp3",
+      "ms": 3788
+    },
+    "Keep it simple": {
+      "file": "voice/p-keep-it-simple.mp3",
+      "ms": 1123
+    },
+    "On: one thing at a time, plain words": {
+      "file": "voice/p-on-one-thing-at-a-time-plain-words.mp3",
+      "ms": 2351
+    },
+    "Gentle scares": {
+      "file": "voice/p-gentle-scares.mp3",
+      "ms": 1306
+    },
+    "On: no sudden loud sounds, no sudden flashes": {
+      "file": "voice/p-on-no-sudden-loud-sounds-no-sudden-flashes.mp3",
+      "ms": 2612
+    },
+    "Sound": {
+      "file": "voice/p-sound.mp3",
+      "ms": 888
+    },
+    "Stereo": {
+      "file": "voice/p-stereo.mp3",
+      "ms": 993
+    },
+    "Mono": {
+      "file": "voice/p-mono.mp3",
+      "ms": 862
+    },
+    "Gameplay": {
+      "file": "voice/p-gameplay.mp3",
+      "ms": 940
+    },
+    "Audio": {
+      "file": "voice/p-audio.mp3",
+      "ms": 810
+    },
+    "Display": {
+      "file": "voice/p-display.mp3",
+      "ms": 940
+    },
+    "Accessibility": {
+      "file": "voice/p-accessibility.mp3",
+      "ms": 1176
+    },
+    "Data": {
+      "file": "voice/p-data.mp3",
+      "ms": 810
+    },
+    "Welcome. How would you like to play?": {
+      "file": "voice/p-welcome-how-would-you-like-to-play.mp3",
+      "ms": 2247
+    },
+    "Just play": {
+      "file": "voice/p-just-play.mp3",
+      "ms": 940
+    },
+    "Arrow keys, W A S D, the d-pad or a tap. Everything is on.": {
+      "file": "voice/p-arrow-keys-w-a-s-d-the-d-pad-or-a-tap-everything-is-on.mp3",
+      "ms": 3683
+    },
+    "Play by sound": {
+      "file": "voice/p-play-by-sound.mp3",
+      "ms": 940
+    },
+    "One button. The voice says everything. Headphones help.": {
+      "file": "voice/p-one-button-the-voice-says-everything-headphones-help.mp3",
+      "ms": 2795
+    },
+    "Play by sight": {
+      "file": "voice/p-play-by-sight.mp3",
+      "ms": 1123
+    },
+    "Arrow keys, and a marker for every sound. Large subtitles.": {
+      "file": "voice/p-arrow-keys-and-a-marker-for-every-sound-large-subtitles.mp3",
+      "ms": 3631
+    },
+    "One button (scanning)": {
+      "file": "voice/p-one-button-scanning.mp3",
+      "ms": 1411
+    },
+    "One button. Every choice is lit and said in turn.": {
+      "file": "voice/p-one-button-every-choice-is-lit-and-said-in-turn.mp3",
+      "ms": 2900
+    },
+    "More time": {
+      "file": "voice/p-more-time.mp3",
+      "ms": 810
+    },
+    "Slow speed, and slower scanning.": {
+      "file": "voice/p-slow-speed-and-slower-scanning.mp3",
+      "ms": 1881
+    },
+    "More settings": {
+      "file": "voice/p-more-settings.mp3",
+      "ms": 1228
+    },
+    "Play": {
+      "file": "voice/p-play.mp3",
+      "ms": 862
+    },
+    "Story map": {
+      "file": "voice/p-story-map.mp3",
+      "ms": 1045
+    },
+    "Settings": {
+      "file": "voice/p-settings.mp3",
+      "ms": 758
+    },
+    "Credits": {
+      "file": "voice/p-credits.mp3",
+      "ms": 940
+    },
+    "Paused": {
+      "file": "voice/p-paused.mp3",
+      "ms": 940
+    },
+    "Resume": {
+      "file": "voice/p-resume.mp3",
+      "ms": 940
+    },
+    "Quit to the title": {
+      "file": "voice/p-quit-to-the-title.mp3",
+      "ms": 1306
+    },
+    "Play this stage": {
+      "file": "voice/p-play-this-stage.mp3",
+      "ms": 1123
+    },
+    "Begin practice": {
+      "file": "voice/p-begin-practice.mp3",
+      "ms": 993
+    },
+    "Download results (CSV)": {
+      "file": "voice/p-download-results-csv.mp3",
+      "ms": 1881
+    },
+    "Back": {
+      "file": "voice/p-back.mp3",
+      "ms": 810
+    },
+    "Say that again": {
+      "file": "voice/p-say-that-again.mp3",
+      "ms": 1123
+    },
+    "Where am I? What next?": {
+      "file": "voice/p-where-am-i-what-next.mp3",
+      "ms": 1228
+    },
+    "Pause": {
+      "file": "voice/p-pause.mp3",
+      "ms": 888
+    },
+    "Carry on": {
+      "file": "voice/p-carry-on.mp3",
+      "ms": 993
+    },
+    "On, press any time in the countdown": {
+      "file": "voice/p-on-press-any-time-in-the-countdown.mp3",
+      "ms": 2011
+    },
+    "Best natural voice, automatic": {
+      "file": "voice/p-best-natural-voice-automatic.mp3",
+      "ms": 2011
+    },
+    "Another, set in the address or the number box": {
+      "file": "voice/p-another-set-in-the-address-or-the-number-box.mp3",
+      "ms": 2612
+    },
+    "Voice for the numbers": {
+      "file": "voice/p-voice-for-the-numbers.mp3",
+      "ms": 1358
+    },
+    "The road is waiting, Wick.": {
+      "file": "voice/p-the-road-is-waiting-wick.mp3",
+      "ms": 1463
+    },
+    "Let us see how far we have come.": {
+      "file": "voice/p-let-us-see-how-far-we-have-come.mp3",
+      "ms": 1829
+    },
+    "A little practice never hurt a ghost.": {
+      "file": "voice/p-a-little-practice-never-hurt-a-ghost.mp3",
+      "ms": 2142
+    },
+    "Let me tune the lantern for you.": {
+      "file": "voice/p-let-me-tune-the-lantern-for-you.mp3",
+      "ms": 1515
+    },
+    "The people who built this road.": {
+      "file": "voice/p-the-people-who-built-this-road.mp3",
+      "ms": 1776
+    },
+    "Back to the road.": {
+      "file": "voice/p-back-to-the-road.mp3",
+      "ms": 1228
+    },
+    "We can walk again later, Wick.": {
+      "file": "voice/p-we-can-walk-again-later-wick.mp3",
+      "ms": 1724
+    },
+    "Stones and no keepers. Just you and me.": {
+      "file": "voice/p-stones-and-no-keepers-just-you-and-me.mp3",
+      "ms": 2429
+    },
+    "I will write your steps down for you.": {
+      "file": "voice/p-i-will-write-your-steps-down-for-you.mp3",
+      "ms": 2116
+    },
+    "How the road moves, and how much help I give.": {
+      "file": "voice/p-how-the-road-moves-and-how-much-help-i-give.mp3",
+      "ms": 2560
+    },
+    "What you hear, and how loudly I whisper it.": {
+      "file": "voice/p-what-you-hear-and-how-loudly-i-whisper-it.mp3",
+      "ms": 2194
+    },
+    "What you see on the road.": {
+      "file": "voice/p-what-you-see-on-the-road.mp3",
+      "ms": 1228
+    },
+    "The ways I can walk beside you.": {
+      "file": "voice/p-the-ways-i-can-walk-beside-you.mp3",
+      "ms": 1724
+    },
+    "Your steps, kept safe.": {
+      "file": "voice/p-your-steps-kept-safe.mp3",
+      "ms": 1463
+    },
+    "Walk with me, Wick. I will light the way.": {
+      "file": "voice/p-walk-with-me-wick-i-will-light-the-way.mp3",
+      "ms": 2116
+    },
+    "Close your eyes. I will tell you everything.": {
+      "file": "voice/p-close-your-eyes-i-will-tell-you-everything.mp3",
+      "ms": 2116
+    },
+    "I will point out every sound you hear.": {
+      "file": "voice/p-i-will-point-out-every-sound-you-hear.mp3",
+      "ms": 1933
+    },
+    "One press is all we need, Wick.": {
+      "file": "voice/p-one-press-is-all-we-need-wick.mp3",
+      "ms": 1776
+    },
+    "The stones will wait for us.": {
+      "file": "voice/p-the-stones-will-wait-for-us.mp3",
+      "ms": 1646
+    },
+    "Every little knob, if you like.": {
+      "file": "voice/p-every-little-knob-if-you-like.mp3",
+      "ms": 1776
+    },
+    "I will say it once more.": {
+      "file": "voice/p-i-will-say-it-once-more.mp3",
+      "ms": 1176
+    },
+    "Let me tell you where we stand.": {
+      "file": "voice/p-let-me-tell-you-where-we-stand.mp3",
+      "ms": 1646
+    },
+    "Plenty of time between the hums.": {
+      "file": "voice/p-plenty-of-time-between-the-hums.mp3",
+      "ms": 1829
+    },
+    "A steady walk.": {
+      "file": "voice/p-a-steady-walk.mp3",
+      "ms": 1228
+    },
+    "Quick feet, Wick. Stay with me.": {
+      "file": "voice/p-quick-feet-wick-stay-with-me.mp3",
+      "ms": 1829
+    },
+    "How long I wait on each choice.": {
+      "file": "voice/p-how-long-i-wait-on-each-choice.mp3",
+      "ms": 1776
+    },
+    "You will hear me.": {
+      "file": "voice/p-you-will-hear-me.mp3",
+      "ms": 1228
+    },
+    "I will stay quiet. Your screen reader can read for us.": {
+      "file": "voice/p-i-will-stay-quiet-your-screen-reader-can-read-for-us.mp3",
+      "ms": 3030
+    },
+    "You will see the road.": {
+      "file": "voice/p-you-will-see-the-road.mp3",
+      "ms": 1306
+    },
+    "Then we walk by ear, Wick.": {
+      "file": "voice/p-then-we-walk-by-ear-wick.mp3",
+      "ms": 1411
+    },
+    "The keepers will hear us coming.": {
+      "file": "voice/p-the-keepers-will-hear-us-coming.mp3",
+      "ms": 1646
+    },
+    "A steady tune for the road.": {
+      "file": "voice/p-a-steady-tune-for-the-road.mp3",
+      "ms": 1463
+    },
+    "Softly now.": {
+      "file": "voice/p-softly-now.mp3",
+      "ms": 1045
+    },
+    "Just my voice, then.": {
+      "file": "voice/p-just-my-voice-then.mp3",
+      "ms": 1306
+    },
+    "Every hum, loud and clear.": {
+      "file": "voice/p-every-hum-loud-and-clear.mp3",
+      "ms": 1646
+    },
+    "The hums, at an easy volume.": {
+      "file": "voice/p-the-hums-at-an-easy-volume.mp3",
+      "ms": 1776
+    },
+    "The hums, soft as moss.": {
+      "file": "voice/p-the-hums-soft-as-moss.mp3",
+      "ms": 1541
+    },
+    "No hums. Listen to me instead.": {
+      "file": "voice/p-no-hums-listen-to-me-instead.mp3",
+      "ms": 1646
+    },
+    "I will speak up.": {
+      "file": "voice/p-i-will-speak-up.mp3",
+      "ms": 1280
+    },
+    "An easy voice.": {
+      "file": "voice/p-an-easy-voice.mp3",
+      "ms": 1280
+    },
+    "I will whisper.": {
+      "file": "voice/p-i-will-whisper.mp3",
+      "ms": 1228
+    },
+    "I will say nothing. The words are still written.": {
+      "file": "voice/p-i-will-say-nothing-the-words-are-still-written.mp3",
+      "ms": 2847
+    },
+    "Words as they are.": {
+      "file": "voice/p-words-as-they-are.mp3",
+      "ms": 1228
+    },
+    "Bigger words for the road.": {
+      "file": "voice/p-bigger-words-for-the-road.mp3",
+      "ms": 1358
+    },
+    "The biggest words I have.": {
+      "file": "voice/p-the-biggest-words-i-have.mp3",
+      "ms": 1411
+    },
+    "The road in its own colours.": {
+      "file": "voice/p-the-road-in-its-own-colours.mp3",
+      "ms": 1593
+    },
+    "Black and white, with a bright edge.": {
+      "file": "voice/p-black-and-white-with-a-bright-edge.mp3",
+      "ms": 1829
+    },
+    "Colours that never blur together.": {
+      "file": "voice/p-colours-that-never-blur-together.mp3",
+      "ms": 1933
+    },
+    "The road drifts and pulses.": {
+      "file": "voice/p-the-road-drifts-and-pulses.mp3",
+      "ms": 1776
+    },
+    "The road holds still. Nothing flashes, ever.": {
+      "file": "voice/p-the-road-holds-still-nothing-flashes-ever.mp3",
+      "ms": 2795
+    },
+    "How the road bumps on the beat.": {
+      "file": "voice/p-how-the-road-bumps-on-the-beat.mp3",
+      "ms": 1724
+    },
+    "The road keeps still.": {
+      "file": "voice/p-the-road-keeps-still.mp3",
+      "ms": 1358
+    },
+    "Your pad stays quiet.": {
+      "file": "voice/p-your-pad-stays-quiet.mp3",
+      "ms": 1280
+    },
+    "A light rumble in your hands.": {
+      "file": "voice/p-a-light-rumble-in-your-hands.mp3",
+      "ms": 1593
+    },
+    "The things that matter.": {
+      "file": "voice/p-the-things-that-matter.mp3",
+      "ms": 1306
+    },
+    "How much I say while we walk.": {
+      "file": "voice/p-how-much-i-say-while-we-walk.mp3",
+      "ms": 1515
+    },
+    "Only what matters right now.": {
+      "file": "voice/p-only-what-matters-right-now.mp3",
+      "ms": 1463
+    },
+    "Every little thing.": {
+      "file": "voice/p-every-little-thing.mp3",
+      "ms": 993
+    },
+    "You will not hear me before a stone.": {
+      "file": "voice/p-you-will-not-hear-me-before-a-stone.mp3",
+      "ms": 1959
+    },
+    "I will warn you before each stone.": {
+      "file": "voice/p-i-will-warn-you-before-each-stone.mp3",
+      "ms": 1881
+    },
+    "My usual pace.": {
+      "file": "voice/p-my-usual-pace.mp3",
+      "ms": 1306
+    },
+    "How fast I talk.": {
+      "file": "voice/p-how-fast-i-talk.mp3",
+      "ms": 1280
+    },
+    "How you tell me what to do.": {
+      "file": "voice/p-how-you-tell-me-what-to-do.mp3",
+      "ms": 1593
+    },
+    "The road as it is.": {
+      "file": "voice/p-the-road-as-it-is.mp3",
+      "ms": 1358
+    },
+    "One thing at a time, in plain words.": {
+      "file": "voice/p-one-thing-at-a-time-in-plain-words.mp3",
+      "ms": 2142
+    },
+    "No sudden loud sounds, and no sudden flashes.": {
+      "file": "voice/p-no-sudden-loud-sounds-and-no-sudden-flashes.mp3",
+      "ms": 2429
+    },
+    "Sounds come from where they are.": {
+      "file": "voice/p-sounds-come-from-where-they-are.mp3",
+      "ms": 1724
+    },
+    "Every sound in the middle.": {
+      "file": "voice/p-every-sound-in-the-middle.mp3",
+      "ms": 1463
+    },
+    "You press on the fourth hum.": {
+      "file": "voice/p-you-press-on-the-fourth-hum.mp3",
+      "ms": 1541
+    },
+    "Press any time in the hums, and I will leap on the beat for you.": {
+      "file": "voice/p-press-any-time-in-the-hums-and-i-will-leap-on-the-beat-for-you.mp3",
+      "ms": 3736
+    },
+    "Which keeper we go and meet.": {
+      "file": "voice/p-which-keeper-we-go-and-meet.mp3",
+      "ms": 1306
+    },
+    "Which table we practise.": {
+      "file": "voice/p-which-table-we-practise.mp3",
+      "ms": 1541
+    },
+    "What the keepers kept from us.": {
+      "file": "voice/p-what-the-keepers-kept-from-us.mp3",
+      "ms": 1698
+    },
+    "Which road to walk.": {
+      "file": "voice/p-which-road-to-walk.mp3",
+      "ms": 1306
+    },
+    "Which voice says the numbers.": {
+      "file": "voice/p-which-voice-says-the-numbers.mp3",
+      "ms": 1541
+    },
+    "Ghastly Moves. Press any key to start. Escape comes back here. I am right beside you, Wick.": {
+      "file": "voice/p-ghastly-moves-press-any-key-to-start-escape-comes-back-here-i-am-right-beside-you-wick.mp3",
+      "ms": 5407
+    },
+    "Means": {
+      "file": "voice/p-means.mp3",
+      "ms": 888
+    },
+    "Jump on every multiple of": {
+      "file": "voice/p-jump-on-every-multiple-of.mp3",
+      "ms": 1541
+    },
+    "Wick. Let the others pass.": {
+      "file": "voice/p-wick-let-the-others-pass.mp3",
+      "ms": 1724
     }
   },
   "grunts": {}

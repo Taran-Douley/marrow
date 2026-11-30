@@ -128,3 +128,29 @@ Lines in *italics* are what the screen shows while the voice speaks (the caption
 | Hints | Ask Mabel |
 | Gentle failure | "The house will let you go, and we'll try again" |
 | Keep it simple | The same story in shorter, plainer lines |
+
+## The guide's voice
+
+Every line the games speak is the guide talking to the hero, not the game talking to the player. Ghastly Moves' narrator speaks to Wick ("you", "we", the keepers, the stones, the lantern). Séance Escape's lines are Mabel's, to the heir ("dear", the house, the phantom, the relics). Rules: the thing the player must know comes first in plain words and the flavour follows; countdown and gate words, jump feedback and anything inside a countdown stay as short as before; a menu aside plays the first time an entry is lit in a session or when its value changes, and afterwards only the plain label; Keep it simple says the plain label only. Direct mode does not read option labels, but its prompts and feedback are in character. Mabel's captions carry her name; the narrator's are plain.
+
+Where the lines live: `apps/ghastly-moves/src/guide.ts` and `spoken.ts`, `apps/seance-escape/src/spoken.ts`, `content.ts` and `kit.ts`.
+
+| Area | Example |
+|---|---|
+| Menu entries | "Play. The road is waiting, Wick." / "Play. Come along, dear. The house is waiting." |
+| Settings | "Music: Full. The keepers will hear us coming." / "Music: Full. Mind the phantom, dear. It can hear that." |
+| Setup | "Walk with me, Wick. I will light the way." / "Close your eyes, dear. I will tell you everything." |
+| Stage rule | "Jump on every multiple of three, Wick. Let the others pass." |
+| Falls | "Too early, Wick. Wait for the fourth hum." |
+| Lessons | "14 is not a multiple of 3. A lie, Wick. Let it roll past." |
+| Bosses | "I heard a story once that the Moss Witch hates any multiple of 3. Jump over every ... Wick." |
+| Séance stops and search | "You search the room, dear. That was loud. You find scuff marks in the dust." |
+| Listen | "Phantom ahead, close, dear." |
+| Noise | "Loud, dear." |
+| Hints and where am I | "Stage 5, The Moss Witch, Wick." / "Choose Play to start." |
+| Hiding | "You hide in the wardrobe, dear. Hold your breath." |
+| Results | "Rank A, Wick. 8 of 10 right. Press any key to play again." |
+
+### Recording by stitching
+
+A line with slots is cut at its slots into fixed phrase pieces and one clip per value a slot can take (numbers, room names, relic names, ranks, directions). At play time the rendered text is cut back into those pieces, found in the voice manifest and played back to back through the clip player. If any piece is missing the whole line falls back to the browser voice. Speech-duration estimates use the summed real clip lengths where a manifest exists. `npm run voice` records the pieces and values through `clipPieces` and `clipValues`; the manifest format is backward compatible. Long scores stay on the browser voice, where the count of possible values is impractical.

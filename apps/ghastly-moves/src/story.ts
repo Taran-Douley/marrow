@@ -1,4 +1,5 @@
 import type { EventPresentation, Profile, StoryLine } from '@marrow/skeleton';
+import { RESULTS } from './guide';
 
 /**
  * "The Road to the Above": the words of Ghastly Moves' story (docs/story.md), word for word, in one place.
@@ -151,7 +152,7 @@ export function storyEvents(): Record<string, EventPresentation> {
   // The boss's own words: its taunt, in its own voice (the browser's, until it has a recording).
   events['story-taunt'] = { say: '{taunt}', speaker: '{boss}', caption: '{taunt}' };
   // The invitation to the fight, after the boss has spoken.
-  events['story-fight'] = { say: 'Press any key to fight {boss}.', simple: { say: 'Press any key to fight {boss}.' }, caption: 'Press any key to fight {boss}.' };
+  events['story-fight'] = { say: RESULTS.fight, simple: { say: RESULTS.fightPlain }, caption: 'Press any key to fight {boss}.' };
   return events;
 }
 

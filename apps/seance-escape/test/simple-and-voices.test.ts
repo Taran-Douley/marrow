@@ -142,7 +142,7 @@ describe('R4 say that again and where am I in Séance Escape', () => {
     const page = await boot();
     page.key('KeyW', 'w');
     page.frames(100);
-    expect(page.region().at(-1)).toBe('You are at the menu of Séance Escape. Choose Enter the house to begin.');
+    expect(page.region().at(-1)).toBe('You are at the menu of Séance Escape, dear. Choose Enter the house to begin.');
     page.key('KeyR', 'r');
     page.frames(100);
     expect(page.region().filter((l) => l.startsWith('You are at the menu'))).toHaveLength(2);
@@ -235,9 +235,9 @@ describe('R1 Keep it simple in Séance Escape', () => {
     void said;
     const text = (type: string, profile: typeof plain): string =>
       kit.render({ type, at: 0 }, profile).flatMap((c) => (c.channel === 'speech' ? [c.text] : [])).join(' ');
-    expect(text('walk-hide', kit.newProfile())).toBe('You hide in the wardrobe. Hold your breath.');
-    expect(text('walk-hide', plain)).toBe('You hide in the wardrobe. Be quiet.');
-    expect(kit.lineScript().map((l) => l.text)).toContain('You hide in the wardrobe. Be quiet.');
+    expect(text('walk-hide', kit.newProfile())).toBe('You hide in the wardrobe, dear. Hold your breath.');
+    expect(text('walk-hide', plain)).toBe('You hide in the wardrobe, dear. Be quiet.');
+    expect(kit.lineScript().map((l) => l.text)).toContain('You hide in the wardrobe, dear. Be quiet.');
     expect(kit.provePresentation().every((r) => r.pass)).toBe(true);
   });
 });

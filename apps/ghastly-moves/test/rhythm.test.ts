@@ -84,14 +84,14 @@ describe('property 20: instant retry', () => {
     const kit = createGhastlyKit(STAGES[0]!);
     const said = (data: Record<string, unknown>): string[] =>
       kit.render({ type: 'fall-reason', at: 0, data }).flatMap((c) => (c.channel === 'speech' ? [c.text] : []));
-    expect(said({ reason: 'wrong', value: 7, explain: '7 is odd. Even numbers end in 0, 2, 4, 6 or 8.', attempt: 2 })).toEqual([
-      'Wrong number. 7 is odd. Even numbers end in 0, 2, 4, 6 or 8.',
+    expect(said({ reason: 'wrong', value: 7, explain: '7 is odd, Wick. Even numbers end in 0, 2, 4, 6 or 8.', attempt: 2 })).toEqual([
+      'Not that one, Wick. 7 is odd, Wick. Even numbers end in 0, 2, 4, 6 or 8.',
     ]);
     // A repeat fall: the short reason and the attempt, nothing else.
-    expect(said({ reason: 'wrong', value: 7, attempt: 3, again: true })).toEqual(['Wrong number. Attempt 3.']);
-    expect(said({ reason: 'early', attempt: 4, again: true })).toEqual(['Early. Attempt 4.']);
-    expect(said({ reason: 'late', attempt: 5, again: true })).toEqual(['Late. Attempt 5.']);
-    expect(said({ reason: 'none', attempt: 6, again: true })).toEqual(['Missed. Attempt 6.']);
+    expect(said({ reason: 'wrong', value: 7, attempt: 3, again: true })).toEqual(['Not that one, Wick. Attempt 3.']);
+    expect(said({ reason: 'early', attempt: 4, again: true })).toEqual(['Too early, Wick. Attempt 4.']);
+    expect(said({ reason: 'late', attempt: 5, again: true })).toEqual(['Too late, Wick. Attempt 5.']);
+    expect(said({ reason: 'none', attempt: 6, again: true })).toEqual(['It slipped by, Wick. Attempt 6.']);
   });
 
   it('a stage level carries the proof of it', () => {

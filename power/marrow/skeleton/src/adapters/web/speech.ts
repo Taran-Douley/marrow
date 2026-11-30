@@ -44,12 +44,17 @@ export interface VoiceProvider {
 export interface ClipHandle {
   stop(): void;
   done: Promise<void>;
+  /**
+   * Resolves a moment before the clip ends (STITCH_OVERLAP_MS), so the next piece of a stitched line can start with no
+   * gap. Optional: without it the next piece starts when this one is done.
+   */
+  nearEnd?: Promise<void>;
 }
 /** Plays a recording. `speed` is the player's voice speed: play it at that `playbackRate`, keeping the pitch. */
 export type PlayClip = (url: string, volume: number, pan?: number, speed?: number) => ClipHandle;
 
 /** Recordings by the exact spoken text, or a function that finds one for a line. */
-export type Clips = Readonly<Record<string, string>> | ((text: string) => string | undefined);
+export type Clips = Readonly<Record<string, string | readonly string[]>> | ((text: string) => string | readonly string[] | undefined);
 
 /**
  * A file-name-safe version of a line: lower case, letters and digits, words joined by hyphens.
@@ -74,6 +79,61 @@ export function slugOf(text: string): string {
  * `voice: { clips }`. A line with no file falls to the browser voice, so a partial set is fine.
  * `known` lists the slugs you have recorded; without it every line is tried and a missing file falls back.
  */
+/** What to play for a line: one file, or several to play back to back (a line stitched from pieces). */
+export type ClipUrls = string | readonly string[];
+
+/**
+ * Play several recordings one after another as one clip. Each starts when the one before is nearly over (its
+ * 
+earEnd), or over (done). If any piece cannot play, done rejects so the next voice says the whole line.
+ */
+export function playStitched(urls: readonly string[], play: (url: string) => ClipHandle): ClipHandle {
+  let stopped = false;
+  let current: ClipHandle | undefined;
+  const active: ClipHandle[] = [];
+  const done = new Promise<void>((resolve, reject) => {
+    const go = (i: number): void => {
+      if (stopped) return;
+      let handle: ClipHandle;
+      try {
+        handle = play(urls[i]!);
+      } catch (error) {
+        reject(error);
+        return;
+      }
+      current = handle;
+      active.push(handle);
+      if (i === urls.length - 1) {
+        handle.done.then(resolve, reject);
+        return;
+      }
+      let started = false;
+      const next = (): void => {
+        if (started || stopped) return;
+        started = true;
+        go(i + 1);
+      };
+      (handle.nearEnd ?? handle.done).then(next, reject);
+      handle.done.then(next, reject);
+    };
+    go(0);
+  });
+  return {
+    done,
+    stop() {
+      stopped = true;
+      for (const h of active) {
+        try {
+          h.stop();
+        } catch {
+          // already over
+        }
+      }
+      void current;
+    },
+  };
+}
+
 export function clipsBySlug(base: string, extension = 'mp3', known?: readonly string[]): (text: string) => string | undefined {
   const folder = base === '' || base.endsWith('/') ? base : `${base}/`;
   const have = known ? new Set(known) : undefined;
@@ -179,8 +239,7 @@ export function createSpeaker(options: SpeakerOptions): Speaker {
   let token = 0;
   const guards = new Map<number, unknown>();
 
-  const clipFor = (text: string): string | undefined =>
-    typeof clips === 'function' ? clips(text) : clips?.[text];
+  const clipFor = (text: string): ClipUrls | undefined => (typeof clips === 'function' ? clips(text) : clips?.[text]);
 
   const stopEverything = (): void => {
     for (const stop of [() => provider?.cancel(), () => clip?.stop(), () => synth?.cancel()]) {
@@ -218,15 +277,17 @@ export function createSpeaker(options: SpeakerOptions): Speaker {
   };
 
   const recorded = (text: string, volume: number, done: () => void, style?: LineStyle): boolean => {
-    const url = clipFor(text);
-    if (!url || !playClip) return false;
+    const found = clipFor(text);
+    const urls = typeof found === 'string' ? [found] : found ? [...found] : [];
+    if (urls.length === 0 || !playClip) return false;
+    const playOne = (url: string): ClipHandle =>
+      style?.speed !== undefined && style.speed !== 1
+        ? playClip(url, volume, style.pan, style.speed)
+        : style?.pan !== undefined
+          ? playClip(url, volume, style.pan)
+          : playClip(url, volume);
     try {
-      const handle =
-        style?.speed !== undefined && style.speed !== 1
-          ? playClip(url, volume, style.pan, style.speed)
-          : style?.pan !== undefined
-            ? playClip(url, volume, style.pan)
-            : playClip(url, volume);
+      const handle = urls.length === 1 ? playOne(urls[0]!) : playStitched(urls, playOne);
       clip = handle;
       // A file that will not load falls back to the next voice instead of silence.
       handle.done.then(done, () => {

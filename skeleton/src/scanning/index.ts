@@ -72,14 +72,17 @@ export function withVoiceSpeed<T>(speed: number, fn: () => T): T {
  * (see `spokenMs`).
  */
 export const speechMs = (label: string, speed: number = currentVoiceSpeed): number =>
-  Math.max(400 + 65 * label.length, clipMs.get(label) ?? 0) / validSpeed(speed);
+  Math.max(400 + 65 * label.length, clipMs.get(label) ?? stitchedMs?.(label) ?? 0) / validSpeed(speed);
 
 /**
  * The real length, in ms, of each recorded line, by its exact text. A game that plays recordings fills this
  * when it loads them, so every hold and proof waits for the clip and never for a shorter guess.
  */
 const clipMs = new Map<string, number>();
-export function setClipDurations(durations: Readonly<Record<string, number>>): void {
+/** The length of a line played as stitched pieces (the sum of its pieces), or undefined when it is not one. */
+let stitchedMs: ((label: string) => number | undefined) | undefined;
+export function setClipDurations(durations: Readonly<Record<string, number>>, stitched?: (label: string) => number | undefined): void {
+  stitchedMs = stitched;
   clipMs.clear();
   for (const [text, ms] of Object.entries(durations)) if (Number.isFinite(ms) && ms > 0) clipMs.set(text, ms);
 }

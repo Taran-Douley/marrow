@@ -9,6 +9,7 @@ import {
   isHelpId,
   wordsHoldMs,
   speechMs,
+  numberWords,
   validVoiceSpeed,
   DEFAULT_WALK_SETTINGS,
   runLengthWords,
@@ -45,6 +46,7 @@ import {
 } from '@marrow/skeleton';
 import { NARRATOR_BROWSER_VOICES, bindMenuInput, clipsBySlug, createShell, createVoiceClips, createWebAdapter, isControl, mirrorSettings, registerOffline, type UiHit } from '@marrow/skeleton/web';
 import { CREDITS, SEANCE_LOOK, drawMenuLayer, drawPauseLayer } from './ui/screens';
+import { createMenuVoice } from './spoken';
 import { MABEL, MABEL_SIMPLE, PASSAGE, RELICS, ROOM_EVENT_STYLES, SEARCH_LINES, WARDROBE, WHISPERS, nameRooms, sideWord, type Floor, type RoomInfo, type RoomKind } from './content';
 import { CLOSE_RANGE, heartRate, heartWords } from './dread';
 import { GUIDE, type GuideItem } from './guide';
@@ -517,7 +519,7 @@ function sayHelp(text: string, again = false): number {
 function helpAgain(): number {
   const said = adapter.repeatLast(profile);
   if (said) return Math.round(speechMs(said.text) * 1.2);
-  return sayHelp(profile.simple ? 'There is nothing to say again yet.' : 'Nothing to repeat yet.');
+  return sayHelp(profile.simple ? 'There is nothing to say again yet, dear.' : 'Nothing to repeat yet, dear.');
 }
 
 /** How far, in words, from a number of rooms. */
@@ -538,10 +540,10 @@ function whereLine(): string {
     const nearest = [...left].sort((a, b) => bearingFrom(s.cell, s.facing, a).rooms - bearingFrom(s.cell, s.facing, b).rooms)[0]!;
     return `You are in ${room}. You have ${s.relicsFound} of ${total} relics. Find the next one. The nearest is ${toward(nearest)}.`;
   }
-  if (mode === 'ended') return 'The run is over. Press any key to enter a new house.';
-  if (mode === 'perk') return 'You are choosing a perk for the next house. Press when you hear the one you want.';
+  if (mode === 'ended') return 'The run is over, dear. Press any key to enter a new house.';
+  if (mode === 'perk') return 'You are choosing a perk for the next house, dear. Press when you hear the one you want.';
   if (mode === 'guide') return 'You are in the sound guide. Choose a sound to hear it, or choose Enter the house.';
-  return 'You are at the menu of Séance Escape. Choose Enter the house to begin.';
+  return 'You are at the menu of Séance Escape, dear. Choose Enter the house to begin.';
 }
 
 function helpWhere(): number {
@@ -834,6 +836,7 @@ function finish(): void {
         time: runLengthWords(end.ms),
         rank: result.rank,
         score: result.score,
+        scoreWords: numberWords(result.score),
         catches: s.catches,
         whispers: whispersHeard,
         whisperTotal: WHISPERS.length,
@@ -895,6 +898,7 @@ function toMenu(): void {
  * chooses. Settings change with each press and say their new value. The first time, a short setup asks
  * how you like to play. The page's form does the same for mouse and keyboard.
  */
+const menuVoice = createMenuVoice();
 const menus = createMenuStack({
   dwellMs: () => profile.dwellMs,
   // Only one-button play scans. With direct controls, or with scanning off, only the player moves the highlight
@@ -909,7 +913,13 @@ const menus = createMenuStack({
   apply: (r) => {
     if (r.id.startsWith('profile:')) setProfile(applySetting(profile, r.id, r.choice));
   },
-  say: (lit, opening) => announce(EVENT_TYPES.menuOption, { label: opening ? `${opening} ${lit.label}` : lit.label, index: lit.index, count: lit.count }),
+  say: (lit, opening) => {
+    // The plain label, and Mabel's aside the first time the entry is lit or when its value changes.
+    const words = menuVoice(lit, profile.simple);
+    announce(EVENT_TYPES.menuOption, { label: opening ? `${opening} ${words}` : words, index: lit.index, count: lit.count });
+    // The highlight waits for the whole line, so the aside is never cut off by the next entry.
+    if (words !== lit.label) menus.hold(performance.now(), speechMs(words));
+  },
 });
 let unlocked = false;
 

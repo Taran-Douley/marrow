@@ -24,6 +24,7 @@ import {
   type SynthLike,
   type VoiceProvider,
 } from './speech';
+import { STITCH_OVERLAP_MS } from './voice-manifest';
 import { createProfileStore, type ProfileStore, type StorageLike } from './storage';
 import { createVisual, drawCaptionBox, type CaptionMode, type Rect, type Visual, type WebStyle } from './visual';
 
@@ -32,10 +33,10 @@ export { createGame } from './game';
 export type { Game, GameOptions } from './game';
 export { fingerprint, registerOffline, serviceWorkerSource } from './offline';
 export type { ServiceWorkerOptions } from './offline';
-export { chooseVoice, clipsBySlug, createSpeaker, regionFromElement, slugOf } from './speech';
-export { NARRATOR_BROWSER_VOICES, createVoiceClips, parseManifest } from './voice-manifest';
+export { chooseVoice, clipsBySlug, createSpeaker, playStitched, regionFromElement, slugOf } from './speech';
+export { NARRATOR_BROWSER_VOICES, STITCH_OVERLAP_MS, createVoiceClips, parseManifest } from './voice-manifest';
 export type { ManifestClip, VoiceClips, VoiceManifest } from './voice-manifest';
-export type { BrowserVoiceOptions, ClipHandle, Clips, PlayClip, SayHow, SpeakerOptions, VoiceInfo, VoiceProvider } from './speech';
+export type { BrowserVoiceOptions, ClipHandle, ClipUrls, Clips, PlayClip, SayHow, SpeakerOptions, VoiceInfo, VoiceProvider } from './speech';
 export { createProfileStore } from './storage';
 export { bindInput, createGamepadPoller, isControl } from './input';
 export { createHaptics } from './haptics';
@@ -123,6 +124,12 @@ const playClipWithAudioElement: PlayClip = (url, volume, _pan, speed): ClipHandl
     audio.playbackRate = speed;
     (audio as HTMLAudioElement & { preservesPitch?: boolean }).preservesPitch = true;
   }
+  let near!: () => void;
+  const nearEnd = new Promise<void>((resolve) => (near = resolve));
+  // A moment before the end, so the next piece of a stitched line starts with no gap.
+  audio.addEventListener('timeupdate', () => {
+    if (Number.isFinite(audio.duration) && audio.duration - audio.currentTime <= (STITCH_OVERLAP_MS / 1000) * (audio.playbackRate || 1) + 0.12) near();
+  });
   const done = new Promise<void>((resolve, reject) => {
     audio.addEventListener('ended', () => resolve());
     audio.addEventListener('error', () => reject(new Error(`Could not play ${url}`)));
@@ -130,6 +137,7 @@ const playClipWithAudioElement: PlayClip = (url, volume, _pan, speed): ClipHandl
   });
   return {
     done,
+    nearEnd,
     stop() {
       audio.pause();
       audio.currentTime = 0;

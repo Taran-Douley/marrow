@@ -216,9 +216,9 @@ export const MABEL = {
 
 /** The noise meter, in the player's words. Only a change of band is told. */
 export const NOISE_WORDS: Record<'quiet' | 'loud' | 'very loud', { say: string; caption: string; detail: string }> = {
-  quiet: { say: 'Quiet.', caption: 'Noise: quiet', detail: 'Your steps are quiet.' },
-  loud: { say: 'Loud.', caption: 'Noise: loud', detail: 'The phantom can hear that from some way off.' },
-  'very loud': { say: 'Very loud!', caption: 'Noise: very loud', detail: 'The phantom can hear that from a long way off.' },
+  quiet: { say: 'Quiet, dear.', caption: 'Noise: quiet', detail: 'Your steps are quiet.' },
+  loud: { say: 'Loud, dear.', caption: 'Noise: loud', detail: 'The phantom can hear that from some way off.' },
+  'very loud': { say: 'Very loud, dear!', caption: 'Noise: very loud', detail: 'The phantom can hear that from a long way off.' },
 };
 
 /** A bearing in words, for a line that says where something is. */
@@ -229,16 +229,16 @@ export function sideWord(angle: number): string {
 
 /** What a search turns up, in words. The noise and the cost are told in the option before it is chosen. */
 export const SEARCH_LINES = {
-  relic: (hint: string): string => `You search the room. That was loud. You find a torn note. ${hint}`,
+  relic: (hint: string): string => `You search the room, dear. That was loud. You find a torn note. ${hint}`,
   trail: (angle: number, rooms: number, near: boolean): string =>
     near
-      ? `You search the room. That was loud. You find scuff marks in the dust. The phantom is ${sideWord(angle)}, ${rooms} ${rooms === 1 ? 'room' : 'rooms'} away.`
-      : 'You search the room. That was loud. You find scuff marks, but they are old. The phantom is far away.',
-  nothing: 'You search the room. That was loud, and you find only dust.',
+      ? `You search the room, dear. That was loud. You find scuff marks in the dust. The phantom is ${sideWord(angle)}, ${rooms} ${rooms === 1 ? 'room' : 'rooms'} away.`
+      : 'You search the room, dear. That was loud. You find scuff marks, but they are old. The phantom is far away.',
+  nothing: 'You search the room, dear. That was loud, and you find only dust.',
 };
 
 /** The phantom heard a noise it was too far to hunt you for, and has gone to see. */
-export const GHOST_HEARD = { say: 'It heard that. It is coming to look.', caption: 'It heard that. It is coming to look.' };
+export const GHOST_HEARD = { say: 'It heard that, dear. It is coming to look.', caption: 'It heard that. It is coming to look.' };
 
 // ---- room events (stage 3) ----------------------------------------------------------------------
 

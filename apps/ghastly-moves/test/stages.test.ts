@@ -88,8 +88,8 @@ describe('the story', () => {
     expect(l.isTarget(8)).toBe(true);
     expect(l.isTarget(18)).toBe(true);
     expect(l.isTarget(10)).toBe(false);
-    expect(l.explainWrong!(10)).toBe('10 is not a multiple of 4 or 6.');
-    expect(l.explainMiss!(18)).toBe('18 is a multiple of 6: 3 times 6.');
+    expect(l.explainWrong!(10)).toBe('10 is not a multiple of 4 or 6. A lie, Wick. Let it roll past.');
+    expect(l.explainMiss!(18)).toBe('18 is a multiple of 6: 3 times 6. A true stone, Wick.');
     expect(() => multiplesOf([])).toThrow();
 
     const even = evenNumbers([1, 30]);
@@ -99,12 +99,12 @@ describe('the story', () => {
     const sq = squareNumbers([1, 100]);
     expect([1, 4, 9, 100].every((v) => sq.isTarget(v))).toBe(true);
     expect([2, 8, 99].some((v) => sq.isTarget(v))).toBe(false);
-    expect(sq.explainMiss!(49)).toBe('49 is a square: 7 times 7.');
+    expect(sq.explainMiss!(49)).toBe('49 is a square, Wick: 7 times 7.');
 
     const prime = primeNumbers([2, 50]);
     expect([2, 3, 5, 47].every((v) => prime.isTarget(v))).toBe(true);
     expect([1, 4, 9, 49].some((v) => prime.isTarget(v))).toBe(false);
-    expect(prime.explainWrong!(49)).toBe('49 is not prime: 7 times 7 makes 49.');
+    expect(prime.explainWrong!(49)).toBe('49 is not prime, Wick: 7 times 7 makes 49.');
     expect(isPrime(97)).toBe(true);
     expect(isPrime(91)).toBe(false);
   });
@@ -119,13 +119,13 @@ describe('the boss lines', () => {
 
   it('a lost boss laughs, says what is needed, and invites another try', () => {
     expect(said('boss-lost', { boss: 'The Pumpkin King', hits: 6, need: 9 })).toBe(
-      'The Pumpkin King laughs. You hit 6 times. You need 9. You can do it. Press any key to try again.',
+      'The Pumpkin King laughs, Wick. You hit 6 times. You need 9. We can do this. Press any key to try again.',
     );
   });
 
   it('a won boss names the item and what it is', () => {
     expect(said('boss-won', { boss: 'The Pumpkin King', item: 'Pumpkin Lantern', blurb: 'A glowing pumpkin for your lantern.' })).toBe(
-      'You beat The Pumpkin King! You win the Pumpkin Lantern. A glowing pumpkin for your lantern. Press any key to go on.',
+      'You beat The Pumpkin King, Wick! You win the Pumpkin Lantern. A glowing pumpkin for your lantern. Press any key to go on.',
     );
   });
 
@@ -162,7 +162,7 @@ describe('the boss fight', () => {
   it('the boss prompt says what to jump and what to let fly through, in words', () => {
     const kit = createGhastlyKit(STAGES[6]!, { boss: true });
     expect(kit.lesson!.prompt).toBe(
-      'Jump over every throw with a prime number. The others are duds: let them fly through you. Before each volley you hear what is coming. A rising sound means blood orbs. A low rumble means rolling coffins. A falling whistle means bats. Every right move hurts Count Vexar.',
+      'I heard a story once that Count Vexar is afraid of the primes. Jump over every throw with a prime number, Wick. The others are duds: let them fly through you. Before each volley you hear what is coming. A rising sound means blood orbs. A low rumble means rolling coffins. A falling whistle means bats. Every right move hurts Count Vexar.',
     );
   });
 
@@ -201,11 +201,11 @@ describe('progress and the story map', () => {
   it('starts fresh, and picks up at the next stage', () => {
     const p = emptyProgress();
     expect(nextStage(p)?.id).toBe(1);
-    expect(describeNext(p)).toMatch(/No items yet. Next: stage 1, Pumpkin Patch/);
+    expect(describeNext(p)).toMatch(/No items yet, Wick. Next: stage 1, Pumpkin Patch/);
     const after = withBoss(withRank(p, 1, 'A'), 1);
     expect(nextStage(after)?.id).toBe(2);
     expect(itemsWon(after).map((i) => i.name)).toEqual(['Pumpkin Lantern']);
-    expect(describeNext(after)).toMatch(/1 of 7 items won. Next: stage 2/);
+    expect(describeNext(after)).toMatch(/1 of 7 items won, Wick. Next: stage 2/);
   });
 
   it('keeps the best rank only, and the map is told in words', () => {

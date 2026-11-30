@@ -1,6 +1,7 @@
 import { createKit, type Character, type EventPresentation, type Kit, type TrackSpec } from '@marrow/skeleton';
 import { GHOST_HEARD, NOISE_WORDS, RELICS, ROOM_EVENT_STYLES, ROOM_STYLES, type RoomKind } from './content';
 import { CAUGHT_LINES, CHASE, ESCAPED, RELIC_LINES, mabelSays, storyEvents } from './story';
+import { SEANCE_CLIP_PIECES, SEANCE_CLIP_VALUES } from './spoken';
 
 /**
  * The house's music: a slow music box over a low drone, with a clock that starts ticking as the
@@ -145,6 +146,8 @@ export function createSeanceKit(options: SeanceKitOptions = {}): Kit {
 
   return createKit({
     characters: SEANCE_CHARACTERS,
+    clipValues: SEANCE_CLIP_VALUES,
+    clipPieces: SEANCE_CLIP_PIECES,
     audio: { keyHz: 55, track: options.chase ? CHASE_TRACK : HOUSE_TRACK },
     events: markScares({
       ...storyEvents(),
@@ -154,15 +157,15 @@ export function createSeanceKit(options: SeanceKitOptions = {}): Kit {
         caption: 'Find three relics. Ring the bell. Get out.',
       },
       menu: {
-        say: 'Séance Escape. Press any key to begin. Escape comes back here.',
-        simple: { say: 'Séance Escape. Press any key to begin.' },
+        say: 'Séance Escape. Press any key to begin. Escape comes back here. I am right here with you, dear.',
+        simple: { say: 'Séance Escape. Press any key to begin, dear.' },
         speech: 'cut-in',
         caption: 'Press any key to begin',
       },
       // A run won: you escaped. The facts of the run, then the next house is one press away.
       summary: {
-        say: 'You escaped and banished the phantom! {facts} Rank {rank}, {score} points. You heard {whispers} of {whisperTotal} whispers. Press any key to enter a new house, or Escape for the menu.',
-        simple: { say: 'You got out! {facts} Press any key to enter a new house.' },
+        say: 'You escaped, dear, and the phantom is banished! {facts} Rank {rank}, {scoreWords} points. You heard {whispers} of {whisperTotal} whispers. Press any key to enter a new house, or Escape for the menu.',
+        simple: { say: 'You got out, dear! {facts} Press any key to enter a new house.' },
         caption: 'Escaped! Rank {rank}: {score} points. {time}. Caught {catches} times.',
         sound: { hz: 523, wave: 'sine', gain: 0.6, role: 'reward', shape: { hzTo: 784, seconds: 1.2 } },
         haptic: [60, 60, 120],
@@ -216,15 +219,15 @@ export function createSeanceKit(options: SeanceKitOptions = {}): Kit {
       'walk-sealed': { say: '{line}', speaker: 'mabel', caption: 'Sealed. {left} relics to find.', haptic: [60, 60, 60] },
       'walk-hint': { say: '{line}', speaker: 'mabel', caption: '{line}' },
       'walk-hide': {
-        say: 'You hide in the wardrobe. Hold your breath.',
-        simple: { say: 'You hide in the wardrobe. Be quiet.' },
+        say: 'You hide in the wardrobe, dear. Hold your breath.',
+        simple: { say: 'You hide in the wardrobe, dear. Be quiet.' },
         caption: 'Hiding. Hold your breath.',
         sound: { hz: 0, wave: 'sine', gain: 0.4, role: 'effect', shape: { noise: true, filterHz: 500, filterTo: 200, seconds: 0.5 } },
         haptic: [40],
       },
       'walk-unhide': {
-        say: 'You creep out.',
-        simple: { say: 'You come out.' },
+        say: 'Out you creep, dear.',
+        simple: { say: 'You come out, dear.' },
         caption: 'You creep out.',
         sound: { hz: 0, wave: 'sine', gain: 0.35, role: 'effect', shape: { noise: true, filterHz: 400, filterTo: 700, seconds: 0.5 } },
       },
@@ -292,7 +295,7 @@ export function createSeanceKit(options: SeanceKitOptions = {}): Kit {
       },
       'ghost-call': {
         spatial: true,
-        say: 'Phantom {side}, {range}.{mood}',
+        say: 'Phantom {side}, {range}, dear.{mood}',
         simple: { say: 'The ghost is {side}, {range}.{mood}' },
         caption: 'Phantom {side}, {range}',
       },

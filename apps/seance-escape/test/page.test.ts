@@ -8,7 +8,7 @@ import { defaultProfile } from '@marrow/skeleton';
 // It checks the wiring only. It cannot judge how anything looks or sounds. A real player must.
 
 const PAGE = readFileSync(join(__dirname, '..', 'index.html'), 'utf8');
-const MENU = 'Séance Escape. Press any key to begin. Escape comes back here.';
+const MENU = 'Séance Escape. Press any key to begin. Escape comes back here. I am right here with you, dear.';
 
 class FakeAudioContext {
   currentTime = 0;
@@ -229,10 +229,11 @@ describe('Séance Escape page', () => {
     skipOpening(page);
     page.frames(2000);
     page.key('Escape', 'Escape');
-    expect(page.region().at(-1)).toBe('Paused. Resume');
+    // The plain label first, then Mabel's aside (the first time the entry is lit).
+      expect(page.region().at(-1)).toBe('Paused. Resume Back to it, dear.');
     page.key('ArrowDown', 'ArrowDown');
     page.key('ArrowDown', 'ArrowDown');
-    expect(page.region().at(-1)).toBe('Quit to the title');
+    expect(page.region().at(-1)).toBe('Quit to the title We can haunt another night.');
     page.key('Enter', 'Enter');
     expect(page.region().at(-1)).toBe(MENU);
   });
@@ -254,13 +255,14 @@ describe('Séance Escape page', () => {
     const { PROFILE_SETTINGS } = await import('@marrow/skeleton');
     const page = await boot('', [], JSON.stringify({ ...defaultProfile(), controls: 'scan', setupDone: true }));
     page.key('Space', ' '); // opens the title menu
-    for (let i = 0; i < 40 && page.region().at(-1) !== 'Settings'; i++) page.key('ArrowDown', 'ArrowDown');
-    expect(page.region().at(-1)).toBe('Settings');
+    for (let i = 0; i < 40 && !page.region().at(-1)?.startsWith('Settings'); i++) page.key('ArrowDown', 'ArrowDown');
+    expect(page.region().at(-1)?.startsWith('Settings')).toBe(true);
     page.key('Enter', 'Enter');
     const seen = new Set<string>();
     for (const name of ['Gameplay', 'Audio', 'Display', 'Accessibility', 'Data']) {
       page.key('ArrowDown', 'ArrowDown');
-      expect(page.region().at(-1)).toBe(name);
+      // The page's name, and Mabel's aside after it the first time.
+      expect(page.region().at(-1)?.startsWith(name)).toBe(true);
       page.key('Enter', 'Enter');
       for (let k = 0; k < 20; k++) {
         page.key('ArrowDown', 'ArrowDown');
@@ -280,11 +282,11 @@ describe('Séance Escape page', () => {
     };
     page.key('Space', ' ');
     page.frames(100);
-    expect(page.region().at(-1)).toBe('Welcome. How would you like to play? Just play');
+    expect(page.region().at(-1)).toBe('Welcome. How would you like to play? Just play Walk with me, dear. The ways out will glow.');
     waitFor(/^Play by sound$/);
     page.key('Space', ' ');
     page.frames(100);
-    expect(page.region().at(-1)).toBe('Play by sound. One button. The voice says everything. Headphones help. Séance Escape. Enter the house');
+    expect(page.region().at(-1)).toBe('Play by sound. One button. The voice says everything. Headphones help. Séance Escape. Enter the house Come along, dear. The house is waiting.');
     waitFor(/^Settings$/);
     page.key('Space', ' ');
     page.frames(100);
@@ -294,7 +296,7 @@ describe('Séance Escape page', () => {
     waitFor(/^Fright: Full, jump scares$/);
     page.key('Space', ' ');
     page.frames(100);
-    expect(page.region().at(-1)).toBe('Fright: Gentle, softer scares');
+    expect(page.region().at(-1)).toBe('Fright: Gentle, softer scares The house will be kinder.');
     expect(localStorage.getItem('seance.fright')).toBe('gentle');
     page.key('Escape', 'Escape'); // back to Settings
     page.key('Escape', 'Escape'); // back to the title menu
@@ -404,7 +406,7 @@ describe('the run loop', () => {
     waitFor(/^Catches end a run: On: three catches end a run$/);
     page.key('Space', ' ');
     page.frames(100);
-    expect(page.region().at(-1)).toBe('Catches end a run: Off: no limit');
+    expect(page.region().at(-1)).toBe('Catches end a run: Off: no limit No limit. The phantom is patient.');
     expect(localStorage.getItem('seance.catches')).toBe('off');
     expect((document.getElementById('catches') as HTMLInputElement).checked).toBe(false);
   });

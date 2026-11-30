@@ -24,6 +24,8 @@ export { themeFor, contrastRatio } from './theme';
 export { mergeProfile } from './profile';
 export { OPTION_GAP_MS, createScanner, dwellFor, mayMoveOn, scanningAudible, setClipDurations, setVoiceSpeed, speechMs, spokenLabelMs, voiceSpeedNow, waitCapMs, withVoiceSpeed } from './scanning';
 export { controlsOf, directionOfKey, forDirect, isDialogue, isDirect } from './direct';
+export { NUMBER_WORD_PIECES, numberWords, pieceKey, segment, splitTemplate, wordsOf } from './speech/pieces';
+export type { PieceIndex, TemplatePart } from './speech/pieces';
 export { STORY_GAP_MS, STORY_PATIENCE, createStory } from './story';
 export type { StoryLine, StoryOptions, StoryPlayer } from './story';
 export type { ControlsProfile, Direction, DirectRules } from './direct';
@@ -106,7 +108,7 @@ export { DEFAULT_REVIEWERS, reviewLevel, reviewLevels } from './reviewer';
 export type { Finding, Repair, Review, ReviewOptions, ReviewerSpec } from './reviewer';
 export { ESA_TAGS, accessibilityReport, factsFromKit, mergeProof } from './report';
 export type { AccessibilityFacts, AccessibilityReport, EsaTag, TagEntry, TagStatus } from './report';
-export type { KitConfig, Kit, ScriptLine, ServeHow } from './kit';
+export type { ClipPiece, ClipScript, KitConfig, Kit, ScriptLine, ServeHow } from './kit';
 export {
   GENTLE_FLOOR_DB,
   GENTLE_MAX_CUT_DB,
