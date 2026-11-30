@@ -116,42 +116,657 @@ function candle(ctx: Ctx, x: number, y: number, s: number, flicker: number, silv
   ctx.fill();
 }
 
-/** Mabel: a maid in a long dress and cap, faintly see-through, lit from the candle she holds. */
-function mabel(ctx: Ctx, x: number, base: number, s: number, flicker: number): void {
-  ctx.save();
-  ctx.globalAlpha = 0.82;
-  ctx.fillStyle = '#c9d2f0';
+// ---- Mabel ----------------------------------------------------------------------
+// Drawn in her own units: (0, 0) is where her skirt fades into mist, up is negative, about 230 units tall. She stands
+// turned three-quarters to the viewer's left, toward the candle she holds at her chest.
+
+/** Her outline: skirt, bodice, shoulders and head, as one path (for her glow and her moonlit rim). */
+function mabelOutline(ctx: Ctx): void {
   ctx.beginPath();
-  ctx.moveTo(x - 50 * s, base);
-  ctx.quadraticCurveTo(x - 40 * s, base - 120 * s, x - 22 * s, base - 160 * s);
-  ctx.lineTo(x + 22 * s, base - 160 * s);
-  ctx.quadraticCurveTo(x + 40 * s, base - 120 * s, x + 50 * s, base);
+  ctx.moveTo(-60, -4);
+  ctx.bezierCurveTo(-52, -48, -32, -92, -15, -118);
+  ctx.lineTo(-17, -150);
+  ctx.quadraticCurveTo(-27, -170, -16, -174);
+  ctx.lineTo(-5, -184);
+  ctx.bezierCurveTo(-15, -192, -16, -220, 1, -222);
+  ctx.bezierCurveTo(14, -224, 20, -212, 15, -198);
+  ctx.lineTo(6, -184);
+  ctx.lineTo(19, -175);
+  ctx.quadraticCurveTo(30, -170, 19, -150);
+  ctx.lineTo(17, -118);
+  ctx.bezierCurveTo(32, -92, 52, -50, 62, -6);
+  ctx.closePath();
+}
+
+function mabelSkirt(ctx: Ctx): void {
+  ctx.beginPath();
+  ctx.moveTo(-15, -118);
+  ctx.bezierCurveTo(-32, -92, -52, -48, -60, -4);
+  ctx.quadraticCurveTo(-46, 4, -32, -3);
+  ctx.quadraticCurveTo(-16, 5, 0, -2);
+  ctx.quadraticCurveTo(18, 5, 34, -3);
+  ctx.quadraticCurveTo(50, 3, 62, -6);
+  ctx.bezierCurveTo(52, -50, 32, -92, 17, -118);
+  ctx.closePath();
+}
+
+/** Mabel: a Victorian housemaid's ghost in a long dark dress, apron and frilled cap, a brass candlestick at her chest.
+ * Translucent and cool-glowing, her hem dissolving into mist; the candle warms her face and hands. */
+function mabel(ctx: Ctx, x: number, base: number, s: number, flicker: number): void {
+  const fx = -25; // the flame, in her units
+  const fy = -170;
+  ctx.save();
+  ctx.translate(x, base);
+  ctx.scale(s, s);
+
+  // Her cool aura, and the candle's warm pool on the wall behind her.
+  glow(ctx, 0, -120, 150, 'rgba(120,150,235,0.35)', 0.6);
+  glow(ctx, fx, fy, 210 * flicker, 'rgba(255,170,80,0.55)', 0.45);
+
+  // Her soft outer glow.
+  ctx.save();
+  ctx.shadowColor = 'rgba(150,185,255,0.9)';
+  ctx.shadowBlur = 22 * s;
+  ctx.globalAlpha = 0.2;
+  const aura = linear(ctx, 0, -220, 0, 0);
+  aura.addColorStop(0, 'rgba(159,182,255,1)');
+  aura.addColorStop(0.6, 'rgba(159,182,255,0.7)');
+  aura.addColorStop(1, 'rgba(159,182,255,0)');
+  ctx.fillStyle = aura;
+  mabelOutline(ctx);
+  ctx.fill();
+  ctx.restore();
+
+  // The skirt: dark, full, see-through, fading into mist.
+  const skirt = linear(ctx, 0, -120, 0, 0);
+  skirt.addColorStop(0, 'rgba(62,72,118,0.8)');
+  skirt.addColorStop(0.55, 'rgba(72,86,140,0.5)');
+  skirt.addColorStop(1, 'rgba(140,165,230,0)');
+  ctx.fillStyle = skirt;
+  mabelSkirt(ctx);
+  ctx.fill();
+  // Its folds, catching the glow.
+  ctx.lineCap = 'round';
+  for (const [x0, x1, a] of [[-8, -40, 0.22], [2, -12, 0.16], [9, 20, 0.2], [13, 44, 0.24]] as const) {
+    const fold = linear(ctx, 0, -110, 0, -10);
+    fold.addColorStop(0, `rgba(185,205,255,${a})`);
+    fold.addColorStop(1, 'rgba(185,205,255,0)');
+    ctx.strokeStyle = fold;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x0, -112);
+    ctx.quadraticCurveTo((x0 + x1) / 2 + 3, -60, x1, -12);
+    ctx.stroke();
+  }
+
+  // The bodice.
+  ctx.fillStyle = 'rgba(58,66,110,0.86)';
+  ctx.beginPath();
+  ctx.moveTo(-15, -116);
+  ctx.lineTo(-17, -150);
+  ctx.quadraticCurveTo(-20, -168, -12, -173);
+  ctx.lineTo(13, -173);
+  ctx.quadraticCurveTo(21, -168, 19, -150);
+  ctx.lineTo(17, -116);
   ctx.closePath();
   ctx.fill();
-  // The apron.
-  ctx.fillStyle = '#eef2ff';
-  ctx.fillRect(x - 18 * s, base - 140 * s, 36 * s, 110 * s);
-  // The head and cap.
-  ctx.fillStyle = '#dfe5fa';
+
+  // The apron: skirt, frilled hem, waistband, bib and straps, ties in a bow at her back.
+  const apron = linear(ctx, 0, -120, 0, -30);
+  apron.addColorStop(0, 'rgba(236,242,255,0.88)');
+  apron.addColorStop(1, 'rgba(210,222,255,0.42)');
+  ctx.fillStyle = apron;
   ctx.beginPath();
-  ctx.arc(x, base - 182 * s, 22 * s, 0, Math.PI * 2);
+  ctx.moveTo(-18, -118);
+  ctx.lineTo(19, -118);
+  ctx.bezierCurveTo(26, -96, 30, -62, 29, -40);
+  for (let k = 0; k < 6; k++) ctx.quadraticCurveTo(25 - k * 9, -33 + (k % 2) * 2, 20 - k * 9, -37 + (k % 2));
+  ctx.lineTo(-27, -38);
+  ctx.bezierCurveTo(-28, -62, -24, -96, -18, -118);
+  ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = 'rgba(150,170,225,0.35)';
+  ctx.lineWidth = 0.8;
   ctx.beginPath();
-  ctx.ellipse(x, base - 202 * s, 26 * s, 9 * s, 0, 0, Math.PI * 2);
+  ctx.moveTo(-6, -114);
+  ctx.quadraticCurveTo(-9, -80, -12, -42);
+  ctx.moveTo(8, -114);
+  ctx.quadraticCurveTo(12, -80, 15, -42);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(240,245,255,0.9)';
+  ctx.beginPath();
+  ctx.moveTo(-9, -118);
+  ctx.lineTo(-8, -158);
+  ctx.lineTo(10, -158);
+  ctx.lineTo(11, -118);
+  ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#2a2440';
+  ctx.strokeStyle = 'rgba(235,242,255,0.8)';
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.arc(x - 7 * s, base - 184 * s, 2.5 * s, 0, Math.PI * 2);
-  ctx.arc(x + 7 * s, base - 184 * s, 2.5 * s, 0, Math.PI * 2);
+  ctx.moveTo(-7, -157);
+  ctx.lineTo(-11, -172);
+  ctx.moveTo(9, -157);
+  ctx.lineTo(13, -172);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(236,242,255,0.92)';
+  ctx.fillRect(-18, -122, 37, 5);
+  // The bow, peeking at her right hip, and its tails.
+  ctx.beginPath();
+  ctx.ellipse(23, -123, 6, 3, -0.5, 0, Math.PI * 2);
+  ctx.ellipse(24, -116, 5, 2.6, 0.6, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#2a2440';
-  ctx.lineWidth = 1.5 * s;
+  ctx.strokeStyle = 'rgba(230,238,255,0.7)';
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.arc(x, base - 176 * s, 6 * s, 0.2, Math.PI - 0.2);
+  ctx.moveTo(22, -118);
+  ctx.quadraticCurveTo(29, -104, 27, -88);
+  ctx.moveTo(23, -118);
+  ctx.quadraticCurveTo(33, -108, 34, -94);
+  ctx.stroke();
+
+  // Her far arm, across her body to steady the candlestick's dish; her near arm, holding its stem.
+  ctx.strokeStyle = 'rgba(66,76,124,0.92)';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 7.5;
+  ctx.beginPath();
+  ctx.moveTo(16, -160);
+  ctx.quadraticCurveTo(22, -132, 12, -126);
+  ctx.lineTo(-14, -136);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-17, -160);
+  ctx.quadraticCurveTo(-26, -136, -30, -132);
+  ctx.lineTo(-27, -142);
+  ctx.stroke();
+  // Puffed sleeves.
+  ctx.fillStyle = 'rgba(178,196,250,0.5)';
+  ctx.beginPath();
+  ctx.ellipse(-17, -164, 8, 9, -0.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(17, -164, 7, 8.5, 0.3, 0, Math.PI * 2);
+  ctx.fill();
+  // Their gathers at the shoulder seam and cuff.
+  ctx.strokeStyle = 'rgba(90,104,160,0.5)';
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  for (const [gx, d] of [[-17, -1], [17, 1]] as const) {
+    for (const o of [-4, 0, 4]) {
+      ctx.moveTo(gx + o, -172);
+      ctx.quadraticCurveTo(gx + o + d * 1.5, -165, gx + o * 0.7, -157);
+    }
+  }
+  ctx.stroke();
+
+  // The brass chamberstick.
+  const brass = linear(ctx, fx - 12, 0, fx + 12, 0);
+  brass.addColorStop(0, '#f0c66a');
+  brass.addColorStop(0.5, '#a87a2c');
+  brass.addColorStop(1, '#5c3e14');
+  ctx.fillStyle = brass;
+  ctx.beginPath();
+  ctx.ellipse(fx, -136, 12, 3.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(fx - 2, -147, 4, 11);
+  ctx.beginPath();
+  ctx.ellipse(fx, -147, 4.5, 1.6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#c9963c';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(fx + 14, -137, 3, -Math.PI * 0.5, Math.PI * 0.6);
+  ctx.stroke();
+  // The candle, its drip, and its flame.
+  ctx.fillStyle = '#f3e6c6';
+  ctx.fillRect(fx - 2.4, -164, 4.8, 17);
+  ctx.fillStyle = '#fff4dc';
+  ctx.fillRect(fx + 1, -164, 1.6, 6);
+  ctx.strokeStyle = '#3a2a1a';
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(fx, -164);
+  ctx.lineTo(fx, -166.5);
+  ctx.stroke();
+  const fh = 8 * flicker;
+  const flame = radial(ctx, fx, fy + 2, 0, fx, fy, fh);
+  flame.addColorStop(0, '#fffbe8');
+  flame.addColorStop(0.5, '#ffd27a');
+  flame.addColorStop(1, 'rgba(255,140,40,0.2)');
+  ctx.fillStyle = flame;
+  ctx.beginPath();
+  ctx.moveTo(fx, fy - fh);
+  ctx.bezierCurveTo(fx + 3.4, fy - fh * 0.3, fx + 3, fy + 4, fx, fy + 4);
+  ctx.bezierCurveTo(fx - 3, fy + 4, fx - 3.4, fy - fh * 0.3, fx, fy - fh);
+  ctx.fill();
+  glow(ctx, fx, fy, 22, 'rgba(255,225,150,1)', 0.75 * flicker);
+
+  // Her hands, warm from the flame.
+  ctx.fillStyle = '#efdcc8';
+  ctx.beginPath();
+  ctx.ellipse(-27, -143, 3.6, 3, 0.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(-14, -134.5, 4, 2.6, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // The high collar, with a small brooch.
+  ctx.fillStyle = 'rgba(225,232,252,0.92)';
+  ctx.beginPath();
+  ctx.moveTo(-7, -173);
+  ctx.lineTo(-5, -185);
+  ctx.quadraticCurveTo(0, -183.5, 5, -185);
+  ctx.lineTo(8, -173);
+  ctx.quadraticCurveTo(0, -170, -7, -173);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(140,160,215,0.5)';
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  ctx.moveTo(-6, -180);
+  ctx.quadraticCurveTo(0, -178.5, 6.5, -180);
+  ctx.stroke();
+  ctx.fillStyle = '#e0b860';
+  ctx.beginPath();
+  ctx.arc(-0.5, -176, 1.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // The head, turned toward the candle.
+  const skin = linear(ctx, -14, 0, 14, 0);
+  skin.addColorStop(0, '#f6dfc6');
+  skin.addColorStop(0.45, '#e2e3f2');
+  skin.addColorStop(1, '#b9c6ec');
+  ctx.fillStyle = skin;
+  ctx.beginPath();
+  ctx.moveTo(-1, -186);
+  ctx.bezierCurveTo(-9, -187, -14, -194, -14, -202);
+  ctx.bezierCurveTo(-14, -212, -8, -218, 0, -218);
+  ctx.bezierCurveTo(9, -218, 13, -211, 12, -202);
+  ctx.bezierCurveTo(11, -193, 6, -186, -1, -186);
+  ctx.fill();
+  // Hair: swept back into a bun, a few loose strands.
+  ctx.fillStyle = 'rgba(78,74,104,0.95)';
+  ctx.beginPath();
+  ctx.moveTo(-14.5, -203);
+  ctx.bezierCurveTo(-16, -216, -7, -222, 1, -222);
+  ctx.bezierCurveTo(11, -222, 17, -213, 15, -200);
+  ctx.bezierCurveTo(14, -194, 11, -190, 8.5, -189);
+  ctx.bezierCurveTo(9, -196, 7, -203, 3, -207);
+  ctx.bezierCurveTo(-2, -210.5, -9, -209.5, -14.5, -203);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(12, -213, 6.5, 0, Math.PI * 2);
+  ctx.fill();
+  // Her ear, in front of the hair.
+  ctx.fillStyle = '#c4cdee';
+  ctx.beginPath();
+  ctx.ellipse(6.5, -200, 1.8, 3, 0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(78,74,104,0.95)';
+  ctx.strokeStyle = 'rgba(150,150,190,0.55)';
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  ctx.arc(11, -214, 4.5, 0.4, 3.6);
+  ctx.moveTo(-12, -207);
+  ctx.quadraticCurveTo(-16, -199, -13, -192);
+  ctx.moveTo(-10, -209);
+  ctx.quadraticCurveTo(-12, -203, -11, -198);
+  ctx.moveTo(12, -197);
+  ctx.quadraticCurveTo(15, -190, 13, -184);
+  ctx.stroke();
+  // The frilled cap, with its ribbon trailing behind.
+  ctx.fillStyle = 'rgba(244,247,255,0.95)';
+  ctx.beginPath();
+  // The crown, a soft gathered puff on the back of her head.
+  ctx.ellipse(5, -217, 10, 5.5, -0.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(150,165,215,0.55)';
+  ctx.lineWidth = 0.5;
+  ctx.beginPath();
+  for (const o of [-5, 0, 5]) {
+    ctx.moveTo(5 + o, -221);
+    ctx.quadraticCurveTo(6 + o * 1.2, -217, 5 + o * 0.8, -213);
+  }
+  ctx.stroke();
+  // The frill along its front edge: a row of little scallops over her hairline.
+  ctx.fillStyle = 'rgba(248,250,255,0.96)';
+  for (let k = 0; k < 7; k++) {
+    const t = k / 6;
+    const cx = -11 + t * 21;
+    const cy = -212 - t * 6 - Math.sin(t * Math.PI) * 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(150,165,215,0.5)';
+  ctx.lineWidth = 0.5;
+  ctx.beginPath();
+  ctx.moveTo(-11, -211);
+  ctx.quadraticCurveTo(0, -217, 10, -217);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(232,238,255,0.7)';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(15, -216);
+  ctx.bezierCurveTo(21, -210, 18, -201, 22, -194);
+  ctx.stroke();
+  // The face: soft lidded eyes, brows, a small nose, a small wry smile.
+  ctx.strokeStyle = 'rgba(70,62,88,0.85)';
+  ctx.fillStyle = 'rgba(52,48,78,0.9)';
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.ellipse(-8.5, -202, 1.6, 1.1, 0, 0, Math.PI * 2);
+  ctx.ellipse(-0.5, -202, 1.9, 1.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,235,200,0.9)';
+  ctx.fillRect(-9.4, -202.6, 0.6, 0.6);
+  ctx.fillRect(-1.5, -202.7, 0.7, 0.7);
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(-11, -202.4);
+  ctx.quadraticCurveTo(-8.5, -204.6, -6.4, -202.6);
+  ctx.moveTo(-3.2, -202.6);
+  ctx.quadraticCurveTo(-0.5, -205, 2.3, -202.8);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(96,84,110,0.6)';
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(-11.5, -206.5);
+  ctx.quadraticCurveTo(-9, -208, -6.5, -207);
+  ctx.moveTo(-3, -207.2);
+  ctx.quadraticCurveTo(0, -208.4, 3, -207);
+  ctx.moveTo(-5.2, -201);
+  ctx.quadraticCurveTo(-6.6, -197, -4.6, -196.4);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(150,80,90,0.75)';
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(-8, -192.6);
+  ctx.quadraticCurveTo(-4.5, -191, -1, -193.4);
+  ctx.stroke();
+  glow(ctx, -9, -196, 7, 'rgba(255,150,120,0.6)', 0.35);
+
+  // The candle's warm rim on her face and hands, and the moon's cool rim from the window behind.
+  glow(ctx, -14, -200, 26, 'rgba(255,190,110,0.8)', 0.45 * flicker);
+  glow(ctx, -20, -140, 24, 'rgba(255,190,110,0.8)', 0.4 * flicker);
+  ctx.save();
+  mabelOutline(ctx);
+  ctx.clip();
+  ctx.globalCompositeOperation = 'lighter';
+  // On the skirt the rim fades out going down, into the mist.
+  const skirtRim = linear(ctx, 0, -118, 0, -30);
+  skirtRim.addColorStop(0, 'rgba(160,190,255,0.32)');
+  skirtRim.addColorStop(1, 'rgba(160,190,255,0)');
+  ctx.strokeStyle = skirtRim;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(17, -118);
+  ctx.bezierCurveTo(32, -92, 52, -50, 62, -6);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.rect(-80, -240, 160, 124);
+  ctx.clip();
+  const moon = linear(ctx, 6, 0, 26, 0);
+  moon.addColorStop(0, 'rgba(140,170,255,0)');
+  moon.addColorStop(1, 'rgba(170,198,255,0.4)');
+  ctx.strokeStyle = moon;
+  ctx.lineWidth = 4;
+  mabelOutline(ctx);
   ctx.stroke();
   ctx.restore();
-  candle(ctx, x + 34 * s, base - 96 * s, 0.8 * s, flicker);
+
+  // The mist where her feet would be.
+  for (const [mx, my, mr] of [[-40, -4, 40], [0, 0, 48], [42, -4, 40], [-10, 8, 60]] as const) {
+    glow(ctx, mx, my, mr, 'rgba(160,185,240,0.5)', 0.35);
+  }
+  ctx.restore();
+}
+
+/** The front stairs of Hollowmere by candle and moonlight: papered wall, a portrait, a staircase with its banister,
+ * a cobweb, floorboards running back to the dark. Kept dim, so Mabel reads first. */
+function stairHall(ctx: Ctx, flicker: number): void {
+  const g = linear(ctx, 0, 0, 0, 420);
+  g.addColorStop(0, '#08060c');
+  g.addColorStop(1, '#1a1322');
+  ctx.fillStyle = g;
+  ctx.fillRect(-60, -60, W + 120, 480);
+  // Damask wallpaper: a faint lattice of lozenges.
+  ctx.strokeStyle = 'rgba(190,170,220,0.05)';
+  ctx.lineWidth = 1;
+  for (let y = -40; y < 340; y += 44) {
+    for (let x = -60 + ((y / 44) % 2 ? 22 : 0); x < W + 60; x += 44) {
+      ctx.beginPath();
+      ctx.moveTo(x, y - 14);
+      ctx.quadraticCurveTo(x + 9, y, x, y + 14);
+      ctx.quadraticCurveTo(x - 9, y, x, y - 14);
+      ctx.stroke();
+    }
+  }
+  // The dado rail and wainscot.
+  ctx.fillStyle = '#120c14';
+  ctx.fillRect(-60, 330, W + 120, 80);
+  ctx.fillStyle = 'rgba(255,220,180,0.07)';
+  ctx.fillRect(-60, 328, W + 120, 3);
+  ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+  for (let x = 20; x < W; x += 110) ctx.strokeRect(x, 342, 90, 56);
+
+  // The tall window: frame, panes, the moon behind rain-streaked glass, a curtain, the sill.
+  const wx = 700;
+  const ww = 130;
+  const sky = linear(ctx, 0, 60, 0, 300);
+  sky.addColorStop(0, '#1c2550');
+  sky.addColorStop(1, '#2c3a70');
+  ctx.fillStyle = sky;
+  ctx.fillRect(wx, 60, ww, 240);
+  glow(ctx, wx + 92, 108, 40, 'rgba(220,230,255,0.9)', 0.7);
+  ctx.fillStyle = 'rgba(230,236,255,0.85)';
+  ctx.beginPath();
+  ctx.arc(wx + 92, 108, 13, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(190,205,255,0.12)';
+  const r = rng(12);
+  for (let k = 0; k < 26; k++) {
+    const rx = wx + r() * ww;
+    const ry = 64 + r() * 220;
+    ctx.beginPath();
+    ctx.moveTo(rx, ry);
+    ctx.lineTo(rx - 1, ry + 8 + r() * 10);
+    ctx.stroke();
+  }
+  glow(ctx, wx + ww / 2, 180, 270, 'rgba(140,165,255,0.3)', 0.7);
+  ctx.fillStyle = '#07050b';
+  ctx.fillRect(wx + ww / 2 - 3, 60, 6, 240);
+  ctx.fillRect(wx, 140, ww, 4);
+  ctx.fillRect(wx, 220, ww, 4);
+  ctx.strokeStyle = '#2a1c18';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(wx - 5, 55, ww + 10, 250);
+  ctx.fillStyle = '#2a1c18';
+  ctx.fillRect(wx - 16, 300, ww + 32, 10);
+  ctx.fillStyle = 'rgba(160,185,255,0.25)';
+  ctx.fillRect(wx - 16, 300, ww + 32, 2);
+  // A heavy curtain gathered at the left of the window.
+  const cur = linear(ctx, wx - 40, 0, wx + 20, 0);
+  cur.addColorStop(0, '#1a0c14');
+  cur.addColorStop(0.7, '#33162a');
+  cur.addColorStop(1, '#14080f');
+  ctx.fillStyle = cur;
+  ctx.beginPath();
+  ctx.moveTo(wx - 40, 40);
+  ctx.lineTo(wx + 22, 40);
+  ctx.bezierCurveTo(wx + 8, 140, wx + 14, 210, wx - 4, 260);
+  ctx.bezierCurveTo(wx + 6, 300, wx - 8, 360, wx - 6, 410);
+  ctx.lineTo(wx - 44, 410);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#1e1016';
+  ctx.fillRect(wx - 60, 34, ww + 100, 10);
+
+  // A portrait in a gilt frame, a stern face in the dark of it.
+  const px = 586;
+  const py = 96;
+  ctx.fillStyle = '#3a2a14';
+  ctx.fillRect(px, py, 76, 96);
+  ctx.strokeStyle = 'rgba(214,170,90,0.45)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(px + 2, py + 2, 72, 92);
+  ctx.fillStyle = '#120d12';
+  ctx.beginPath();
+  ctx.ellipse(px + 38, py + 48, 28, 38, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(150,130,120,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(px + 38, py + 40, 10, 13, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(px + 16, py + 84);
+  ctx.quadraticCurveTo(px + 38, py + 50, px + 60, py + 84);
+  ctx.fill();
+  glow(ctx, px + 20, py + 30, 50, 'rgba(255,190,110,0.5)', 0.25 * flicker);
+
+  // The staircase behind her, its foot at her right, climbing away to the left (drawn mirrored): treads with lit
+  // nosings, then the banister.
+  ctx.save();
+  ctx.translate(624, 0);
+  ctx.scale(-1, 1);
+  const steps = 9;
+  const run = 34;
+  const rise = 30;
+  const sx = 30;
+  const sy = 410;
+  ctx.fillStyle = '#100a12';
+  ctx.beginPath();
+  ctx.moveTo(sx, sy);
+  for (let k = 0; k < steps; k++) {
+    ctx.lineTo(sx + k * run, sy - (k + 1) * rise);
+    ctx.lineTo(sx + (k + 1) * run, sy - (k + 1) * rise);
+  }
+  ctx.lineTo(sx + steps * run + 40, sy - steps * rise);
+  ctx.lineTo(sx + steps * run + 40, sy);
+  ctx.closePath();
+  ctx.fill();
+  // The stringer, a dark board running up the stairs.
+  ctx.fillStyle = '#1c1218';
+  ctx.beginPath();
+  ctx.moveTo(sx + 40, sy);
+  ctx.lineTo(sx + steps * run + 40, sy - steps * rise);
+  ctx.lineTo(sx + steps * run + 40, sy - steps * rise + 18);
+  ctx.lineTo(sx + 70, sy);
+  ctx.closePath();
+  ctx.fill();
+  for (let k = 0; k < steps; k++) {
+    const tx = sx + k * run;
+    const ty = sy - (k + 1) * rise;
+    ctx.fillStyle = 'rgba(190,200,255,0.1)';
+    ctx.fillRect(tx - 3, ty, run + 3, 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.fillRect(tx, ty + 2, run, rise - 2);
+  }
+  // Balusters, rail and newel post.
+  const railY = (x: number): number => sy - 76 - ((x - sx) / run) * rise;
+  ctx.strokeStyle = '#2b1c1a';
+  ctx.lineWidth = 3;
+  for (let k = 0; k < steps; k++) {
+    for (const off of [8, 24]) {
+      const bx = sx + k * run + off;
+      ctx.beginPath();
+      ctx.moveTo(bx, sy - (k + 1) * rise);
+      ctx.lineTo(bx, railY(bx));
+      ctx.stroke();
+    }
+  }
+  ctx.strokeStyle = '#3a2620';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(sx - 6, railY(sx - 6));
+  ctx.lineTo(sx + steps * run + 20, railY(sx + steps * run + 20));
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,200,140,0.18)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(sx - 6, railY(sx - 6) - 3);
+  ctx.lineTo(sx + steps * run + 20, railY(sx + steps * run + 20) - 3);
+  ctx.stroke();
+  ctx.fillStyle = '#2e1e1a';
+  ctx.fillRect(sx - 14, sy - 96, 18, 96);
+  ctx.beginPath();
+  ctx.arc(sx - 5, sy - 102, 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // A cobweb in the top corner.
+  ctx.strokeStyle = 'rgba(200,210,240,0.13)';
+  ctx.lineWidth = 0.8;
+  const cx = W - 4;
+  const cy = -2;
+  for (let k = 0; k <= 5; k++) {
+    const a = Math.PI * (0.5 + k * 0.1);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(a) * 120, cy + Math.sin(a) * 120);
+    ctx.stroke();
+  }
+  for (let ring = 1; ring <= 4; ring++) {
+    ctx.beginPath();
+    for (let k = 0; k <= 5; k++) {
+      const a = Math.PI * (0.5 + k * 0.1);
+      const d = ring * 26;
+      const x = cx + Math.cos(a) * d;
+      const y = cy + Math.sin(a) * d;
+      if (k === 0) ctx.moveTo(x, y);
+      else ctx.quadraticCurveTo(cx + Math.cos(a - 0.15) * d * 0.88, cy + Math.sin(a - 0.15) * d * 0.88, x, y);
+    }
+    ctx.stroke();
+  }
+
+  // Floorboards running back toward the dark, and the moonbeam across them.
+  const fl = linear(ctx, 0, 410, 0, H);
+  fl.addColorStop(0, '#0e0910');
+  fl.addColorStop(1, '#1a1014');
+  ctx.fillStyle = fl;
+  ctx.fillRect(-60, 410, W + 120, 200);
+  ctx.strokeStyle = 'rgba(255,230,200,0.045)';
+  ctx.lineWidth = 1;
+  for (let k = -12; k <= 12; k++) {
+    ctx.beginPath();
+    ctx.moveTo(480 + k * 40, 410);
+    ctx.lineTo(480 + k * 120, H + 60);
+    ctx.stroke();
+  }
+  for (const y of [418, 430, 446, 468, 498, 536]) {
+    ctx.beginPath();
+    ctx.moveTo(-60, y);
+    ctx.lineTo(W + 60, y);
+    ctx.stroke();
+  }
+  ctx.save();
+  const beam = linear(ctx, 0, 410, 0, H);
+  beam.addColorStop(0, 'rgba(159,182,255,0.1)');
+  beam.addColorStop(1, 'rgba(159,182,255,0.02)');
+  ctx.fillStyle = beam;
+  ctx.beginPath();
+  ctx.moveTo(wx, 410);
+  ctx.lineTo(wx + ww, 410);
+  ctx.lineTo(wx + ww + 120, H + 40);
+  ctx.lineTo(wx - 60, H + 40);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+/** Dust motes drifting in the light: slow, and still with reduced motion (`live` is 0 then). */
+function motes(ctx: Ctx, seed: number, live: number): void {
+  const r = rng(seed);
+  for (let k = 0; k < 46; k++) {
+    const x = r() * W;
+    const y0 = r() * H;
+    const a = 0.08 + r() * 0.22;
+    const y = (y0 - live * (4 + r() * 6) + H) % H;
+    const warm = x < 560 && x > 260 && y < 380;
+    ctx.globalAlpha = warm ? a * 1.6 : a;
+    ctx.fillStyle = warm ? '#ffd9a0' : '#c8d4ff';
+    ctx.fillRect(x + Math.sin(live * 0.3 + k) * 3, y, 1.6, 1.6);
+  }
+  ctx.globalAlpha = 1;
 }
 
 /** The phantom: a tall drifting shape of smoke with two pale eyes. */
@@ -334,11 +949,11 @@ export function drawSeancePanel(ctx: Ctx, profile: Pick<Profile, 'reducedMotion'
       break;
     }
     case 'mabel': {
-      room(ctx, 2, { x: 680, w: 140 });
-      // The staircase behind her.
-      ctx.fillStyle = '#120c16';
-      for (let k = 0; k < 8; k++) ctx.fillRect(40 + k * 34, 410 - k * 34, 240, 34);
-      mabel(ctx, 470, 470, 1.25, flicker);
+      stairHall(ctx, flicker);
+      // She floats a little, slowly (still with reduced motion, when `live` is 0).
+      const float = Math.sin(live * 0.9) * 4;
+      mabel(ctx, 460, 492 + float, 1.55, flicker);
+      motes(ctx, 2, live);
       break;
     }
     case 'phantom': {
