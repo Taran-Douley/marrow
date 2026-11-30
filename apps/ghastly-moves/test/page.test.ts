@@ -382,6 +382,20 @@ describe('the page', () => {
 
 // ---- the story -------------------------------------------------------------
 
+/**
+ * Press through the story of a stage and begin it. The first press plays; the story then says its lines (the opening, the stage's
+ * own line and the invitation), and one press skips each; the next press begins the level. Stage 1 the first time has nine lines
+ * (the opening of seven, the stage's line and the invitation); any other stage has two.
+ */
+function beginStage(page: Booted, lines: number): void {
+  page.key('Space', ' ');
+  page.frames(100);
+  for (let i = 0; i < lines; i++) {
+    page.key('Space', ' ');
+    page.frames(50);
+  }
+  page.key('Space', ' ');
+}
 describe('the story', () => {
   const stage1 = STAGES[0]!;
 
@@ -425,8 +439,21 @@ describe('the story', () => {
 
     page.key('Space', ' ');
     page.frames(100);
-    expect(page.region().at(-1)).toMatch(/lights of Grimsby Hollow have gone out\..*Today: Even numbers\. Press any key to begin\./);
+    // The opening begins at once, in the narrator's voice, before the first stage.
+    expect(page.region().at(-1)).toMatch(/Every soul in Grimsby Hollow has gone home to the Above/);
     expect(page.stats()).toMatch(/No attempts yet/); // nothing has started
+    // One press skips a line: seven lines of opening (four of story, the control line, two of the secret), then the stage's own line.
+    for (let i = 0; i < 7; i++) {
+      page.key('Space', ' ');
+      page.frames(50);
+    }
+    expect(page.region().at(-1)).toMatch(/The first keeper grows fat on stolen light in the pumpkin patch\. Here, only even numbers are true\./);
+    page.key('Space', ' ');
+    page.frames(50);
+    expect(page.region().at(-1)).toMatch(/Press any key to begin\./);
+    page.key('Space', ' '); // the last line is skipped; nothing has started yet
+    page.frames(50);
+    expect(page.stats()).toMatch(/No attempts yet/);
 
     page.key('Space', ' ');
     page.frames(300);
@@ -435,20 +462,27 @@ describe('the story', () => {
 
   it('beat the stage, face the boss with harder numbers, win the item, and the story moves on and is saved', async () => {
     const page = await boot('?level=1', [], {});
-    page.key('Space', ' ');
-    page.frames(100);
-    page.key('Space', ' ');
+    beginStage(page, 9);
     const stageKit = createGhastlyKit(stage1);
     playPerfect(page, stageKit, 1, stage1.count, () => false, { type: 'intro', at: 0, data: { prompt: stageKit.lesson!.prompt } });
     vi.advanceTimersByTime(1300);
     // A stage is as long as its song.
     const songLength = stageKit.generate(1).obstacles.length;
-    // Three lines in the log: the narrator, the boss taunting under its own name, then the narrator again.
-    const clear = page.region().slice(-3).join(' ');
-    expect(clear).toMatch(new RegExp(`Pumpkin Patch done\\. ${songLength} of ${songLength} right\\. Rank S\\.`));
-    expect(clear).toMatch(/Pumpkin Patch done\. \d+ of \d+ right\. Rank S\. The Pumpkin King: The Pumpkin King rises.*Press any key to fight The Pumpkin King\./);
-
-    page.frames(1600);
+    // The result, then the boss arriving, the boss in its own voice, how his throws look, the rules of a boss fight (the
+    // first time) and the invitation: six lines, each skipped with one press.
+    const heard = new Set<string>();
+    const hear = (): void => page.region().forEach((l) => heard.add(l));
+    page.frames(1700);
+    hear();
+    expect([...heard].join(' | ')).toMatch(new RegExp(`Pumpkin Patch done\\. ${songLength} of ${songLength} right\\. Rank S\\.`));
+    for (let i = 0; i < 6; i++) {
+      page.key('Space', ' ');
+      page.frames(50);
+      hear();
+    }
+    expect([...heard].join(' | ')).toMatch(
+      /The Pumpkin King rises from the vines.*The Pumpkin King: No little ghost leaves my patch!.*bomb will lob high.*Every true number you leap strikes the keeper.*Press any key to fight The Pumpkin King\./,
+    );
     page.key('Space', ' ');
     page.frames(200);
     expect(page.region().join(' | ')).toMatch(/The Pumpkin King! Jump over every bomb with an even number\. The others are duds: let them fly through you\. Before each volley you hear what is coming\. A rising sound means lobbed bombs\. A low rumble means rolled bombs\..* Hit \d+ times to win\./);
@@ -461,6 +495,13 @@ describe('the story', () => {
     const bossIntro = { type: 'boss-intro', at: 0, data: { boss: stage1.boss.name, need: needed(stage1.boss, throws), total: throws, prompt: bossKit.lesson!.prompt } };
     playPerfect(page, bossKit, 1 + 7919, stage1.boss.count, () => page.region().some((l) => /You beat The Pumpkin King/.test(l)), bossIntro, true);
     vi.advanceTimersByTime(1300);
+    page.frames(1700);
+    // The keeper falls and the light comes home, and then the item.
+    expect(page.region().join(' | ')).toMatch(/The keeper falls, and a piece of the light comes home to your lantern\./);
+    for (let i = 0; i < 4 && !/You beat The Pumpkin King/.test(page.region().at(-1) ?? ''); i++) {
+      page.key('Space', ' '); // skip a line
+      page.frames(100);
+    }
     expect(page.region().at(-1)).toMatch(/You beat The Pumpkin King! You win the Pumpkin Lantern\./);
     // The fight ended at the ninth hit: the level never ran out.
     expect(page.region().join(' | ')).not.toMatch(/Level complete/);
@@ -475,9 +516,7 @@ describe('the story', () => {
 
   it('each stage plays its own background track: the music notes appear at their own pitches', async () => {
     const page = await boot('?level=1', [], { 'ghastly.stage': '3' });
-    page.key('Space', ' ');
-    page.frames(100);
-    page.key('Space', ' ');
+    beginStage(page, 2);
     page.frames(6000);
     const tones = page.contexts[0]!.tones;
     // Stage 3 is in the key of 98 Hz (G): its drone fifth sits on it and its bass is an octave under it.
@@ -490,9 +529,7 @@ describe('the story', () => {
 
   it('a stage with flips announces the portal in words, and draws the run through it without a hitch', async () => {
     const page = await boot('?level=1', [], { 'ghastly.stage': '2' });
-    page.key('Space', ' ');
-    page.frames(100);
-    page.key('Space', ' ');
+    beginStage(page, 2);
     // No presses: the song plays, the player falls and retries, and every frame draws. The live region keeps
     // only its last lines, so collect what it says as it goes.
     const said = new Set<string>();
@@ -509,9 +546,7 @@ describe('the story', () => {
 
   it('the music plays on while the game waits after a fall', async () => {
     const page = await boot('?level=1', [], { 'ghastly.stage': '1' });
-    page.key('Space', ' ');
-    page.frames(100);
-    page.key('Space', ' ');
+    beginStage(page, 9);
     for (let i = 0; i < 400 && !page.region().some((l) => /^Missed/.test(l)); i++) page.frames(100);
     expect(page.region().some((l) => /^Missed/.test(l))).toBe(true);
     const before = page.contexts[0]!.tones.length;

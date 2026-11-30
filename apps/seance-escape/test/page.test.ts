@@ -156,6 +156,15 @@ function enterHouse(page: Booted): void {
   page.key('Space', ' ');
 }
 
+/** Skip the opening: the first time it is seven lines (four of story, the control line, two of the secret), each skipped with one press. */
+function skipOpening(page: Booted, lines = 7): void {
+  page.frames(100);
+  for (let i = 0; i < lines; i++) {
+    page.key('Space', ' ');
+    page.frames(50);
+  }
+}
+
 describe('Séance Escape page', () => {
   it('shows the menu in writing before any press, without speaking it', async () => {
     const page = await boot();
@@ -182,19 +191,30 @@ describe('Séance Escape page', () => {
     expect(page.region().join(' | ')).toMatch(/When you reach a room, a bell rings and its name is said/);
   });
 
-  it('entering the house: Mabel introduces it, and the walk begins', async () => {
+  it('entering the house: Mabel tells the opening before the house begins, and one press skips a line', async () => {
     const page = await boot('?level=3');
     enterHouse(page);
     page.frames(3000);
-    const text = page.region().join(' | ');
-    expect(text).toMatch(/I'm Mabel/);
-    expect(text).toMatch(/Find three relics/);
+    const heard = new Set<string>();
+    const hear = (): void => page.region().forEach((l) => heard.add(l));
+    hear();
+    expect([...heard].join(' | ')).toMatch(/Mabel: Oh! A living visitor\. Hello, dear\. My name is Mabel\./);
+    for (let i = 0; i < 7; i++) {
+      page.key('Space', ' ');
+      page.frames(50);
+      hear();
+    }
+    expect([...heard].join(' | ')).toMatch(/Find all three, ring the great bell in the front hall/);
+    expect([...heard].join(' | ')).toMatch(/If it catches you three times, the house will let you go/);
+    page.frames(6000);
+    expect(page.spoken.join(' | ')).toMatch(/Ahead|Left|Right|Turn back/); // the house begins once the opening is done
     expect(page.contexts.length).toBe(1);
   });
 
   it('every room is named, its ways are read out, and nothing is chosen for the player', async () => {
     const page = await boot('?level=3');
     enterHouse(page);
+    skipOpening(page);
     page.frames(60_000);
     const said = page.spoken.join(' | '); // the text log keeps only the last few lines, so read what was spoken
     expect(said).toMatch(/The (Entrance Hall|Library|Study|Cellar|Chapel|Kitchen|Nursery|Ballroom|Gallery|Conservatory)/);
@@ -206,6 +226,7 @@ describe('Séance Escape page', () => {
   it('Escape pauses the house; Quit to the title comes back to the menu', async () => {
     const page = await boot('?level=3');
     enterHouse(page);
+    skipOpening(page);
     page.frames(2000);
     page.key('Escape', 'Escape');
     expect(page.region().at(-1)).toBe('Paused. Resume');
@@ -219,6 +240,7 @@ describe('Séance Escape page', () => {
   it('while paused the house is held: nothing is read out, and Escape resumes', async () => {
     const page = await boot('?level=3');
     enterHouse(page);
+    skipOpening(page);
     page.frames(3000);
     page.key('Escape', 'Escape');
     const before = page.region().length;
@@ -279,7 +301,7 @@ describe('Séance Escape page', () => {
     waitFor(/^Enter the house$/);
     page.key('Space', ' ');
     page.frames(15_000);
-    expect(page.spoken.join(' | ')).toMatch(/I'm Mabel/);
+    expect(page.spoken.join(' | ')).toMatch(/My name is Mabel/);
   });
 
   it('the fright setting is saved', async () => {
@@ -314,6 +336,7 @@ describe('the run loop', () => {
     const page = await boot('?level=3');
     expect(houseNumber()).toBe(3);
     enterHouse(page);
+    skipOpening(page);
     page.frames(3000);
     const first = houseNumber();
     expect(first).toBeGreaterThan(3); // the house served was number first - 1 or later, and the next run starts after it
@@ -324,22 +347,24 @@ describe('the run loop', () => {
     threeCatches();
     const page = await boot('?level=3');
     enterHouse(page);
+    skipOpening(page);
     page.frames(3000);
     const before = houseNumber();
     catchesNow.on = true;
     page.frames(60_000);
     const said = page.spoken.join(' | ');
-    expect(said).toMatch(/The house lets you go\. You found 0 of 3 relics\./);
+    expect(said).toMatch(/The house lets you go, for now\./); // Mabel
+    expect(said).toMatch(/You found 0 of 3 relics\./);
     expect(said).toMatch(/Press any key to enter a new house/);
     expect(said).not.toMatch(/game over/i);
     expect(page.region().join(' | ')).toMatch(/The house lets you go/);
     expect(page.stats()).toMatch(/the house let you go/);
-    // One press: a new house, with Mabel introducing it again.
+    // One press: a new house. Mabel has told the whole opening already, so only the line about the controls is told again.
     catchesNow.on = false;
-    const intros = page.spoken.filter((s) => /I'm Mabel/.test(s)).length;
+    const intros = page.spoken.filter((s) => /Press your switch when you hear the way you want/.test(s)).length;
     page.key('Space', ' ');
     page.frames(3000);
-    expect(page.spoken.filter((s) => /I'm Mabel/.test(s)).length).toBe(intros + 1);
+    expect(page.spoken.filter((s) => /Press your switch when you hear the way you want/.test(s)).length).toBe(intros + 1);
     expect(houseNumber()).toBeGreaterThan(before);
   });
 
@@ -352,6 +377,7 @@ describe('the run loop', () => {
     box.dispatchEvent(new Event('change'));
     expect(localStorage.getItem('seance.catches')).toBe('off');
     enterHouse(page);
+    skipOpening(page);
     page.frames(3000);
     catchesNow.on = true;
     page.frames(60_000);

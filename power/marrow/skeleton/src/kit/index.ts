@@ -471,12 +471,19 @@ export function createKit(config: KitConfig = {}): Kit {
         }
       }
       for (const [type, presentation] of Object.entries(config.events ?? {})) {
-        if (presentation.say) add(presentation.say.charAt(0).toUpperCase() + presentation.say.slice(1), `event '${type}'`);
+        // A character who always says the line (not a {slot}) is named, so a recording is made in their voice.
+        const who = presentation.speaker && !presentation.speaker.includes('{') ? `, said by ${presentation.speaker}` : '';
+        if (presentation.say) add(presentation.say.charAt(0).toUpperCase() + presentation.say.slice(1), `event '${type}'${who}`);
         for (const part of presentation.also ?? []) add(part.say.charAt(0).toUpperCase() + part.say.slice(1), `event '${type}', said by ${part.speaker ?? 'the narrator'}`);
         // Plain words for Keep it simple (R1.7).
         const plain = presentation.simple;
-        if (plain?.say) add(plain.say.charAt(0).toUpperCase() + plain.say.slice(1), `event '${type}' (plain words)`);
-        for (const part of plain?.also ?? []) add(part.say.charAt(0).toUpperCase() + part.say.slice(1), `event '${type}', later part (plain words)`);
+        if (plain?.say) add(plain.say.charAt(0).toUpperCase() + plain.say.slice(1), `event '${type}' (plain words)${who}`);
+        for (const [i, part] of (plain?.also ?? []).entries()) {
+          // The same part by the same speaker as in the usual words.
+          const speaker = presentation.also?.[i]?.speaker;
+          const by = speaker && !speaker.includes('{') ? `, said by ${speaker}` : '';
+          add(part.say.charAt(0).toUpperCase() + part.say.slice(1), `event '${type}', later part (plain words)${by}`);
+        }
       }
       return [...lines.values()];
     },

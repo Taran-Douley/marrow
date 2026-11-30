@@ -1,4 +1,5 @@
 import type { DirectRules } from '@marrow/skeleton';
+import { STORY_EVENT_TYPES } from './story';
 
 // Direct controls in Ghastly Moves (R9): the game looks like a normal game. Space, a click, a tap or any gamepad button
 // jumps, as it always has; the menus are lists you move through with the arrows. What was a caption becomes the picture:
@@ -38,6 +39,7 @@ const VISUAL: readonly (readonly [string, string])[] = [
   ['card', 'the stage card'],
   ['new-best', 'the best score in the HUD, and a mark beside it'],
   ['attempt', 'the attempt and the best score in the HUD'],
+  ['story-', 'the story card or the ending, with the line as a subtitle'],
 ];
 
 /** How an event is seen in direct mode, or undefined when nothing is named for it. */
@@ -54,8 +56,8 @@ export function directRules(types: readonly string[]): DirectRules {
   }
   return {
     options: OPTION_EVENTS,
-    // The reason for a fall is the lesson, and a result is a screen. A boss's taunt is subtitled by its speaker's name.
-    captions: ['fall-reason', 'level-complete', 'summary', 'new-best', 'attempt'],
+    // The reason for a fall is the lesson, and a result is a screen. A boss's taunt is subtitled by its speaker's name. The story's lines are subtitles: they are what the voice says.
+    captions: ['fall-reason', 'level-complete', 'summary', 'new-best', 'attempt', ...STORY_EVENT_TYPES],
     visual,
   };
 }

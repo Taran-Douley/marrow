@@ -24,6 +24,8 @@ export { themeFor, contrastRatio } from './theme';
 export { mergeProfile } from './profile';
 export { OPTION_GAP_MS, createScanner, dwellFor, mayMoveOn, scanningAudible, setClipDurations, setVoiceSpeed, speechMs, spokenLabelMs, voiceSpeedNow, waitCapMs, withVoiceSpeed } from './scanning';
 export { controlsOf, directionOfKey, forDirect, isDialogue, isDirect } from './direct';
+export { STORY_GAP_MS, STORY_PATIENCE, createStory } from './story';
+export type { StoryLine, StoryOptions, StoryPlayer } from './story';
 export type { ControlsProfile, Direction, DirectRules } from './direct';
 export { VOICE_SPEEDS, VOICE_SPEED_RANGE, validVoiceSpeed } from './profile';
 export {

@@ -35,8 +35,8 @@ export const DEFAULT_RUN_LINES: RunLines = {
   intro: 17_000,
   roomFirst: 4_400,
   roomAgain: 1_700,
-  relic: 4_100,
-  ritual: 5_800,
+  relic: 5_200,
+  ritual: 7_300,
   sealed: 7_400,
   ghostCall: 1_000,
 };
