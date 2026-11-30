@@ -121,13 +121,13 @@
       "file": "voice/the-house-lets-you-go-for-now-the-relics-you-found-will-help-next-time-shall-we-try-a-new-house.mp3",
       "ms": 5590
     },
-    "Séance Escape. Press any key to begin. Escape comes back here.": {
-      "file": "voice/seance-escape-press-any-key-to-begin-escape-comes-back-here.mp3",
-      "ms": 3866
+    "Séance Escape. Press any key to begin. Escape comes back here. I am right here with you, dear.": {
+      "file": "voice/seance-escape-press-any-key-to-begin-escape-comes-back-here-i-am-right-here-with-you-dear.mp3",
+      "ms": 6374
     },
-    "Séance Escape. Press any key to begin.": {
-      "file": "voice/seance-escape-press-any-key-to-begin.mp3",
-      "ms": 2299
+    "Séance Escape. Press any key to begin, dear.": {
+      "file": "voice/seance-escape-press-any-key-to-begin-dear.mp3",
+      "ms": 2560
     },
     "Oh, well done! The candle. One down, two to go.": {
       "file": "voice/oh-well-done-the-candle-one-down-two-to-go.mp3",
@@ -161,37 +161,37 @@
       "file": "voice/the-phantom-knows-where-you-are-now-follow-the-bell-run.mp3",
       "ms": 3500
     },
-    "You hide in the wardrobe. Hold your breath.": {
-      "file": "voice/you-hide-in-the-wardrobe-hold-your-breath.mp3",
-      "ms": 2377
+    "You hide in the wardrobe, dear. Hold your breath.": {
+      "file": "voice/you-hide-in-the-wardrobe-dear-hold-your-breath.mp3",
+      "ms": 2769
     },
-    "You hide in the wardrobe. Be quiet.": {
-      "file": "voice/you-hide-in-the-wardrobe-be-quiet.mp3",
-      "ms": 2011
-    },
-    "You creep out.": {
-      "file": "voice/you-creep-out.mp3",
-      "ms": 1176
-    },
-    "You come out.": {
-      "file": "voice/you-come-out.mp3",
-      "ms": 1045
-    },
-    "It heard that. It is coming to look.": {
-      "file": "voice/it-heard-that-it-is-coming-to-look.mp3",
+    "You hide in the wardrobe, dear. Be quiet.": {
+      "file": "voice/you-hide-in-the-wardrobe-dear-be-quiet.mp3",
       "ms": 2142
     },
-    "Quiet.": {
-      "file": "voice/quiet.mp3",
-      "ms": 758
+    "Out you creep, dear.": {
+      "file": "voice/out-you-creep-dear.mp3",
+      "ms": 1358
     },
-    "Loud.": {
-      "file": "voice/loud.mp3",
-      "ms": 758
+    "You come out, dear.": {
+      "file": "voice/you-come-out-dear.mp3",
+      "ms": 1306
     },
-    "Very loud!": {
-      "file": "voice/very-loud.mp3",
-      "ms": 888
+    "It heard that, dear. It is coming to look.": {
+      "file": "voice/it-heard-that-dear-it-is-coming-to-look.mp3",
+      "ms": 2247
+    },
+    "Quiet, dear.": {
+      "file": "voice/quiet-dear.mp3",
+      "ms": 1097
+    },
+    "Loud, dear.": {
+      "file": "voice/loud-dear.mp3",
+      "ms": 993
+    },
+    "Very loud, dear!": {
+      "file": "voice/very-loud-dear.mp3",
+      "ms": 1358
     },
     "It's got you! Back to the last room, quickly.": {
       "file": "voice/it-s-got-you-back-to-the-last-room-quickly.mp3",
@@ -232,6 +232,1984 @@
     "Thank you, dear. This house is quiet for the first time in a hundred years. Will you visit me sometime?": {
       "file": "voice/thank-you-dear-this-house-is-quiet-for-the-first-time-in-a-hundred-years-will-you-visit-me-sometime.mp3",
       "ms": 5878
+    }
+  },
+  "pieces": {
+    "0": {
+      "file": "voice/p-0.mp3",
+      "ms": 758
+    },
+    "1": {
+      "file": "voice/p-1.mp3",
+      "ms": 705
+    },
+    "2": {
+      "file": "voice/p-2.mp3",
+      "ms": 705
+    },
+    "3": {
+      "file": "voice/p-3.mp3",
+      "ms": 705
+    },
+    "4": {
+      "file": "voice/p-4.mp3",
+      "ms": 679
+    },
+    "5": {
+      "file": "voice/p-5.mp3",
+      "ms": 705
+    },
+    "6": {
+      "file": "voice/p-6.mp3",
+      "ms": 705
+    },
+    "7": {
+      "file": "voice/p-7.mp3",
+      "ms": 862
+    },
+    "8": {
+      "file": "voice/p-8.mp3",
+      "ms": 705
+    },
+    "9": {
+      "file": "voice/p-9.mp3",
+      "ms": 705
+    },
+    "10": {
+      "file": "voice/p-10.mp3",
+      "ms": 705
+    },
+    "11": {
+      "file": "voice/p-11.mp3",
+      "ms": 810
+    },
+    "12": {
+      "file": "voice/p-12.mp3",
+      "ms": 758
+    },
+    "13": {
+      "file": "voice/p-13.mp3",
+      "ms": 758
+    },
+    "14": {
+      "file": "voice/p-14.mp3",
+      "ms": 705
+    },
+    "15": {
+      "file": "voice/p-15.mp3",
+      "ms": 888
+    },
+    "16": {
+      "file": "voice/p-16.mp3",
+      "ms": 758
+    },
+    "17": {
+      "file": "voice/p-17.mp3",
+      "ms": 810
+    },
+    "18": {
+      "file": "voice/p-18.mp3",
+      "ms": 862
+    },
+    "19": {
+      "file": "voice/p-19.mp3",
+      "ms": 679
+    },
+    "20": {
+      "file": "voice/p-20.mp3",
+      "ms": 810
+    },
+    "21": {
+      "file": "voice/p-21.mp3",
+      "ms": 862
+    },
+    "22": {
+      "file": "voice/p-22.mp3",
+      "ms": 888
+    },
+    "23": {
+      "file": "voice/p-23.mp3",
+      "ms": 862
+    },
+    "24": {
+      "file": "voice/p-24.mp3",
+      "ms": 758
+    },
+    "25": {
+      "file": "voice/p-25.mp3",
+      "ms": 522
+    },
+    "26": {
+      "file": "voice/p-26.mp3",
+      "ms": 522
+    },
+    "27": {
+      "file": "voice/p-27.mp3",
+      "ms": 522
+    },
+    "28": {
+      "file": "voice/p-28.mp3",
+      "ms": 810
+    },
+    "29": {
+      "file": "voice/p-29.mp3",
+      "ms": 679
+    },
+    "30": {
+      "file": "voice/p-30.mp3",
+      "ms": 758
+    },
+    "31": {
+      "file": "voice/p-31.mp3",
+      "ms": 810
+    },
+    "32": {
+      "file": "voice/p-32.mp3",
+      "ms": 810
+    },
+    "33": {
+      "file": "voice/p-33.mp3",
+      "ms": 888
+    },
+    "34": {
+      "file": "voice/p-34.mp3",
+      "ms": 758
+    },
+    "35": {
+      "file": "voice/p-35.mp3",
+      "ms": 940
+    },
+    "36": {
+      "file": "voice/p-36.mp3",
+      "ms": 627
+    },
+    "37": {
+      "file": "voice/p-37.mp3",
+      "ms": 888
+    },
+    "38": {
+      "file": "voice/p-38.mp3",
+      "ms": 940
+    },
+    "39": {
+      "file": "voice/p-39.mp3",
+      "ms": 888
+    },
+    "40": {
+      "file": "voice/p-40.mp3",
+      "ms": 705
+    },
+    "41": {
+      "file": "voice/p-41.mp3",
+      "ms": 758
+    },
+    "42": {
+      "file": "voice/p-42.mp3",
+      "ms": 940
+    },
+    "43": {
+      "file": "voice/p-43.mp3",
+      "ms": 862
+    },
+    "44": {
+      "file": "voice/p-44.mp3",
+      "ms": 705
+    },
+    "45": {
+      "file": "voice/p-45.mp3",
+      "ms": 705
+    },
+    "46": {
+      "file": "voice/p-46.mp3",
+      "ms": 862
+    },
+    "47": {
+      "file": "voice/p-47.mp3",
+      "ms": 862
+    },
+    "48": {
+      "file": "voice/p-48.mp3",
+      "ms": 940
+    },
+    "49": {
+      "file": "voice/p-49.mp3",
+      "ms": 522
+    },
+    "50": {
+      "file": "voice/p-50.mp3",
+      "ms": 810
+    },
+    "51": {
+      "file": "voice/p-51.mp3",
+      "ms": 993
+    },
+    "52": {
+      "file": "voice/p-52.mp3",
+      "ms": 862
+    },
+    "53": {
+      "file": "voice/p-53.mp3",
+      "ms": 575
+    },
+    "54": {
+      "file": "voice/p-54.mp3",
+      "ms": 522
+    },
+    "55": {
+      "file": "voice/p-55.mp3",
+      "ms": 758
+    },
+    "56": {
+      "file": "voice/p-56.mp3",
+      "ms": 940
+    },
+    "57": {
+      "file": "voice/p-57.mp3",
+      "ms": 888
+    },
+    "58": {
+      "file": "voice/p-58.mp3",
+      "ms": 940
+    },
+    "59": {
+      "file": "voice/p-59.mp3",
+      "ms": 810
+    },
+    "60": {
+      "file": "voice/p-60.mp3",
+      "ms": 470
+    },
+    "61": {
+      "file": "voice/p-61.mp3",
+      "ms": 993
+    },
+    "62": {
+      "file": "voice/p-62.mp3",
+      "ms": 679
+    },
+    "63": {
+      "file": "voice/p-63.mp3",
+      "ms": 862
+    },
+    "64": {
+      "file": "voice/p-64.mp3",
+      "ms": 444
+    },
+    "65": {
+      "file": "voice/p-65.mp3",
+      "ms": 444
+    },
+    "66": {
+      "file": "voice/p-66.mp3",
+      "ms": 993
+    },
+    "67": {
+      "file": "voice/p-67.mp3",
+      "ms": 862
+    },
+    "68": {
+      "file": "voice/p-68.mp3",
+      "ms": 679
+    },
+    "69": {
+      "file": "voice/p-69.mp3",
+      "ms": 522
+    },
+    "70": {
+      "file": "voice/p-70.mp3",
+      "ms": 575
+    },
+    "71": {
+      "file": "voice/p-71.mp3",
+      "ms": 888
+    },
+    "72": {
+      "file": "voice/p-72.mp3",
+      "ms": 810
+    },
+    "73": {
+      "file": "voice/p-73.mp3",
+      "ms": 1123
+    },
+    "74": {
+      "file": "voice/p-74.mp3",
+      "ms": 627
+    },
+    "75": {
+      "file": "voice/p-75.mp3",
+      "ms": 522
+    },
+    "76": {
+      "file": "voice/p-76.mp3",
+      "ms": 993
+    },
+    "77": {
+      "file": "voice/p-77.mp3",
+      "ms": 758
+    },
+    "78": {
+      "file": "voice/p-78.mp3",
+      "ms": 862
+    },
+    "79": {
+      "file": "voice/p-79.mp3",
+      "ms": 627
+    },
+    "80": {
+      "file": "voice/p-80.mp3",
+      "ms": 705
+    },
+    "81": {
+      "file": "voice/p-81.mp3",
+      "ms": 810
+    },
+    "82": {
+      "file": "voice/p-82.mp3",
+      "ms": 705
+    },
+    "83": {
+      "file": "voice/p-83.mp3",
+      "ms": 810
+    },
+    "84": {
+      "file": "voice/p-84.mp3",
+      "ms": 758
+    },
+    "85": {
+      "file": "voice/p-85.mp3",
+      "ms": 758
+    },
+    "86": {
+      "file": "voice/p-86.mp3",
+      "ms": 679
+    },
+    "87": {
+      "file": "voice/p-87.mp3",
+      "ms": 575
+    },
+    "88": {
+      "file": "voice/p-88.mp3",
+      "ms": 705
+    },
+    "89": {
+      "file": "voice/p-89.mp3",
+      "ms": 810
+    },
+    "90": {
+      "file": "voice/p-90.mp3",
+      "ms": 758
+    },
+    "91": {
+      "file": "voice/p-91.mp3",
+      "ms": 810
+    },
+    "92": {
+      "file": "voice/p-92.mp3",
+      "ms": 522
+    },
+    "93": {
+      "file": "voice/p-93.mp3",
+      "ms": 470
+    },
+    "94": {
+      "file": "voice/p-94.mp3",
+      "ms": 888
+    },
+    "95": {
+      "file": "voice/p-95.mp3",
+      "ms": 758
+    },
+    "96": {
+      "file": "voice/p-96.mp3",
+      "ms": 862
+    },
+    "97": {
+      "file": "voice/p-97.mp3",
+      "ms": 862
+    },
+    "98": {
+      "file": "voice/p-98.mp3",
+      "ms": 940
+    },
+    "99": {
+      "file": "voice/p-99.mp3",
+      "ms": 444
+    },
+    "100": {
+      "file": "voice/p-100.mp3",
+      "ms": 888
+    },
+    "You escaped, dear, and the phantom is banished!": {
+      "file": "voice/p-you-escaped-dear-and-the-phantom-is-banished.mp3",
+      "ms": 2534
+    },
+    "Rank": {
+      "file": "voice/p-rank.mp3",
+      "ms": 810
+    },
+    "S": {
+      "file": "voice/p-s.mp3",
+      "ms": 862
+    },
+    "A": {
+      "file": "voice/p-a.mp3",
+      "ms": 522
+    },
+    "B": {
+      "file": "voice/p-b.mp3",
+      "ms": 627
+    },
+    "C": {
+      "file": "voice/p-c.mp3",
+      "ms": 679
+    },
+    "Points. You heard": {
+      "file": "voice/p-points-you-heard.mp3",
+      "ms": 1306
+    },
+    "Of": {
+      "file": "voice/p-of.mp3",
+      "ms": 679
+    },
+    "Whispers. Press any key to enter a new house, or Escape for the menu.": {
+      "file": "voice/p-whispers-press-any-key-to-enter-a-new-house-or-escape-for-the-menu.mp3",
+      "ms": 4441
+    },
+    "You got out, dear!": {
+      "file": "voice/p-you-got-out-dear.mp3",
+      "ms": 1306
+    },
+    "Press any key to enter a new house.": {
+      "file": "voice/p-press-any-key-to-enter-a-new-house.mp3",
+      "ms": 1959
+    },
+    "Phantom": {
+      "file": "voice/p-phantom.mp3",
+      "ms": 758
+    },
+    "ahead": {
+      "file": "voice/p-ahead.mp3",
+      "ms": 862
+    },
+    "behind": {
+      "file": "voice/p-behind.mp3",
+      "ms": 940
+    },
+    "left": {
+      "file": "voice/p-left.mp3",
+      "ms": 810
+    },
+    "right": {
+      "file": "voice/p-right.mp3",
+      "ms": 705
+    },
+    "ahead left": {
+      "file": "voice/p-ahead-left.mp3",
+      "ms": 993
+    },
+    "ahead right": {
+      "file": "voice/p-ahead-right.mp3",
+      "ms": 993
+    },
+    "behind left": {
+      "file": "voice/p-behind-left.mp3",
+      "ms": 1176
+    },
+    "behind right": {
+      "file": "voice/p-behind-right.mp3",
+      "ms": 993
+    },
+    "close": {
+      "file": "voice/p-close.mp3",
+      "ms": 940
+    },
+    "near": {
+      "file": "voice/p-near.mp3",
+      "ms": 758
+    },
+    "far": {
+      "file": "voice/p-far.mp3",
+      "ms": 705
+    },
+    "Dear.": {
+      "file": "voice/p-dear.mp3",
+      "ms": 758
+    },
+    "It knows where you are!": {
+      "file": "voice/p-it-knows-where-you-are.mp3",
+      "ms": 1306
+    },
+    "It is hunting you.": {
+      "file": "voice/p-it-is-hunting-you.mp3",
+      "ms": 1280
+    },
+    "It is wandering.": {
+      "file": "voice/p-it-is-wandering.mp3",
+      "ms": 1123
+    },
+    "The ghost is": {
+      "file": "voice/p-the-ghost-is.mp3",
+      "ms": 1097
+    },
+    "Caught!": {
+      "file": "voice/p-caught.mp3",
+      "ms": 810
+    },
+    "zero": {
+      "file": "voice/p-zero.mp3",
+      "ms": 862
+    },
+    "one": {
+      "file": "voice/p-one.mp3",
+      "ms": 679
+    },
+    "two": {
+      "file": "voice/p-two.mp3",
+      "ms": 758
+    },
+    "three": {
+      "file": "voice/p-three.mp3",
+      "ms": 810
+    },
+    "four": {
+      "file": "voice/p-four.mp3",
+      "ms": 810
+    },
+    "five": {
+      "file": "voice/p-five.mp3",
+      "ms": 810
+    },
+    "six": {
+      "file": "voice/p-six.mp3",
+      "ms": 810
+    },
+    "seven": {
+      "file": "voice/p-seven.mp3",
+      "ms": 888
+    },
+    "eight": {
+      "file": "voice/p-eight.mp3",
+      "ms": 758
+    },
+    "nine": {
+      "file": "voice/p-nine.mp3",
+      "ms": 888
+    },
+    "ten": {
+      "file": "voice/p-ten.mp3",
+      "ms": 862
+    },
+    "eleven": {
+      "file": "voice/p-eleven.mp3",
+      "ms": 810
+    },
+    "twelve": {
+      "file": "voice/p-twelve.mp3",
+      "ms": 993
+    },
+    "thirteen": {
+      "file": "voice/p-thirteen.mp3",
+      "ms": 993
+    },
+    "fourteen": {
+      "file": "voice/p-fourteen.mp3",
+      "ms": 993
+    },
+    "fifteen": {
+      "file": "voice/p-fifteen.mp3",
+      "ms": 940
+    },
+    "sixteen": {
+      "file": "voice/p-sixteen.mp3",
+      "ms": 993
+    },
+    "seventeen": {
+      "file": "voice/p-seventeen.mp3",
+      "ms": 1045
+    },
+    "eighteen": {
+      "file": "voice/p-eighteen.mp3",
+      "ms": 940
+    },
+    "nineteen": {
+      "file": "voice/p-nineteen.mp3",
+      "ms": 940
+    },
+    "twenty": {
+      "file": "voice/p-twenty.mp3",
+      "ms": 888
+    },
+    "thirty": {
+      "file": "voice/p-thirty.mp3",
+      "ms": 888
+    },
+    "forty": {
+      "file": "voice/p-forty.mp3",
+      "ms": 862
+    },
+    "fifty": {
+      "file": "voice/p-fifty.mp3",
+      "ms": 940
+    },
+    "sixty": {
+      "file": "voice/p-sixty.mp3",
+      "ms": 862
+    },
+    "seventy": {
+      "file": "voice/p-seventy.mp3",
+      "ms": 940
+    },
+    "eighty": {
+      "file": "voice/p-eighty.mp3",
+      "ms": 810
+    },
+    "ninety": {
+      "file": "voice/p-ninety.mp3",
+      "ms": 888
+    },
+    "hundred": {
+      "file": "voice/p-hundred.mp3",
+      "ms": 888
+    },
+    "thousand": {
+      "file": "voice/p-thousand.mp3",
+      "ms": 940
+    },
+    "and": {
+      "file": "voice/p-and.mp3",
+      "ms": 705
+    },
+    "The": {
+      "file": "voice/p-the.mp3",
+      "ms": 627
+    },
+    "Entrance Hall": {
+      "file": "voice/p-entrance-hall.mp3",
+      "ms": 1045
+    },
+    "Front Hall": {
+      "file": "voice/p-front-hall.mp3",
+      "ms": 940
+    },
+    "Library": {
+      "file": "voice/p-library.mp3",
+      "ms": 993
+    },
+    "Study": {
+      "file": "voice/p-study.mp3",
+      "ms": 888
+    },
+    "Cellar": {
+      "file": "voice/p-cellar.mp3",
+      "ms": 862
+    },
+    "Chapel": {
+      "file": "voice/p-chapel.mp3",
+      "ms": 862
+    },
+    "Kitchen": {
+      "file": "voice/p-kitchen.mp3",
+      "ms": 888
+    },
+    "Nursery": {
+      "file": "voice/p-nursery.mp3",
+      "ms": 888
+    },
+    "Ballroom": {
+      "file": "voice/p-ballroom.mp3",
+      "ms": 993
+    },
+    "Gallery": {
+      "file": "voice/p-gallery.mp3",
+      "ms": 888
+    },
+    "Conservatory": {
+      "file": "voice/p-conservatory.mp3",
+      "ms": 1280
+    },
+    "Old": {
+      "file": "voice/p-old.mp3",
+      "ms": 679
+    },
+    "Small": {
+      "file": "voice/p-small.mp3",
+      "ms": 888
+    },
+    "Cold": {
+      "file": "voice/p-cold.mp3",
+      "ms": 810
+    },
+    "Dusty": {
+      "file": "voice/p-dusty.mp3",
+      "ms": 888
+    },
+    "Dark": {
+      "file": "voice/p-dark.mp3",
+      "ms": 862
+    },
+    "Long": {
+      "file": "voice/p-long.mp3",
+      "ms": 705
+    },
+    "Little": {
+      "file": "voice/p-little.mp3",
+      "ms": 758
+    },
+    "Something glows here.": {
+      "file": "voice/p-something-glows-here.mp3",
+      "ms": 1411
+    },
+    "There is a wardrobe to hide in.": {
+      "file": "voice/p-there-is-a-wardrobe-to-hide-in.mp3",
+      "ms": 1881
+    },
+    "A whisper:": {
+      "file": "voice/p-a-whisper.mp3",
+      "ms": 940
+    },
+    "Mabel:": {
+      "file": "voice/p-mabel.mp3",
+      "ms": 679
+    },
+    "the Silver Candle": {
+      "file": "voice/p-the-silver-candle.mp3",
+      "ms": 1358
+    },
+    "the Locket": {
+      "file": "voice/p-the-locket.mp3",
+      "ms": 1045
+    },
+    "the Planchette": {
+      "file": "voice/p-the-planchette.mp3",
+      "ms": 1228
+    },
+    "A relic": {
+      "file": "voice/p-a-relic.mp3",
+      "ms": 888
+    },
+    "Lady Vale called the spirits in this house, a hundred years ago tonight.": {
+      "file": "voice/p-lady-vale-called-the-spirits-in-this-house-a-hundred-years-ago-tonight.mp3",
+      "ms": 4232
+    },
+    "Something answered her. It was not her husband.": {
+      "file": "voice/p-something-answered-her-it-was-not-her-husband.mp3",
+      "ms": 2769
+    },
+    "She hid three relics, so no one could finish what she started.": {
+      "file": "voice/p-she-hid-three-relics-so-no-one-could-finish-what-she-started.mp3",
+      "ms": 3318
+    },
+    "Only the great bell can send it back. Find the relics, then ring it.": {
+      "file": "voice/p-only-the-great-bell-can-send-it-back-find-the-relics-then-ring-it.mp3",
+      "ms": 3553
+    },
+    "If it hears you, hide. It cannot see. It only listens.": {
+      "file": "voice/p-if-it-hears-you-hide-it-cannot-see-it-only-listens.mp3",
+      "ms": 3736
+    },
+    "Mind the books, dear. Some of them bite.": {
+      "file": "voice/p-mind-the-books-dear-some-of-them-bite.mp3",
+      "ms": 2299
+    },
+    "That clock has not told the right time since 1924.": {
+      "file": "voice/p-that-clock-has-not-told-the-right-time-since-1924.mp3",
+      "ms": 2952
+    },
+    "Ugh, the cellar. Always damp. Always dripping.": {
+      "file": "voice/p-ugh-the-cellar-always-damp-always-dripping.mp3",
+      "ms": 2664
+    },
+    "Lady Vale held the séance in here. Feel how cold it is.": {
+      "file": "voice/p-lady-vale-held-the-seance-in-here-feel-how-cold-it-is.mp3",
+      "ms": 3187
+    },
+    "I used to bake in here. Before I was, well, dead.": {
+      "file": "voice/p-i-used-to-bake-in-here-before-i-was-well-dead.mp3",
+      "ms": 3213
+    },
+    "I never liked that music box. It plays by itself.": {
+      "file": "voice/p-i-never-liked-that-music-box-it-plays-by-itself.mp3",
+      "ms": 3030
+    },
+    "I danced in here once. Nobody could see me.": {
+      "file": "voice/p-i-danced-in-here-once-nobody-could-see-me.mp3",
+      "ms": 2351
+    },
+    "Do not look at the portraits, dear. They look back.": {
+      "file": "voice/p-do-not-look-at-the-portraits-dear-they-look-back.mp3",
+      "ms": 2900
+    },
+    "Listen to that rain. It always rains in here.": {
+      "file": "voice/p-listen-to-that-rain-it-always-rains-in-here.mp3",
+      "ms": 2377
+    },
+    "The bell is calling. Now run! It knows exactly where you are!": {
+      "file": "voice/p-the-bell-is-calling-now-run-it-knows-exactly-where-you-are.mp3",
+      "ms": 4284
+    },
+    "That is three times, dear. Enough for tonight.": {
+      "file": "voice/p-that-is-three-times-dear-enough-for-tonight.mp3",
+      "ms": 2377
+    },
+    "Let me help, dear.": {
+      "file": "voice/p-let-me-help-dear.mp3",
+      "ms": 1280
+    },
+    "2 more to find, dear.": {
+      "file": "voice/p-2-more-to-find-dear.mp3",
+      "ms": 1463
+    },
+    "That's all three!": {
+      "file": "voice/p-that-s-all-three.mp3",
+      "ms": 1306
+    },
+    "The front door is sealed. The séance holds it shut. Find the relics first, dear.": {
+      "file": "voice/p-the-front-door-is-sealed-the-seance-holds-it-shut-find-the-relics-first-dear.mp3",
+      "ms": 5172
+    },
+    "To go.": {
+      "file": "voice/p-to-go.mp3",
+      "ms": 862
+    },
+    "I can feel a relic": {
+      "file": "voice/p-i-can-feel-a-relic.mp3",
+      "ms": 1358
+    },
+    "Room away. It is right here.": {
+      "file": "voice/p-room-away-it-is-right-here.mp3",
+      "ms": 1724
+    },
+    "The bell is": {
+      "file": "voice/p-the-bell-is.mp3",
+      "ms": 1097
+    },
+    "Rooms away. Turn back, quickly!": {
+      "file": "voice/p-rooms-away-turn-back-quickly.mp3",
+      "ms": 2116
+    },
+    "Oh dear. Up you get, try again.": {
+      "file": "voice/p-oh-dear-up-you-get-try-again.mp3",
+      "ms": 1959
+    },
+    "That was close, dear. Off we go again.": {
+      "file": "voice/p-that-was-close-dear-off-we-go-again.mp3",
+      "ms": 1959
+    },
+    "It only wants to frighten you. Quieter this time. Hide if you hear it coming.": {
+      "file": "voice/p-it-only-wants-to-frighten-you-quieter-this-time-hide-if-you-hear-it-coming.mp3",
+      "ms": 4467
+    },
+    "Chin up, dear. Ask me the way if you are lost.": {
+      "file": "voice/p-chin-up-dear-ask-me-the-way-if-you-are-lost.mp3",
+      "ms": 2429
+    },
+    "Hello. I am Mabel. A ghost hunts you in this house. Find three relics. Then ring the big bell in the Front Hall. Ask me if you are lost.": {
+      "file": "voice/p-hello-i-am-mabel-a-ghost-hunts-you-in-this-house-find-three-relics-then-ring-the-big-bell-in-the-front-hall-ask-me-if-yo.mp3",
+      "ms": 8464
+    },
+    "The bell is ringing. Run to it now. The ghost knows where you are.": {
+      "file": "voice/p-the-bell-is-ringing-run-to-it-now-the-ghost-knows-where-you-are.mp3",
+      "ms": 3918
+    },
+    "That is three times. That is enough for tonight.": {
+      "file": "voice/p-that-is-three-times-that-is-enough-for-tonight.mp3",
+      "ms": 2900
+    },
+    "I will help.": {
+      "file": "voice/p-i-will-help.mp3",
+      "ms": 1045
+    },
+    "Oh no. Try again.": {
+      "file": "voice/p-oh-no-try-again.mp3",
+      "ms": 1306
+    },
+    "Try again. Be quiet this time.": {
+      "file": "voice/p-try-again-be-quiet-this-time.mp3",
+      "ms": 1933
+    },
+    "Be quiet. Hide if you hear it.": {
+      "file": "voice/p-be-quiet-hide-if-you-hear-it.mp3",
+      "ms": 1776
+    },
+    "Keep going. Ask me the way.": {
+      "file": "voice/p-keep-going-ask-me-the-way.mp3",
+      "ms": 1463
+    },
+    "2 more to find.": {
+      "file": "voice/p-2-more-to-find.mp3",
+      "ms": 1228
+    },
+    "You have all three.": {
+      "file": "voice/p-you-have-all-three.mp3",
+      "ms": 1280
+    },
+    "The front door is shut. Find the relics first.": {
+      "file": "voice/p-the-front-door-is-shut-find-the-relics-first.mp3",
+      "ms": 2847
+    },
+    "A relic is": {
+      "file": "voice/p-a-relic-is.mp3",
+      "ms": 1097
+    },
+    "Rooms away. Turn back.": {
+      "file": "voice/p-rooms-away-turn-back.mp3",
+      "ms": 1515
+    },
+    "Rooms away. It is right here.": {
+      "file": "voice/p-rooms-away-it-is-right-here.mp3",
+      "ms": 1646
+    },
+    "Room away. Turn back.": {
+      "file": "voice/p-room-away-turn-back.mp3",
+      "ms": 1280
+    },
+    "Room away. Go ahead.": {
+      "file": "voice/p-room-away-go-ahead.mp3",
+      "ms": 1463
+    },
+    "Rooms away. Go ahead.": {
+      "file": "voice/p-rooms-away-go-ahead.mp3",
+      "ms": 1358
+    },
+    "Room away. Go left.": {
+      "file": "voice/p-room-away-go-left.mp3",
+      "ms": 1306
+    },
+    "Rooms away. Go left.": {
+      "file": "voice/p-rooms-away-go-left.mp3",
+      "ms": 1358
+    },
+    "Room away. Go right.": {
+      "file": "voice/p-room-away-go-right.mp3",
+      "ms": 1228
+    },
+    "Rooms away. Go right.": {
+      "file": "voice/p-rooms-away-go-right.mp3",
+      "ms": 1280
+    },
+    "Room away. Go forward.": {
+      "file": "voice/p-room-away-go-forward.mp3",
+      "ms": 1306
+    },
+    "Rooms away. Go forward.": {
+      "file": "voice/p-rooms-away-go-forward.mp3",
+      "ms": 1541
+    },
+    "Room away. It is right here, quickly!": {
+      "file": "voice/p-room-away-it-is-right-here-quickly.mp3",
+      "ms": 2064
+    },
+    "Rooms away. It is right here, quickly!": {
+      "file": "voice/p-rooms-away-it-is-right-here-quickly.mp3",
+      "ms": 1881
+    },
+    "Room away. Turn back, quickly!": {
+      "file": "voice/p-room-away-turn-back-quickly.mp3",
+      "ms": 1881
+    },
+    "Room away. Go ahead, quickly!": {
+      "file": "voice/p-room-away-go-ahead-quickly.mp3",
+      "ms": 1646
+    },
+    "Rooms away. Go ahead, quickly!": {
+      "file": "voice/p-rooms-away-go-ahead-quickly.mp3",
+      "ms": 1959
+    },
+    "Room away. Go left, quickly!": {
+      "file": "voice/p-room-away-go-left-quickly.mp3",
+      "ms": 1724
+    },
+    "Rooms away. Go left, quickly!": {
+      "file": "voice/p-rooms-away-go-left-quickly.mp3",
+      "ms": 1698
+    },
+    "Room away. Go right, quickly!": {
+      "file": "voice/p-room-away-go-right-quickly.mp3",
+      "ms": 1724
+    },
+    "Rooms away. Go right, quickly!": {
+      "file": "voice/p-rooms-away-go-right-quickly.mp3",
+      "ms": 1776
+    },
+    "Room away. Go forward, quickly!": {
+      "file": "voice/p-room-away-go-forward-quickly.mp3",
+      "ms": 1646
+    },
+    "Rooms away. Go forward, quickly!": {
+      "file": "voice/p-rooms-away-go-forward-quickly.mp3",
+      "ms": 2142
+    },
+    "It is right here": {
+      "file": "voice/p-it-is-right-here.mp3",
+      "ms": 1306
+    },
+    "Turn back": {
+      "file": "voice/p-turn-back.mp3",
+      "ms": 1097
+    },
+    "Go left": {
+      "file": "voice/p-go-left.mp3",
+      "ms": 940
+    },
+    "Go right": {
+      "file": "voice/p-go-right.mp3",
+      "ms": 993
+    },
+    "Go forward": {
+      "file": "voice/p-go-forward.mp3",
+      "ms": 1097
+    },
+    "Go ahead": {
+      "file": "voice/p-go-ahead.mp3",
+      "ms": 993
+    },
+    "room": {
+      "file": "voice/p-room.mp3",
+      "ms": 705
+    },
+    "rooms": {
+      "file": "voice/p-rooms.mp3",
+      "ms": 940
+    },
+    "more to find": {
+      "file": "voice/p-more-to-find.mp3",
+      "ms": 940
+    },
+    "Just one more": {
+      "file": "voice/p-just-one-more.mp3",
+      "ms": 1176
+    },
+    "One more": {
+      "file": "voice/p-one-more.mp3",
+      "ms": 862
+    },
+    "You search the room, dear. That was loud. You find a torn note.": {
+      "file": "voice/p-you-search-the-room-dear-that-was-loud-you-find-a-torn-note.mp3",
+      "ms": 3971
+    },
+    "You search the room, dear. That was loud. You find scuff marks in the dust. The phantom is ahead,": {
+      "file": "voice/p-you-search-the-room-dear-that-was-loud-you-find-scuff-marks-in-the-dust-the-phantom-is-ahead.mp3",
+      "ms": 6478
+    },
+    "Rooms away.": {
+      "file": "voice/p-rooms-away.mp3",
+      "ms": 1045
+    },
+    "You search the room, dear. That was loud. You find scuff marks, but they are old. The phantom is far away.": {
+      "file": "voice/p-you-search-the-room-dear-that-was-loud-you-find-scuff-marks-but-they-are-old-the-phantom-is-far-away.mp3",
+      "ms": 6609
+    },
+    "You search the room, dear. That was loud, and you find only dust.": {
+      "file": "voice/p-you-search-the-room-dear-that-was-loud-and-you-find-only-dust.mp3",
+      "ms": 3683
+    },
+    "The phantom is ahead,": {
+      "file": "voice/p-the-phantom-is-ahead.mp3",
+      "ms": 1515
+    },
+    "The phantom is behind you,": {
+      "file": "voice/p-the-phantom-is-behind-you.mp3",
+      "ms": 1593
+    },
+    "The phantom is to your left,": {
+      "file": "voice/p-the-phantom-is-to-your-left.mp3",
+      "ms": 1776
+    },
+    "The phantom is to your right,": {
+      "file": "voice/p-the-phantom-is-to-your-right.mp3",
+      "ms": 1698
+    },
+    "Quiet, dear.": {
+      "file": "voice/p-quiet-dear.mp3",
+      "ms": 1123
+    },
+    "Your steps are quiet.": {
+      "file": "voice/p-your-steps-are-quiet.mp3",
+      "ms": 1228
+    },
+    "Loud, dear.": {
+      "file": "voice/p-loud-dear.mp3",
+      "ms": 888
+    },
+    "The phantom can hear that from some way off.": {
+      "file": "voice/p-the-phantom-can-hear-that-from-some-way-off.mp3",
+      "ms": 2116
+    },
+    "Very loud, dear!": {
+      "file": "voice/p-very-loud-dear.mp3",
+      "ms": 1306
+    },
+    "The phantom can hear that from a long way off.": {
+      "file": "voice/p-the-phantom-can-hear-that-from-a-long-way-off.mp3",
+      "ms": 2377
+    },
+    "It heard that, dear. It is coming to look.": {
+      "file": "voice/p-it-heard-that-dear-it-is-coming-to-look.mp3",
+      "ms": 2247
+    },
+    "A door slams somewhere close. That was loud. The phantom may have heard it.": {
+      "file": "voice/p-a-door-slams-somewhere-close-that-was-loud-the-phantom-may-have-heard-it.mp3",
+      "ms": 4284
+    },
+    "A door closes somewhere close. That was loud. The phantom may have heard it.": {
+      "file": "voice/p-a-door-closes-somewhere-close-that-was-loud-the-phantom-may-have-heard-it.mp3",
+      "ms": 4650
+    },
+    "Chains rattle in the walls. That was loud. The phantom may have heard it.": {
+      "file": "voice/p-chains-rattle-in-the-walls-that-was-loud-the-phantom-may-have-heard-it.mp3",
+      "ms": 4467
+    },
+    "Something metal rattles in the walls. That was loud. The phantom may have heard it.": {
+      "file": "voice/p-something-metal-rattles-in-the-walls-that-was-loud-the-phantom-may-have-heard-it.mp3",
+      "ms": 4571
+    },
+    "A cold draught slips past you.": {
+      "file": "voice/p-a-cold-draught-slips-past-you.mp3",
+      "ms": 2011
+    },
+    "The walls whisper, and for a moment you know where it is.": {
+      "file": "voice/p-the-walls-whisper-and-for-a-moment-you-know-where-it-is.mp3",
+      "ms": 2900
+    },
+    "A music box starts to play, a long way off. Now you know where it is.": {
+      "file": "voice/p-a-music-box-starts-to-play-a-long-way-off-now-you-know-where-it-is.mp3",
+      "ms": 4153
+    },
+    "The lantern gutters, the light sinks, and then it steadies.": {
+      "file": "voice/p-the-lantern-gutters-the-light-sinks-and-then-it-steadies.mp3",
+      "ms": 2795
+    },
+    "A portrait on the wall watches you. Its eyes follow you across the room.": {
+      "file": "voice/p-a-portrait-on-the-wall-watches-you-its-eyes-follow-you-across-the-room.mp3",
+      "ms": 4284
+    },
+    "A portrait hangs on the wall. It looks very old.": {
+      "file": "voice/p-a-portrait-hangs-on-the-wall-it-looks-very-old.mp3",
+      "ms": 2795
+    },
+    "A clock strikes, slow and low, and loses count.": {
+      "file": "voice/p-a-clock-strikes-slow-and-low-and-loses-count.mp3",
+      "ms": 2664
+    },
+    "A cold hand rests on your shoulder, and is gone.": {
+      "file": "voice/p-a-cold-hand-rests-on-your-shoulder-and-is-gone.mp3",
+      "ms": 2534
+    },
+    "A chill touches your shoulder, and is gone.": {
+      "file": "voice/p-a-chill-touches-your-shoulder-and-is-gone.mp3",
+      "ms": 2116
+    },
+    "Something scratches inside the walls, then stops.": {
+      "file": "voice/p-something-scratches-inside-the-walls-then-stops.mp3",
+      "ms": 2664
+    },
+    "Something small scratches in the walls, then stops.": {
+      "file": "voice/p-something-small-scratches-in-the-walls-then-stops.mp3",
+      "ms": 2560
+    },
+    "Soft steps": {
+      "file": "voice/p-soft-steps.mp3",
+      "ms": 888
+    },
+    "Every noise you make is one step quieter, so the phantom hears you from less far away.": {
+      "file": "voice/p-every-noise-you-make-is-one-step-quieter-so-the-phantom-hears-you-from-less-far-away.mp3",
+      "ms": 4441
+    },
+    "Soft steps, from the Silver Candle. Every noise you make is one step quieter, so the phantom hears you from less far away.": {
+      "file": "voice/p-soft-steps-from-the-silver-candle-every-noise-you-make-is-one-step-quieter-so-the-phantom-hears-you-from-less-far-away.mp3",
+      "ms": 6896
+    },
+    "A free look": {
+      "file": "voice/p-a-free-look.mp3",
+      "ms": 1123
+    },
+    "Your first Listen and your first hint cost no turn, so the phantom does not move.": {
+      "file": "voice/p-your-first-listen-and-your-first-hint-cost-no-turn-so-the-phantom-does-not-move.mp3",
+      "ms": 4101
+    },
+    "A free look, from the Locket. Your first Listen and your first hint cost no turn, so the phantom does not move.": {
+      "file": "voice/p-a-free-look-from-the-locket-your-first-listen-and-your-first-hint-cost-no-turn-so-the-phantom-does-not-move.mp3",
+      "ms": 6531
+    },
+    "Second chance": {
+      "file": "voice/p-second-chance.mp3",
+      "ms": 1176
+    },
+    "The first time the phantom catches you does not count toward the three.": {
+      "file": "voice/p-the-first-time-the-phantom-catches-you-does-not-count-toward-the-three.mp3",
+      "ms": 3318
+    },
+    "Second chance, from the Planchette. The first time the phantom catches you does not count toward the three.": {
+      "file": "voice/p-second-chance-from-the-planchette-the-first-time-the-phantom-catches-you-does-not-count-toward-the-three.mp3",
+      "ms": 5486
+    },
+    "Perk on: Soft steps. Every noise you make is one step quieter, so the phantom hears you from less far away.": {
+      "file": "voice/p-perk-on-soft-steps-every-noise-you-make-is-one-step-quieter-so-the-phantom-hears-you-from-less-far-away.mp3",
+      "ms": 6975
+    },
+    "Perk on: A free look. Your first Listen and your first hint cost no turn, so the phantom does not move.": {
+      "file": "voice/p-perk-on-a-free-look-your-first-listen-and-your-first-hint-cost-no-turn-so-the-phantom-does-not-move.mp3",
+      "ms": 6374
+    },
+    "Perk on: Second chance. The first time the phantom catches you does not count toward the three.": {
+      "file": "voice/p-perk-on-second-chance-the-first-time-the-phantom-catches-you-does-not-count-toward-the-three.mp3",
+      "ms": 6609
+    },
+    "No perk. Start with nothing extra.": {
+      "file": "voice/p-no-perk-start-with-nothing-extra.mp3",
+      "ms": 1829
+    },
+    "Your perk paid for that.": {
+      "file": "voice/p-your-perk-paid-for-that.mp3",
+      "ms": 1358
+    },
+    "That one does not count, dear. Your perk saved you. Up you get.": {
+      "file": "voice/p-that-one-does-not-count-dear-your-perk-saved-you-up-you-get.mp3",
+      "ms": 3971
+    },
+    "You found no relics, so there is no perk for the next house. Perks come from relics.": {
+      "file": "voice/p-you-found-no-relics-so-there-is-no-perk-for-the-next-house-perks-come-from-relics.mp3",
+      "ms": 4859
+    },
+    "You found": {
+      "file": "voice/p-you-found.mp3",
+      "ms": 940
+    },
+    "Relics, so you will choose a perk for the next house first.": {
+      "file": "voice/p-relics-so-you-will-choose-a-perk-for-the-next-house-first.mp3",
+      "ms": 3213
+    },
+    "Choose one perk for the next house. There are 3 and a choice of none. Each is read out, and you can wait as long as you like. Press when you hear the one you want.": {
+      "file": "voice/p-choose-one-perk-for-the-next-house-there-are-3-and-a-choice-of-none-each-is-read-out-and-you-can-wait-as-long-as-you-lik.mp3",
+      "ms": 8751
+    },
+    "No perk. On to the next house.": {
+      "file": "voice/p-no-perk-on-to-the-next-house.mp3",
+      "ms": 2064
+    },
+    "Soft steps is chosen. It applies to the next house only.": {
+      "file": "voice/p-soft-steps-is-chosen-it-applies-to-the-next-house-only.mp3",
+      "ms": 3396
+    },
+    "A free look is chosen. It applies to the next house only.": {
+      "file": "voice/p-a-free-look-is-chosen-it-applies-to-the-next-house-only.mp3",
+      "ms": 3265
+    },
+    "Second chance is chosen. It applies to the next house only.": {
+      "file": "voice/p-second-chance-is-chosen-it-applies-to-the-next-house-only.mp3",
+      "ms": 3265
+    },
+    "Enter the house": {
+      "file": "voice/p-enter-the-house.mp3",
+      "ms": 888
+    },
+    "Hear a room": {
+      "file": "voice/p-hear-a-room.mp3",
+      "ms": 1097
+    },
+    "When you reach a room, a bell rings and its name is said. Then each way out is read from where it lies. Press as you hear the one you want.": {
+      "file": "voice/p-when-you-reach-a-room-a-bell-rings-and-its-name-is-said-then-each-way-out-is-read-from-where-it-lies-press-as-you-hear-t.mp3",
+      "ms": 7367
+    },
+    "Hear the phantom": {
+      "file": "voice/p-hear-the-phantom.mp3",
+      "ms": 1228
+    },
+    "This is the phantom's whisper. It comes from where the phantom is, and it is louder the nearer it is. It cannot see. It only listens.": {
+      "file": "voice/p-this-is-the-phantom-s-whisper-it-comes-from-where-the-phantom-is-and-it-is-louder-the-nearer-it-is-it-cannot-see-it-only.mp3",
+      "ms": 10423
+    },
+    "Hear it move": {
+      "file": "voice/p-hear-it-move.mp3",
+      "ms": 1097
+    },
+    "When it is near, you hear its feet drag each time it moves, and now and then it moans. Both come from where it is.": {
+      "file": "voice/p-when-it-is-near-you-hear-its-feet-drag-each-time-it-moves-and-now-and-then-it-moans-both-come-from-where-it-is.mp3",
+      "ms": 6060
+    },
+    "Hear it hunting": {
+      "file": "voice/p-hear-it-hunting.mp3",
+      "ms": 1176
+    },
+    "This shriek means it heard you, and is hunting you. Get far away, or hide in a wardrobe until it gives up.": {
+      "file": "voice/p-this-shriek-means-it-heard-you-and-is-hunting-you-get-far-away-or-hide-in-a-wardrobe-until-it-gives-up.mp3",
+      "ms": 6374
+    },
+    "Hear your heartbeat": {
+      "file": "voice/p-hear-your-heartbeat.mp3",
+      "ms": 1228
+    },
+    "Your heartbeat starts when the phantom is within five rooms, and races as it gets close.": {
+      "file": "voice/p-your-heartbeat-starts-when-the-phantom-is-within-five-rooms-and-races-as-it-gets-close.mp3",
+      "ms": 4441
+    },
+    "Hear a relic": {
+      "file": "voice/p-hear-a-relic.mp3",
+      "ms": 1176
+    },
+    "A relic hums from its room. Follow the hum. There are three to find.": {
+      "file": "voice/p-a-relic-hums-from-its-room-follow-the-hum-there-are-three-to-find.mp3",
+      "ms": 4702
+    },
+    "Hear the great bell": {
+      "file": "voice/p-hear-the-great-bell.mp3",
+      "ms": 1411
+    },
+    "The great bell is in the Front Hall. When you have all three relics, ring it to banish the phantom, and escape.": {
+      "file": "voice/p-the-great-bell-is-in-the-front-hall-when-you-have-all-three-relics-ring-it-to-banish-the-phantom-and-escape.mp3",
+      "ms": 5956
+    },
+    "Hear the rooms": {
+      "file": "voice/p-hear-the-rooms.mp3",
+      "ms": 1097
+    },
+    "Every room has its own sound. A clock ticks in the study. Water drips in the cellar. Listen, and you will know where you are.": {
+      "file": "voice/p-every-room-has-its-own-sound-a-clock-ticks-in-the-study-water-drips-in-the-cellar-listen-and-you-will-know-where-you-are.mp3",
+      "ms": 8385
+    },
+    "Game speed": {
+      "file": "voice/p-game-speed.mp3",
+      "ms": 862
+    },
+    "Slow": {
+      "file": "voice/p-slow.mp3",
+      "ms": 810
+    },
+    "Medium": {
+      "file": "voice/p-medium.mp3",
+      "ms": 888
+    },
+    "Fast": {
+      "file": "voice/p-fast.mp3",
+      "ms": 888
+    },
+    "Scan speed": {
+      "file": "voice/p-scan-speed.mp3",
+      "ms": 1097
+    },
+    "1.5 seconds": {
+      "file": "voice/p-1-5-seconds.mp3",
+      "ms": 1176
+    },
+    "2.2 seconds": {
+      "file": "voice/p-2-2-seconds.mp3",
+      "ms": 1097
+    },
+    "3 seconds": {
+      "file": "voice/p-3-seconds.mp3",
+      "ms": 810
+    },
+    "4.5 seconds": {
+      "file": "voice/p-4-5-seconds.mp3",
+      "ms": 1123
+    },
+    "6.5 seconds": {
+      "file": "voice/p-6-5-seconds.mp3",
+      "ms": 1097
+    },
+    "Voice": {
+      "file": "voice/p-voice.mp3",
+      "ms": 862
+    },
+    "On": {
+      "file": "voice/p-on.mp3",
+      "ms": 627
+    },
+    "Off, for screen readers": {
+      "file": "voice/p-off-for-screen-readers.mp3",
+      "ms": 1541
+    },
+    "Picture": {
+      "file": "voice/p-picture.mp3",
+      "ms": 888
+    },
+    "Off, play by sound": {
+      "file": "voice/p-off-play-by-sound.mp3",
+      "ms": 1123
+    },
+    "Music": {
+      "file": "voice/p-music.mp3",
+      "ms": 862
+    },
+    "Full": {
+      "file": "voice/p-full.mp3",
+      "ms": 758
+    },
+    "Normal": {
+      "file": "voice/p-normal.mp3",
+      "ms": 940
+    },
+    "Quiet": {
+      "file": "voice/p-quiet.mp3",
+      "ms": 862
+    },
+    "Off": {
+      "file": "voice/p-off.mp3",
+      "ms": 679
+    },
+    "Cue volume": {
+      "file": "voice/p-cue-volume.mp3",
+      "ms": 1176
+    },
+    "Speech volume": {
+      "file": "voice/p-speech-volume.mp3",
+      "ms": 1228
+    },
+    "Text size": {
+      "file": "voice/p-text-size.mp3",
+      "ms": 1123
+    },
+    "Large": {
+      "file": "voice/p-large.mp3",
+      "ms": 810
+    },
+    "Largest": {
+      "file": "voice/p-largest.mp3",
+      "ms": 940
+    },
+    "Contrast": {
+      "file": "voice/p-contrast.mp3",
+      "ms": 810
+    },
+    "High": {
+      "file": "voice/p-high.mp3",
+      "ms": 758
+    },
+    "Colours": {
+      "file": "voice/p-colours.mp3",
+      "ms": 888
+    },
+    "Colour-blind safe": {
+      "file": "voice/p-colour-blind-safe.mp3",
+      "ms": 1463
+    },
+    "Motion": {
+      "file": "voice/p-motion.mp3",
+      "ms": 888
+    },
+    "Reduced": {
+      "file": "voice/p-reduced.mp3",
+      "ms": 940
+    },
+    "Screen shake": {
+      "file": "voice/p-screen-shake.mp3",
+      "ms": 1228
+    },
+    "Gentle, a small bump on the beat": {
+      "file": "voice/p-gentle-a-small-bump-on-the-beat.mp3",
+      "ms": 2116
+    },
+    "Full, a bigger bump, most in boss fights": {
+      "file": "voice/p-full-a-bigger-bump-most-in-boss-fights.mp3",
+      "ms": 2560
+    },
+    "Gamepad rumble": {
+      "file": "voice/p-gamepad-rumble.mp3",
+      "ms": 1358
+    },
+    "On, a light buzz on each bar": {
+      "file": "voice/p-on-a-light-buzz-on-each-bar.mp3",
+      "ms": 1933
+    },
+    "Announcements": {
+      "file": "voice/p-announcements.mp3",
+      "ms": 1228
+    },
+    "Detailed, every little thing": {
+      "file": "voice/p-detailed-every-little-thing.mp3",
+      "ms": 1724
+    },
+    "Minimal, only what matters now": {
+      "file": "voice/p-minimal-only-what-matters-now.mp3",
+      "ms": 1829
+    },
+    "Coach": {
+      "file": "voice/p-coach.mp3",
+      "ms": 862
+    },
+    "1 second early": {
+      "file": "voice/p-1-second-early.mp3",
+      "ms": 1228
+    },
+    "2 seconds early": {
+      "file": "voice/p-2-seconds-early.mp3",
+      "ms": 1176
+    },
+    "3 seconds early": {
+      "file": "voice/p-3-seconds-early.mp3",
+      "ms": 1280
+    },
+    "Voice speed": {
+      "file": "voice/p-voice-speed.mp3",
+      "ms": 1097
+    },
+    "Half speed. Countdown words stay quicker": {
+      "file": "voice/p-half-speed-countdown-words-stay-quicker.mp3",
+      "ms": 2142
+    },
+    "Three quarters. Countdown words stay quicker": {
+      "file": "voice/p-three-quarters-countdown-words-stay-quicker.mp3",
+      "ms": 2717
+    },
+    "A quarter faster": {
+      "file": "voice/p-a-quarter-faster.mp3",
+      "ms": 1358
+    },
+    "One and a half times": {
+      "file": "voice/p-one-and-a-half-times.mp3",
+      "ms": 1228
+    },
+    "Twice as fast": {
+      "file": "voice/p-twice-as-fast.mp3",
+      "ms": 1097
+    },
+    "Controls": {
+      "file": "voice/p-controls.mp3",
+      "ms": 758
+    },
+    "Direct: arrows, WASD, the d-pad or a tap": {
+      "file": "voice/p-direct-arrows-wasd-the-d-pad-or-a-tap.mp3",
+      "ms": 3213
+    },
+    "One button, scanning: every choice is lit and said in turn": {
+      "file": "voice/p-one-button-scanning-every-choice-is-lit-and-said-in-turn.mp3",
+      "ms": 3030
+    },
+    "Keep it simple": {
+      "file": "voice/p-keep-it-simple.mp3",
+      "ms": 1176
+    },
+    "On: one thing at a time, plain words": {
+      "file": "voice/p-on-one-thing-at-a-time-plain-words.mp3",
+      "ms": 2377
+    },
+    "Gentle scares": {
+      "file": "voice/p-gentle-scares.mp3",
+      "ms": 1045
+    },
+    "On: no sudden loud sounds, no sudden flashes": {
+      "file": "voice/p-on-no-sudden-loud-sounds-no-sudden-flashes.mp3",
+      "ms": 2482
+    },
+    "Sound": {
+      "file": "voice/p-sound.mp3",
+      "ms": 888
+    },
+    "Stereo": {
+      "file": "voice/p-stereo.mp3",
+      "ms": 888
+    },
+    "Mono": {
+      "file": "voice/p-mono.mp3",
+      "ms": 810
+    },
+    "Gameplay": {
+      "file": "voice/p-gameplay.mp3",
+      "ms": 993
+    },
+    "Audio": {
+      "file": "voice/p-audio.mp3",
+      "ms": 810
+    },
+    "Display": {
+      "file": "voice/p-display.mp3",
+      "ms": 940
+    },
+    "Accessibility": {
+      "file": "voice/p-accessibility.mp3",
+      "ms": 1280
+    },
+    "Data": {
+      "file": "voice/p-data.mp3",
+      "ms": 862
+    },
+    "Welcome. How would you like to play?": {
+      "file": "voice/p-welcome-how-would-you-like-to-play.mp3",
+      "ms": 2351
+    },
+    "Just play": {
+      "file": "voice/p-just-play.mp3",
+      "ms": 940
+    },
+    "Arrow keys, W A S D, the d-pad or a tap. Everything is on.": {
+      "file": "voice/p-arrow-keys-w-a-s-d-the-d-pad-or-a-tap-everything-is-on.mp3",
+      "ms": 3605
+    },
+    "Play by sound": {
+      "file": "voice/p-play-by-sound.mp3",
+      "ms": 993
+    },
+    "One button. The voice says everything. Headphones help.": {
+      "file": "voice/p-one-button-the-voice-says-everything-headphones-help.mp3",
+      "ms": 3370
+    },
+    "Play by sight": {
+      "file": "voice/p-play-by-sight.mp3",
+      "ms": 1176
+    },
+    "Arrow keys, and a marker for every sound. Large subtitles.": {
+      "file": "voice/p-arrow-keys-and-a-marker-for-every-sound-large-subtitles.mp3",
+      "ms": 3605
+    },
+    "One button (scanning)": {
+      "file": "voice/p-one-button-scanning.mp3",
+      "ms": 1411
+    },
+    "One button. Every choice is lit and said in turn.": {
+      "file": "voice/p-one-button-every-choice-is-lit-and-said-in-turn.mp3",
+      "ms": 3082
+    },
+    "More time": {
+      "file": "voice/p-more-time.mp3",
+      "ms": 1045
+    },
+    "Slow speed, and slower scanning.": {
+      "file": "voice/p-slow-speed-and-slower-scanning.mp3",
+      "ms": 1881
+    },
+    "More settings": {
+      "file": "voice/p-more-settings.mp3",
+      "ms": 1228
+    },
+    "Sound guide": {
+      "file": "voice/p-sound-guide.mp3",
+      "ms": 1097
+    },
+    "Settings": {
+      "file": "voice/p-settings.mp3",
+      "ms": 1097
+    },
+    "Credits": {
+      "file": "voice/p-credits.mp3",
+      "ms": 993
+    },
+    "Paused": {
+      "file": "voice/p-paused.mp3",
+      "ms": 888
+    },
+    "Resume": {
+      "file": "voice/p-resume.mp3",
+      "ms": 940
+    },
+    "Quit to the title": {
+      "file": "voice/p-quit-to-the-title.mp3",
+      "ms": 1411
+    },
+    "Back": {
+      "file": "voice/p-back.mp3",
+      "ms": 862
+    },
+    "Say that again": {
+      "file": "voice/p-say-that-again.mp3",
+      "ms": 1228
+    },
+    "Where am I? What next?": {
+      "file": "voice/p-where-am-i-what-next.mp3",
+      "ms": 1515
+    },
+    "Séance Escape": {
+      "file": "voice/p-seance-escape.mp3",
+      "ms": 1097
+    },
+    "House size": {
+      "file": "voice/p-house-size.mp3",
+      "ms": 993
+    },
+    "Small: a shorter run": {
+      "file": "voice/p-small-a-shorter-run.mp3",
+      "ms": 1463
+    },
+    "Medium: 5 to 8 minutes": {
+      "file": "voice/p-medium-5-to-8-minutes.mp3",
+      "ms": 1724
+    },
+    "Large: a longer run": {
+      "file": "voice/p-large-a-longer-run.mp3",
+      "ms": 1515
+    },
+    "Fright": {
+      "file": "voice/p-fright.mp3",
+      "ms": 758
+    },
+    "Full, jump scares": {
+      "file": "voice/p-full-jump-scares.mp3",
+      "ms": 1280
+    },
+    "Gentle, softer scares": {
+      "file": "voice/p-gentle-softer-scares.mp3",
+      "ms": 1358
+    },
+    "Off, no jump scares": {
+      "file": "voice/p-off-no-jump-scares.mp3",
+      "ms": 1123
+    },
+    "Catches end a run": {
+      "file": "voice/p-catches-end-a-run.mp3",
+      "ms": 1358
+    },
+    "On: three catches end a run": {
+      "file": "voice/p-on-three-catches-end-a-run.mp3",
+      "ms": 1881
+    },
+    "Off: no limit": {
+      "file": "voice/p-off-no-limit.mp3",
+      "ms": 1228
+    },
+    "House number": {
+      "file": "voice/p-house-number.mp3",
+      "ms": 1097
+    },
+    "Another, set in the address or the number box": {
+      "file": "voice/p-another-set-in-the-address-or-the-number-box.mp3",
+      "ms": 2429
+    },
+    "Voice for the lines": {
+      "file": "voice/p-voice-for-the-lines.mp3",
+      "ms": 1176
+    },
+    "Best natural voice, automatic": {
+      "file": "voice/p-best-natural-voice-automatic.mp3",
+      "ms": 1776
+    },
+    "The sound guide. Choose a sound to hear it, or choose Enter the house.": {
+      "file": "voice/p-the-sound-guide-choose-a-sound-to-hear-it-or-choose-enter-the-house.mp3",
+      "ms": 3736
+    },
+    "Come along, dear. The house is waiting.": {
+      "file": "voice/p-come-along-dear-the-house-is-waiting.mp3",
+      "ms": 1933
+    },
+    "Let me teach your ears, dear.": {
+      "file": "voice/p-let-me-teach-your-ears-dear.mp3",
+      "ms": 1515
+    },
+    "Let me tidy the house for you.": {
+      "file": "voice/p-let-me-tidy-the-house-for-you.mp3",
+      "ms": 1463
+    },
+    "The people who made this house.": {
+      "file": "voice/p-the-people-who-made-this-house.mp3",
+      "ms": 1724
+    },
+    "Back to it, dear.": {
+      "file": "voice/p-back-to-it-dear.mp3",
+      "ms": 1280
+    },
+    "We can haunt another night.": {
+      "file": "voice/p-we-can-haunt-another-night.mp3",
+      "ms": 1541
+    },
+    "I will keep a note of your steps.": {
+      "file": "voice/p-i-will-keep-a-note-of-your-steps.mp3",
+      "ms": 1881
+    },
+    "How the house plays, and how much I help.": {
+      "file": "voice/p-how-the-house-plays-and-how-much-i-help.mp3",
+      "ms": 2142
+    },
+    "What you hear, and how softly I speak.": {
+      "file": "voice/p-what-you-hear-and-how-softly-i-speak.mp3",
+      "ms": 2116
+    },
+    "What you see in the house.": {
+      "file": "voice/p-what-you-see-in-the-house.mp3",
+      "ms": 1306
+    },
+    "The ways I can walk beside you.": {
+      "file": "voice/p-the-ways-i-can-walk-beside-you.mp3",
+      "ms": 1829
+    },
+    "Your steps, kept safe.": {
+      "file": "voice/p-your-steps-kept-safe.mp3",
+      "ms": 1411
+    },
+    "Walk with me, dear. The ways out will glow.": {
+      "file": "voice/p-walk-with-me-dear-the-ways-out-will-glow.mp3",
+      "ms": 2194
+    },
+    "Close your eyes, dear. I will tell you everything.": {
+      "file": "voice/p-close-your-eyes-dear-i-will-tell-you-everything.mp3",
+      "ms": 2900
+    },
+    "I will point out every sound you hear.": {
+      "file": "voice/p-i-will-point-out-every-sound-you-hear.mp3",
+      "ms": 2064
+    },
+    "One press is all we need, dear.": {
+      "file": "voice/p-one-press-is-all-we-need-dear.mp3",
+      "ms": 1724
+    },
+    "The house will wait for us.": {
+      "file": "voice/p-the-house-will-wait-for-us.mp3",
+      "ms": 1541
+    },
+    "Every little knob, if you like.": {
+      "file": "voice/p-every-little-knob-if-you-like.mp3",
+      "ms": 1593
+    },
+    "I will say it once more, dear.": {
+      "file": "voice/p-i-will-say-it-once-more-dear.mp3",
+      "ms": 1515
+    },
+    "Let me tell you where we stand.": {
+      "file": "voice/p-let-me-tell-you-where-we-stand.mp3",
+      "ms": 1724
+    },
+    "How fast the house moves around you.": {
+      "file": "voice/p-how-fast-the-house-moves-around-you.mp3",
+      "ms": 1959
+    },
+    "How long I wait on each choice, dear.": {
+      "file": "voice/p-how-long-i-wait-on-each-choice-dear.mp3",
+      "ms": 1933
+    },
+    "You will hear me, dear.": {
+      "file": "voice/p-you-will-hear-me-dear.mp3",
+      "ms": 1176
+    },
+    "I will keep quiet. Your screen reader can read for us.": {
+      "file": "voice/p-i-will-keep-quiet-your-screen-reader-can-read-for-us.mp3",
+      "ms": 2900
+    },
+    "You will see the house.": {
+      "file": "voice/p-you-will-see-the-house.mp3",
+      "ms": 1176
+    },
+    "Then we go by ear, dear.": {
+      "file": "voice/p-then-we-go-by-ear-dear.mp3",
+      "ms": 1280
+    },
+    "Mind the phantom, dear. It can hear that.": {
+      "file": "voice/p-mind-the-phantom-dear-it-can-hear-that.mp3",
+      "ms": 2142
+    },
+    "A music box for the house.": {
+      "file": "voice/p-a-music-box-for-the-house.mp3",
+      "ms": 1515
+    },
+    "Softly now.": {
+      "file": "voice/p-softly-now.mp3",
+      "ms": 1123
+    },
+    "Just the house, then, and me.": {
+      "file": "voice/p-just-the-house-then-and-me.mp3",
+      "ms": 1698
+    },
+    "The sounds that tell you things, dear.": {
+      "file": "voice/p-the-sounds-that-tell-you-things-dear.mp3",
+      "ms": 1933
+    },
+    "I will speak up.": {
+      "file": "voice/p-i-will-speak-up.mp3",
+      "ms": 1228
+    },
+    "An easy voice.": {
+      "file": "voice/p-an-easy-voice.mp3",
+      "ms": 1045
+    },
+    "I will whisper.": {
+      "file": "voice/p-i-will-whisper.mp3",
+      "ms": 1176
+    },
+    "I will say nothing, dear. The words are still written.": {
+      "file": "voice/p-i-will-say-nothing-dear-the-words-are-still-written.mp3",
+      "ms": 2717
+    },
+    "The size of the words on the screen.": {
+      "file": "voice/p-the-size-of-the-words-on-the-screen.mp3",
+      "ms": 1933
+    },
+    "How the house is lit.": {
+      "file": "voice/p-how-the-house-is-lit.mp3",
+      "ms": 1411
+    },
+    "Colours that never blur together.": {
+      "file": "voice/p-colours-that-never-blur-together.mp3",
+      "ms": 1881
+    },
+    "The house sways a little.": {
+      "file": "voice/p-the-house-sways-a-little.mp3",
+      "ms": 1593
+    },
+    "The house holds still. Nothing flashes, dear.": {
+      "file": "voice/p-the-house-holds-still-nothing-flashes-dear.mp3",
+      "ms": 2482
+    },
+    "How the house bumps on the beat.": {
+      "file": "voice/p-how-the-house-bumps-on-the-beat.mp3",
+      "ms": 1724
+    },
+    "A little buzz in your hands.": {
+      "file": "voice/p-a-little-buzz-in-your-hands.mp3",
+      "ms": 1515
+    },
+    "How much I say while we walk.": {
+      "file": "voice/p-how-much-i-say-while-we-walk.mp3",
+      "ms": 1646
+    },
+    "My usual pace.": {
+      "file": "voice/p-my-usual-pace.mp3",
+      "ms": 1306
+    },
+    "How fast I talk, dear.": {
+      "file": "voice/p-how-fast-i-talk-dear.mp3",
+      "ms": 1411
+    },
+    "How you tell me where to go.": {
+      "file": "voice/p-how-you-tell-me-where-to-go.mp3",
+      "ms": 1358
+    },
+    "The house as it is.": {
+      "file": "voice/p-the-house-as-it-is.mp3",
+      "ms": 1306
+    },
+    "One thing at a time, in plain words.": {
+      "file": "voice/p-one-thing-at-a-time-in-plain-words.mp3",
+      "ms": 1959
+    },
+    "No sudden loud sounds, and no sudden flashes, dear.": {
+      "file": "voice/p-no-sudden-loud-sounds-and-no-sudden-flashes-dear.mp3",
+      "ms": 2847
+    },
+    "Sounds come from where they are.": {
+      "file": "voice/p-sounds-come-from-where-they-are.mp3",
+      "ms": 1646
+    },
+    "Every sound in the middle.": {
+      "file": "voice/p-every-sound-in-the-middle.mp3",
+      "ms": 1541
+    },
+    "How big a house to haunt.": {
+      "file": "voice/p-how-big-a-house-to-haunt.mp3",
+      "ms": 1306
+    },
+    "The house will try to scare you, dear.": {
+      "file": "voice/p-the-house-will-try-to-scare-you-dear.mp3",
+      "ms": 1959
+    },
+    "The house will be kinder.": {
+      "file": "voice/p-the-house-will-be-kinder.mp3",
+      "ms": 1515
+    },
+    "No jump scares at all.": {
+      "file": "voice/p-no-jump-scares-at-all.mp3",
+      "ms": 1411
+    },
+    "Three catches and the house lets us go.": {
+      "file": "voice/p-three-catches-and-the-house-lets-us-go.mp3",
+      "ms": 2116
+    },
+    "No limit. The phantom is patient.": {
+      "file": "voice/p-no-limit-the-phantom-is-patient.mp3",
+      "ms": 1881
+    },
+    "Which house to enter.": {
+      "file": "voice/p-which-house-to-enter.mp3",
+      "ms": 1411
+    },
+    "Which voice says the lines.": {
+      "file": "voice/p-which-voice-says-the-lines.mp3",
+      "ms": 1515
     }
   },
   "grunts": {}
