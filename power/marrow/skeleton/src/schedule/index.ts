@@ -80,7 +80,24 @@ export function levelEvents(level: Level, timingOverrides: Partial<Timing> = {})
       events.push({
         type: EVENT_TYPES.atmosphere,
         at,
-        data: { bar, tension, span: BAR_SECONDS, quiet, pulse, ...(part ? { energy: part.energy, part: part.name } : {}) },
+        data: {
+          bar,
+          tension,
+          span: BAR_SECONDS,
+          quiet,
+          pulse,
+          ...(part
+            ? {
+                energy: part.energy,
+                part: part.name,
+                // Where the bar sits in its part, and how loud the parts either side are, so the music can build into a drop.
+                partBar: Math.max(0, Math.floor((at + BAR_SECONDS / 2 - part.from) / BAR_SECONDS)),
+                partBars: Math.max(1, Math.round((part.to - part.from) / BAR_SECONDS)),
+                prevEnergy: level.sections?.[(level.sections?.indexOf(part) ?? 0) - 1]?.energy ?? 0,
+                nextEnergy: level.sections?.[(level.sections?.indexOf(part) ?? 0) + 1]?.energy ?? 0,
+              }
+            : {}),
+        },
       });
     }
   }

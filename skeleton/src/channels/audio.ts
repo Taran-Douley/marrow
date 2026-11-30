@@ -307,6 +307,10 @@ export function worldSound(
             ...(dataNumber(event, 'streak') !== undefined ? { streak: dataNumber(event, 'streak')! } : {}),
             ...(dataNumber(event, 'phase') !== undefined ? { phase: dataNumber(event, 'phase')! } : {}),
             ...(dataNumber(event, 'phaseBar') !== undefined ? { phaseBar: dataNumber(event, 'phaseBar')! } : {}),
+            ...(dataNumber(event, 'partBar') !== undefined ? { partBar: dataNumber(event, 'partBar')! } : {}),
+            ...(dataNumber(event, 'partBars') !== undefined ? { partBars: dataNumber(event, 'partBars')! } : {}),
+            ...(dataNumber(event, 'nextEnergy') !== undefined ? { nextEnergy: dataNumber(event, 'nextEnergy')! } : {}),
+            ...(dataNumber(event, 'prevEnergy') !== undefined ? { prevEnergy: dataNumber(event, 'prevEnergy')! } : {}),
           }),
         );
       }

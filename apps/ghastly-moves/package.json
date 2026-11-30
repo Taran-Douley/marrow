@@ -13,6 +13,7 @@
     "report": "vitest run test/report.test.ts -u",
     "proof-report": "vitest run test/proof-report.test.ts -u",
     "quality": "vitest run test/quality.test.ts -u",
+    "music-demo": "node scripts/music-demo.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

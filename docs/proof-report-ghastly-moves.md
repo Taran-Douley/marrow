@@ -4,7 +4,7 @@ Made by a test, never by hand. `npm run proof-report --workspace apps/ghastly-mo
 
 **2800 of 2800 generated levels passed every property.** The game refuses to serve any level that does not.
 
-Properties checked: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15, 16, 19, 20, 21, 22, 23, 24, 25, 26, 27, 101, 103, 104.
+Properties checked: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15, 16, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 101, 103, 104.
 
 Every level is also proved with speech at voice speeds 0.5x, 1x and 2x (property 26), and the same 2800 seeds made for a Keep it simple player ask one thing at a time at every speed (property 24): 8400 of 8400 levels. With Gentle scares on, a sample level of each stage and every event rise no more than 12 dB in 200 ms (property 27). Every pair of characters differs in two ways or more (property 25).
 

@@ -62,7 +62,7 @@ import {
   type Far,
   type Progress,
 } from './progress';
-import { HEIGHT, WIDTH, drawScene, type BossState } from './scene';
+import { HEIGHT, WIDTH, bumpAt, drawScene, type BossState } from './scene';
 import { STAGES, needed, stageById, type Stage } from './stages';
 
 function element<T extends HTMLElement>(id: string): T {
@@ -1152,6 +1152,22 @@ function sendTells(t: number): void {
   }
 }
 
+/** A light rumble on a connected gamepad on the first beat of each bar. Off by default; it follows the screen shake setting. */
+let rumbled = false;
+function rumbleOnBar(now: number): void {
+  if (!profile.rumble || profile.screenShake === 'off' || profile.reducedMotion || mode !== 'playing' || paused || !lastSnapshot) return;
+  const bump = bumpAt(kit, profile, { snapshot: lastSnapshot, level, nowMs: now, falling, title: '', boss }, lastSnapshot.t);
+  const hit = bump.barStart && bump.y > 0.5;
+  if (hit && !rumbled) {
+    const strength = boss ? 0.35 : 0.18;
+    for (const pad of navigator.getGamepads?.() ?? []) {
+      const actuator = (pad as (Gamepad & { vibrationActuator?: { playEffect(kind: string, params: object): unknown } }) | null)?.vibrationActuator;
+      void actuator?.playEffect('dual-rumble', { duration: 90, strongMagnitude: strength, weakMagnitude: strength / 2 });
+    }
+  }
+  rumbled = hit;
+}
+
 function frame(): void {
   adapter.poll();
   adapter.duckMusic(adapter.speaking()); // the music steps back while a line is spoken
@@ -1176,6 +1192,7 @@ function frame(): void {
     if (mode === 'menu') menus.tick(now);
   }
   helpTick(now);
+  rumbleOnBar(now);
   if (profile.picture) {
     shell.begin(ctx!); // draw in 960 by 540; the shell scales it to the screen's pixels
     if (mode === 'playing') {

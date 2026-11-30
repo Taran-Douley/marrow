@@ -30,6 +30,7 @@ import {
   themesHaveContrast,
   songProperties,
   pulsesGentle,
+  shakeGentle,
   retryInTime,
   type ProofProperty,
   type ProofResult,
@@ -420,7 +421,7 @@ export function createKit(config: KitConfig = {}): Kit {
         results.push(worst ?? still);
       }
       // A song gives the picture a beat to pulse on: gently, once a beat, never when motion is reduced.
-      if (song) results.push(pulsesGentle([timing.beat], timing, `Tempo ${timing.beat} s`));
+      if (song) results.push(pulsesGentle([timing.beat], timing, `Tempo ${timing.beat} s`), shakeGentle([timing.beat], timing, `Tempo ${timing.beat} s`));
       results.push(this.proveEvents(profile), themesHaveContrast(), noHoldOrChord());
       // Who speaks is clear (25), and what a scare does is gentle (27).
       results.push(this.proveCharacters(), this.proveGentle(sample, profile, undefined, 'fast'));

@@ -243,6 +243,10 @@ async function loadGames(root) {
 async function main() {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const opts = parseArgs(process.argv.slice(2));
+  // The ElevenLabs CLI (`onboard init`) writes the key to .env at the repo root, which git ignores.
+  // Load it before reading the key, unless the environment already has one. Never printed.
+  const envFile = join(root, '.env');
+  if (!process.env.ELEVENLABS_API_KEY && existsSync(envFile)) process.loadEnvFile(envFile);
   const apiKey = process.env.ELEVENLABS_API_KEY;
   const dry = opts.dryRun || !apiKey;
   const games = await loadGames(root);

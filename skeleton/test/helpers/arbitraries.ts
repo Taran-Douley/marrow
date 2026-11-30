@@ -29,6 +29,8 @@ export const profileArb: fc.Arbitrary<Profile> = fc.record({
   simple: fc.boolean(),
   controls: fc.constantFrom('direct', 'scan'),
   gentleScares: fc.boolean(),
+  screenShake: fc.constantFrom('off', 'gentle', 'full'),
+  rumble: fc.boolean(),
 });
 
 /** Seeds for the level generator. */

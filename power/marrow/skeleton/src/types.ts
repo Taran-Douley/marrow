@@ -74,7 +74,20 @@ export type Instrument =
   | 'organ'
   | 'bell'
   | 'gong'
-  | 'riser';
+  | 'riser'
+  // Electronic music: supersaw and chip leads, wobble and reese bass, an 808 kick, a punchy snare and clap, an open hat,
+  // an impact, a rising saw and a falling sweep for the drop.
+  | 'supersaw'
+  | 'chip'
+  | 'wobble'
+  | 'reese'
+  | 'kick808'
+  | 'snap'
+  | 'clap'
+  | 'ohat'
+  | 'impact'
+  | 'sawriser'
+  | 'downlifter';
 
 /** Optional shaping for a sound. Without it, a sound is a short plain beep. */
 export interface SoundShape {
@@ -104,6 +117,17 @@ export interface SoundShape {
   wobbleHz?: number;
   /** How far the wobble goes, as a share of the pitch: 0.03 is a little, 0.1 is a moan. */
   wobble?: number;
+  /** Supersaw: how many detuned saws, 3 to 7. Default 5. */
+  unison?: number;
+  /** Chip: the duty cycle of the pulse wave, 0.1 to 0.5. Default 0.5 (a square). */
+  duty?: number;
+  /**
+   * Sidechain pump, on a kick: the share the rest of the music is ducked by on this hit, 0 to 0.6 (never past 8 dB, so a
+   * gentle-scares player never gets a jump of more than 12 dB in 200 ms), coming back over about 0.2 s.
+   */
+  pump?: number;
+  /** Grit on a kick: 0 to 1, a harder, brighter edge (a hardstyle kick). */
+  grit?: number;
 }
 
 /** How a spoken line sounds, where the voice allows it. 1 is normal for both. */
@@ -270,7 +294,17 @@ export interface Profile {
    * the player is taken away: the words and captions stay. On by default when `simple` is turned on.
    */
   gentleScares: boolean;
+  /**
+   * How much the screen moves with the beat (a short camera bump on each kick). 'off' is still, 'gentle' a few
+   * pixels, 'full' a little more (and more again in a boss fight). Reduced motion turns it off whatever this says.
+   */
+  screenShake: ScreenShake;
+  /** A light rumble on a gamepad on the first beat of each bar, following screenShake. Off by default. */
+  rumble: boolean;
 }
+
+export type ScreenShake = 'off' | 'gentle' | 'full';
+export const SCREEN_SHAKES: readonly ScreenShake[] = ['off', 'gentle', 'full'];
 
 export type ProfilePatch = Partial<Omit<Profile, 'volume' | 'channels'>> & {
   volume?: Partial<Volumes>;

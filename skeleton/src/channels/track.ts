@@ -77,7 +77,42 @@ export interface TrackSpec {
    * A second phase (a boss halfway down): the same grid and timing, but the key lifts by `lift`
    * semitones, and any layer given here replaces the first phase's.
    */
-  phase2?: { lift?: number; kick?: readonly string[]; snare?: readonly string[]; shaker?: readonly string[]; hat?: readonly string[] };
+  phase2?: { lift?: number; kick?: readonly string[]; snare?: readonly string[]; shaker?: readonly string[]; hat?: readonly string[]; clap?: readonly string[]; ohat?: readonly string[] };
+
+  // ---- Electronic music. All optional: a track without them plays exactly as before. ----
+
+  /** The kick: `kick808` is a long 808 glide (`kickHz` down to `kickTo`, `kickSlots` long), `kickGrit` 0 to 1 hardens it. */
+  kickVoice?: 'kick' | 'kick808';
+  kickHz?: number;
+  kickTo?: number;
+  kickSlots?: number;
+  kickGrit?: number;
+  /** The snare voice: the brushed `snare`, a punchy `snap`, or a `clap`. */
+  snareVoice?: 'snare' | 'snap' | 'clap';
+  /** An extra clap layer and an open hat, as hits like the kick. */
+  clap?: readonly string[];
+  ohat?: readonly string[];
+  /** Sidechain pump: the share (0 to 0.6) the rest of the music ducks by on every kick. */
+  pump?: number;
+  /** The lead: `melodyVoice` can be `supersaw` (`leadUnison` 3 to 7 saws) or `chip` (`leadDuty` 0.1 to 0.5); `leadFilterHz` brightens it. */
+  leadUnison?: number;
+  leadDuty?: number;
+  leadFilterHz?: number;
+  /** The bass: `bassVoice` can be `wobble` (an LFO of `bassWobbleSlots` slots a cycle) or `reese`; `bassFilterHz` is its cut-off. */
+  bassWobbleSlots?: number;
+  bassFilterHz?: number;
+  /** An arpeggio (bars of 8 slots like the melody) on `arpVoice` (default `chip`). It joins with the pluck stem. */
+  arp?: readonly string[];
+  arpVoice?: Instrument;
+  arpDuty?: number;
+  /** The chord's voice (`pad` by default, or `supersaw` stabs), and a gate: hits where the chord is struck again, short, instead of held. */
+  chordVoice?: Instrument;
+  chordGate?: readonly string[];
+  /**
+   * The build and the drop: a noise riser with a rising saw and a snare roll in the last bars before a busy part, and
+   * an impact and a falling sweep on the first beat of the drop. Needs a song, which says where the parts start.
+   */
+  build?: { bars?: number; impactHz?: number };
 }
 
 export interface DoomSpec {
@@ -128,6 +163,12 @@ export const TRACK_LEVELS = {
     doomCluster: 0.07,
     doomBell: 0.2,
     doomRiser: 0.16,
+    // Electronic layers.
+    arp: 0.16,
+    clap: 0.2,
+    ohat: 0.08,
+    build: 0.16,
+    impact: 0.3,
   },
   // Under a cue the new layers stay inside what is left of the 6 dB rule (see the test that adds them up).
   // The doom layer is silent under a cue, so nothing of it ever sits on a countdown.
@@ -149,6 +190,11 @@ export const TRACK_LEVELS = {
     doomCluster: 0,
     doomBell: 0,
     doomRiser: 0,
+    arp: 0,
+    clap: 0.004,
+    ohat: 0.003,
+    build: 0,
+    impact: 0,
   },
 } as const;
 /** The share of a layer that plays before the streak builds the band (the layers are all there from the first bar). */
@@ -204,7 +250,21 @@ export function validateTrack(spec: TrackSpec): void {
     ['phase2 snare', spec.phase2?.snare, HITS],
     ['phase2 shaker', spec.phase2?.shaker, HITS],
     ['phase2 hat', spec.phase2?.hat, HITS],
+    ['clap', spec.clap, HITS],
+    ['ohat', spec.ohat, HITS],
+    ['phase2 clap', spec.phase2?.clap, HITS],
+    ['phase2 ohat', spec.phase2?.ohat, HITS],
+    ['chordGate', spec.chordGate, HITS],
+    ['arp', spec.arp, NOTE],
   ];
+  if (spec.pump !== undefined && !(spec.pump >= 0 && spec.pump <= 0.6)) throw new Error(`${where}: pump must be from 0 to 0.6.`);
+  if (spec.leadUnison !== undefined && !(Number.isInteger(spec.leadUnison) && spec.leadUnison >= 3 && spec.leadUnison <= 7)) throw new Error(`${where}: leadUnison must be a whole number from 3 to 7.`);
+  for (const duty of [spec.leadDuty, spec.arpDuty]) {
+    if (duty !== undefined && !(duty >= 0.1 && duty <= 0.5)) throw new Error(`${where}: a duty cycle must be from 0.1 to 0.5.`);
+  }
+  if (spec.bassWobbleSlots !== undefined && !(spec.bassWobbleSlots >= 1 && spec.bassWobbleSlots <= 16)) throw new Error(`${where}: bassWobbleSlots must be from 1 to 16.`);
+  if (spec.kickHz !== undefined && !(spec.kickHz >= 40 && spec.kickHz <= 200)) throw new Error(`${where}: kickHz must be from 40 to 200.`);
+  if (spec.kickGrit !== undefined && !(spec.kickGrit >= 0 && spec.kickGrit <= 1)) throw new Error(`${where}: kickGrit must be from 0 to 1.`);
   for (const [layer, bars, shape] of layers) {
     if (bars === undefined && layer !== 'bass' && layer !== 'melody' && layer !== 'kick') continue;
     if (!bars || bars.length === 0) throw new Error(`${where}: ${layer} needs at least one bar.`);
@@ -288,6 +348,11 @@ export interface TrackWindow {
   phase?: number;
   /** Bars since phase 2 began (0 for the first), so a boss track can riser into it. Leave out when unknown. */
   phaseBar?: number;
+  /** Where this bar sits in its part of the song: the bar number from 0, the part's length in bars, and the energy of the parts either side. */
+  partBar?: number;
+  partBars?: number;
+  nextEnergy?: number;
+  prevEnergy?: number;
 }
 
 /** Song energy at which each layer joins. */
@@ -355,6 +420,7 @@ export function trackNotes(spec: TrackSpec, w: TrackWindow): OutputCommand[] {
   const voiced = (voice: Instrument | undefined): Partial<SoundShape> => (voice ? { voice } : {});
   const drums = (voice: Instrument): Partial<SoundShape> => (spec.drums ? { voice } : {});
 
+  let impactPlaced = false;
   const offset = w.offset ?? 0;
   for (let k = Math.ceil((w.from - offset) / slot - 1e-9); offset + k * slot < w.to - 1e-9; k++) {
     const bar = Math.floor(k / TRACK_SLOTS);
@@ -368,7 +434,12 @@ export function trackNotes(spec: TrackSpec, w: TrackWindow): OutputCommand[] {
       const b = bassBar[s]!;
       if (b >= '0' && b <= '9') {
         const span = lengthOf(bassBar, s) * slot * 0.92; // a note never runs into the next, so a layer never doubles up
-        push(t, hz(b, 0.5), spec.bassWave ?? 'square', level(TRACK_LEVELS.open.bass, TRACK_LEVELS.ducked.bass, t + span) * bodyShare, 0, { filterHz: 650, span, ...voiced(spec.bassVoice) });
+        push(t, hz(b, 0.5), spec.bassWave ?? 'square', level(TRACK_LEVELS.open.bass, TRACK_LEVELS.ducked.bass, t + span) * bodyShare, 0, {
+          filterHz: spec.bassFilterHz ?? 650,
+          span,
+          ...voiced(spec.bassVoice),
+          ...(spec.bassWobbleSlots ? { wobbleHz: 1 / (spec.bassWobbleSlots * slot), wobble: 1 } : {}),
+        });
       }
     }
 
@@ -383,7 +454,15 @@ export function trackNotes(spec: TrackSpec, w: TrackWindow): OutputCommand[] {
           spec.melodyWave ?? 'square',
           level(TRACK_LEVELS.open.melody, TRACK_LEVELS.ducked.melody, t + span) * melodyFade * leadShare,
           s % 2 === 0 ? -0.25 : 0.25,
-          { filterHz: 1800, filterTo: 1200, span, ...voiced(spec.melodyVoice), ...(spec.melodyVoice ? room : {}) },
+          {
+            filterHz: spec.leadFilterHz ?? 1800,
+            filterTo: spec.leadFilterHz ? spec.leadFilterHz * 0.7 : 1200,
+            span,
+            ...voiced(spec.melodyVoice),
+            ...(spec.leadUnison ? { unison: spec.leadUnison } : {}),
+            ...(spec.leadDuty ? { duty: spec.leadDuty } : {}),
+            ...(spec.melodyVoice ? room : {}),
+          },
         );
       }
     }
@@ -407,9 +486,9 @@ export function trackNotes(spec: TrackSpec, w: TrackWindow): OutputCommand[] {
     if (s === 0) {
       const span = TRACK_SLOTS * slot * 1.25;
       const chord = spec.chords ? pick(spec.chords, bar) : undefined;
-      if (chord && bassIn) {
+      if (chord && bassIn && !spec.chordGate) {
         const g = level(TRACK_LEVELS.open.chord, TRACK_LEVELS.ducked.chord, t + span) * bodyShare;
-        [...chord].forEach((d, i) => push(t, hz(d, 1), 'triangle', g, (i - (chord.length - 1) / 2) * 0.25, { voice: 'pad', filterHz: 900, span, ...room }));
+        [...chord].forEach((d, i) => push(t, hz(d, 1), 'triangle', g, (i - (chord.length - 1) / 2) * 0.25, { voice: spec.chordVoice ?? 'pad', filterHz: spec.chordVoice === 'supersaw' ? 1500 : 900, span, ...(spec.chordVoice === 'supersaw' ? { unison: 3 } : {}), ...room }));
       }
       if (spec.bed) {
         const drone = level(TRACK_LEVELS.open.drone, TRACK_LEVELS.ducked.drone, t + span);
@@ -501,13 +580,105 @@ export function trackNotes(spec: TrackSpec, w: TrackWindow): OutputCommand[] {
       }
     }
 
+    // ---- Electronic layers ----
+
+    // An arpeggio: fast notes on its own voice (a chip pulse, a supersaw, a pluck). It joins in full with the pluck stem.
+    if (spec.arp && energy >= ENERGY.kick && w.tension < 0.85) {
+      const arpBar = pick(spec.arp, bar);
+      const a = arpBar[s]!;
+      if (a >= '0' && a <= '9') {
+        const span = lengthOf(arpBar, s) * slot * 0.9;
+        push(t, hz(a, 1), 'square', level(TRACK_LEVELS.open.arp, TRACK_LEVELS.ducked.arp, t + span) * (pluckIn ? 1 : TRACK_BASE_SHARE) * melodyFade, s % 2 === 0 ? 0.3 : -0.3, {
+          voice: spec.arpVoice ?? 'chip',
+          filterHz: 2600,
+          span,
+          ...(spec.arpDuty ? { duty: spec.arpDuty } : {}),
+          ...room,
+        });
+      }
+    }
+
+    // A gated chord: the chord struck again on each hit, short, instead of held (a stab, or a gated pad).
+    if (spec.chordGate && bassIn && spec.chords && pick(spec.chordGate, bar)[s] !== '.') {
+      const chord = pick(spec.chords, bar);
+      const span = slot * 0.85;
+      const g = level(TRACK_LEVELS.open.chord * 1.8, TRACK_LEVELS.ducked.chord, t + span) * bodyShare;
+      [...chord].forEach((d, i) =>
+        push(t, hz(d, 1), 'triangle', g, (i - (chord.length - 1) / 2) * 0.25, {
+          voice: spec.chordVoice ?? 'pad',
+          filterHz: spec.chordVoice === 'supersaw' ? 1800 : 1100,
+          span,
+          ...(spec.chordVoice === 'supersaw' ? { unison: 3 } : {}),
+          ...room,
+        }),
+      );
+    }
+
+    // The build: in the last bars before a busy part a noise riser and a rising saw climb, with a snare roll in the last bar.
+    if (spec.build && w.partBars !== undefined && w.partBar !== undefined) {
+      const buildBars = Math.min(spec.build.bars ?? 2, w.partBars);
+      const left = w.partBars - w.partBar; // bars left in this part, this one included
+      if ((w.nextEnergy ?? 0) >= ENERGY.drop && energy < ENERGY.drop && left <= buildBars) {
+        const total = buildBars * TRACK_SLOTS;
+        const idx = (buildBars - left) * TRACK_SLOTS + s;
+        if (s % 2 === 0) {
+          const span = slot * 2;
+          const p = idx / total;
+          const q = (idx + 2) / total;
+          const g = level(TRACK_LEVELS.open.build, TRACK_LEVELS.ducked.build, t + span) * (0.4 + 0.6 * p);
+          push(t, 0, 'sine', g, 0, { noise: true, voice: 'riser', filterHz: 250 * 2 ** (p * 3.4), filterTo: 250 * 2 ** (q * 3.4), span });
+          const top = Math.min(250, root * 2);
+          const at = (x: number): number => root * (top / root) ** x;
+          push(t, at(p), 'square', g * 0.7, 0, { voice: 'sawriser', hzTo: at(q), filterHz: 300 * 2 ** (p * 3), filterTo: 300 * 2 ** (q * 3), span });
+        }
+        if (left === 1 && s >= 4) {
+          const span = Math.min(0.2, slot * 0.9);
+          push(t, 0, 'sine', level(TRACK_LEVELS.open.snare, TRACK_LEVELS.ducked.snare, t + span) * (0.5 + 0.15 * (s - 4)), 0.1, { noise: true, filterHz: 3800, filterTo: 1800, span, ...drums(spec.snareVoice ?? 'snare') });
+        }
+      }
+      // The drop: a low impact and a falling sweep on the first free beat of its first bar, and again where a boss's second phase begins.
+      const dropStart = w.partBar === 0 && energy >= ENERGY.drop && (w.prevEnergy ?? 1) < ENERGY.drop;
+      const phaseStart = w.phase === 1 && w.phaseBar === 1;
+      if (!impactPlaced && (dropStart || phaseStart) && s % 4 === 0 && !quietAt(t, t + slot * 3)) {
+        impactPlaced = true;
+        const hit = spec.build.impactHz ?? 90;
+        push(t, hit, 'sine', level(TRACK_LEVELS.open.impact, TRACK_LEVELS.ducked.impact, t + slot * 6), 0, { voice: 'impact', hzTo: hit * 0.35, filterHz: 900, span: slot * 6, ...room });
+        push(t, 0, 'sine', level(TRACK_LEVELS.open.build, TRACK_LEVELS.ducked.build, t + slot * 8), 0, { noise: true, voice: 'downlifter', filterHz: 3500, filterTo: 300, span: slot * 8 });
+      }
+    }
+
+    const clapBars = phase2?.clap ?? spec.clap;
+    if (clapBars && energy >= ENERGY.kick) {
+      const hit = pick(clapBars, bar)[s]!;
+      if (hit !== '.') {
+        const span = 0.14;
+        push(t, 0, 'sine', level(TRACK_LEVELS.open.clap, TRACK_LEVELS.ducked.clap, t + span) * (hit === 'X' ? 1 : 0.7), 0.05, { noise: true, filterHz: 1500, span, ...drums('clap') });
+      }
+    }
+    const ohatBars = phase2?.ohat ?? spec.ohat;
+    if (ohatBars && energy >= ENERGY.hat) {
+      const hit = pick(ohatBars, bar)[s]!;
+      if (hit !== '.') {
+        const span = Math.min(0.26, slot * 0.9);
+        push(t, 0, 'sine', level(TRACK_LEVELS.open.ohat, TRACK_LEVELS.ducked.ohat, t + span) * (hit === 'X' ? 1 : 0.7), s % 2 === 0 ? -0.3 : 0.3, { noise: true, filterHz: 7000, span, ...drums('ohat') });
+      }
+    }
+
     const kickBar = pick(kickBars, bar);
     const kc = kickBar[s]!;
     if (kc !== '.' && energy >= ENERGY.kick && (w.tension > 0.2 || bar % 2 === 0 || drop)) {
       const strong = kc === 'X' ? 1 : 0.75;
       const span = Math.min(0.16, slot * 0.8);
       const quiet = quietAt(t, t + span);
-      push(t, 150, 'sine', level(TRACK_LEVELS.open.kick, TRACK_LEVELS.ducked.kick, t + span) * strong, 0, { hzTo: 48, span, ...drums('kick') });
+      const big = spec.kickVoice === 'kick808';
+      const long = big ? Math.max(span, slot * (spec.kickSlots ?? 1.6)) : span;
+      push(t, big ? (spec.kickHz ?? 120) : 150, 'sine', level(TRACK_LEVELS.open.kick, TRACK_LEVELS.ducked.kick, t + long) * strong, 0, {
+        hzTo: big ? (spec.kickTo ?? 40) : 48,
+        span: long,
+        ...drums(spec.kickVoice ?? 'kick'),
+        ...(spec.pump ? { pump: spec.pump } : {}),
+        ...(spec.kickGrit ? { grit: spec.kickGrit } : {}),
+      });
       // A short click on top, so the kick is heard on small speakers that cannot play its low note.
       if (!quiet) push(t, 0, 'sine', TRACK_LEVELS.open.hat * w.level * strong, 0, { noise: true, filterHz: 2500, filterTo: 900, span: 0.02 });
     }
@@ -517,7 +688,7 @@ export function trackNotes(spec: TrackSpec, w: TrackWindow): OutputCommand[] {
       const hit = pick(snareBars, bar)[s]!;
       if (hit !== '.') {
         const span = Math.min(0.2, slot * 0.9);
-        push(t, 0, 'sine', level(TRACK_LEVELS.open.snare, TRACK_LEVELS.ducked.snare, t + span) * (hit === 'X' ? 1 : 0.7), 0.1, { noise: true, filterHz: 3800, filterTo: 1800, span, ...drums('snare') });
+        push(t, 0, 'sine', level(TRACK_LEVELS.open.snare, TRACK_LEVELS.ducked.snare, t + span) * (hit === 'X' ? 1 : 0.7), 0.1, { noise: true, filterHz: 3800, filterTo: 1800, span, ...drums(spec.snareVoice ?? 'snare') });
       }
     }
     if (shakerBars && energy >= ENERGY.kick) {

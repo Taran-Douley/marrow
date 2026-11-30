@@ -1,5 +1,6 @@
 import { cueTimes, idealPress, resolveTiming, type Level, type Timing } from '../level';
 import { MAX_PULSES_PER_SECOND, PULSE_MAX_ALPHA, pulseAt, pulsesPerSecond } from '../pulse';
+import { SHAKE_MAX_PX, SHAKE_MAX_SCALE, shakeAt } from '../pulse/shake';
 import { resolveRunSettings, type RunSettings, type RunSettingsInput } from '../run';
 import { THEMES, luminance } from '../theme';
 import type { Speed } from '../types';
@@ -96,6 +97,52 @@ export function retryInTime(settings: RunSettingsInput | RunSettings, wordsMs: n
     }
     return proofResult(20, 'Instant retry', problems);
   };
+}
+
+/**
+ * Property 28, gentle screen shake: at every tempo, in every setting, in a boss fight and on a drop, the picture
+ * never moves more than SHAKE_MAX_PX or grows more than SHAKE_MAX_SCALE; it does not move at all with reduced
+ * motion or the setting off; it bumps at most once a beat (and so at most three times a real second at every
+ * speed); and it stands still at a take-off.
+ */
+export function shakeGentle(beats: readonly number[], timingOverrides: Partial<Timing> = {}, label = 'Shake'): ProofResult {
+  const tm = resolveTiming(timingOverrides);
+  const problems: string[] = [];
+  const steps = 100;
+  for (const beat of beats) {
+    for (const speed of SPEEDS) {
+      const rate = pulsesPerSecond(beat, tm.rates[speed]);
+      if (rate > MAX_PULSES_PER_SECOND + 1e-9) problems.push(`${label}: at a beat of ${beat} s and ${speed}, the picture bumps ${rate.toFixed(2)} times a second. The limit is ${MAX_PULSES_PER_SECOND}.`);
+    }
+    for (const shake of ['gentle', 'full'] as const) {
+      for (const boss of [false, true]) {
+        for (const drop of [false, true]) {
+          let rises = 0;
+          let before = 0;
+          const press = 5 * beat;
+          for (let i = 0; i <= 16 * steps; i++) {
+            const t = (i / steps) * beat;
+            const s = shakeAt(t, beat, { shake, reducedMotion: false, boss, drop, dropHit: drop, presses: [press] });
+            const move = Math.hypot(s.x, s.y);
+            if (move > SHAKE_MAX_PX + 1e-9 || Math.abs(s.x) > SHAKE_MAX_PX || Math.abs(s.y) > SHAKE_MAX_PX) problems.push(`${label}: the picture moves ${move.toFixed(1)} px. The limit is ${SHAKE_MAX_PX}.`);
+            if (s.scale > 1 + SHAKE_MAX_SCALE + 1e-9) problems.push(`${label}: the picture grows to ${s.scale.toFixed(3)}. The limit is ${1 + SHAKE_MAX_SCALE}.`);
+            if (before < 0.5 && s.y >= 0.5) rises++;
+            before = s.y;
+            if (t >= press - 0.05 * beat && t <= press + 0.4 * beat && move > 0) problems.push(`${label}: the picture moves at the take-off.`);
+          }
+          if (rises > 16) problems.push(`${label}: ${rises} bumps in 16 beats. One a beat at most.`);
+        }
+      }
+    }
+    for (let i = 0; i <= 8 * steps; i++) {
+      const t = (i / steps) * beat;
+      for (const o of [{ shake: 'gentle', reducedMotion: true }, { shake: 'full', reducedMotion: true }, { shake: 'off', reducedMotion: false }] as const) {
+        const s = shakeAt(t, beat, { ...o, boss: true, drop: true });
+        if (s.x !== 0 || s.y !== 0 || s.scale !== 1 || s.vignette !== 0) problems.push(`${label}: the picture moves with ${o.reducedMotion ? 'reduced motion' : 'the setting off'}.`);
+      }
+    }
+  }
+  return proofResult(28, 'Gentle screen shake', [...new Set(problems)]);
 }
 
 /** Colours the game pulses with, as tokens of each theme. The default is its amber. */
