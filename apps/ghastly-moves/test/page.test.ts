@@ -384,9 +384,9 @@ describe('the page', () => {
 // ---- the story -------------------------------------------------------------
 
 /**
- * Press through the story of a stage and begin it. The first press plays; the story then says its lines (the opening, the stage's
- * own line and the invitation), and one press skips each; the next press begins the level. Stage 1 the first time has nine lines
- * (the opening of seven, the stage's line and the invitation); any other stage has two.
+ * Press through the story of a stage and begin it. The first press plays; the story then tells its scenes (the opening, the
+ * stage's own scene), and quick presses skip them: one press a sentence, a second press within a second the rest of the scene.
+ * Stage 1 the first time takes twelve (five opening scenes of two sentences, then two for the stage's scene); any other stage two.
  */
 function beginStage(page: Booted, lines: number): void {
   page.key('Space', ' ');
@@ -419,7 +419,8 @@ describe('the story', () => {
     // The game holds the first countdown until the introduction has been said, so the level starts late by that much.
     const words = intro ? totalSpokenMs(kit.render(intro)) : 0;
     const firstCue = ((lv.obstacles[0]!.start - halfWidth + (lv.obstacles[0]!.start + lv.obstacles[0]!.width + halfWidth - airtime)) / 2 - 3 * kit.timing.beat) / rates.slow * 1000;
-    const hold = words === 0 ? 0 : Math.max(0, Math.round(words * 1.2) + 300 - (wholeHold ? 0 : firstCue));
+    // The words, a fifth more and 300 ms, then the time to react: 900 ms for a player who hears every word (one button).
+    const hold = words === 0 ? 0 : Math.max(0, Math.round(words * 1.2) + 300 + 900 - (wholeHold ? 0 : firstCue));
     let startedAt = page.clock.ms + hold;
     const beat = (i: number): number => {
       const o = lv.obstacles[i]!;
@@ -464,16 +465,19 @@ describe('the story', () => {
     page.key('Space', ' ');
     page.frames(100);
     // The opening begins at once, in the narrator's voice, before the first stage.
-    expect(page.region().at(-1)).toMatch(/Every soul in Grimsby Hollow has gone home to the Above/);
+    expect(page.region().at(-1)).toMatch(/Once, Grimsby Hollow was full of soft lights\. Tonight the wind moves/);
     expect(page.stats()).toMatch(/No attempts yet/); // nothing has started
-    // One press skips a line: seven lines of opening (four of story, the control line, two of the secret), then the stage's own line.
-    for (let i = 0; i < 7; i++) {
+    // One press is one sentence, a second press within a second the rest of its scene: ten sentences in five scenes.
+    for (let i = 0; i < 10; i++) {
       page.key('Space', ' ');
       page.frames(50);
     }
+    expect(page.region().at(-1)).toMatch(/The road begins in a pumpkin patch/);
+    page.key('Space', ' ');
+    page.frames(1100);
     expect(page.region().at(-1)).toMatch(/The first keeper grows fat on stolen light in the pumpkin patch\. Here, only even numbers are true\./);
     page.key('Space', ' ');
-    page.frames(50);
+    page.frames(1100);
     expect(page.region().at(-1)).toMatch(/Press any key to begin, Wick\./);
     page.key('Space', ' '); // the last line is skipped; nothing has started yet
     page.frames(50);
@@ -486,7 +490,7 @@ describe('the story', () => {
 
   it('beat the stage, face the boss with harder numbers, win the item, and the story moves on and is saved', async () => {
     const page = await boot('?level=1', [], {});
-    beginStage(page, 9);
+    beginStage(page, 12);
     const stageKit = createGhastlyKit(stage1);
     playPerfect(page, stageKit, 1, stage1.count, () => false, { type: 'intro', at: 0, data: { prompt: stageKit.lesson!.prompt } });
     vi.advanceTimersByTime(1300);
@@ -578,7 +582,7 @@ describe('the story', () => {
 
   it('the music plays on while the game waits after a fall', async () => {
     const page = await boot('?level=1', [], { 'ghastly.stage': '1' });
-    beginStage(page, 9);
+    beginStage(page, 12);
     for (let i = 0; i < 400 && !page.region().some((l) => /^It slipped by/.test(l)); i++) page.frames(100);
     expect(page.region().some((l) => /^It slipped by/.test(l))).toBe(true);
     const before = page.contexts[0]!.tones.length;

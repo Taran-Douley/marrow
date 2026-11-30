@@ -80,6 +80,8 @@ export function createGhastlyKit(what: number | Stage | Lesson, options: Ghastly
       portalJump: 'Now press to jump, Wick.',
       portalFlip: 'Now press to flip, Wick.',
       portalSwitch: 'Now there are two lanes, Wick. Your number is first. Press to change lane.',
+      // A gate, asked before its countdown: the plainest words, the move first.
+      gateAsk: 'Press to switch to {there}. Wait to stay on {here}.',
     },
     characters: GHASTLY_CHARACTERS,
     ...(song ? { song: song.song, timing: { beat: song.beat, musicBeat: song.track.musicBeat } } : {}),

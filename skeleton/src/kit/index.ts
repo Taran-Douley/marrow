@@ -47,7 +47,7 @@ import {
   type Voice,
 } from '../registry';
 import type { Attempt } from '../log';
-import { createRun, maxScore, rankOf, resolveRunSettings, type Run, type RunSettingsInput } from '../run';
+import { createRun, maxScore, rankOf, resolveRunSettings, type PaceSettings, type Run, type RunSettingsInput } from '../run';
 import { levelEvents } from '../schedule';
 import { generateSong, validateSong, type Song } from '../song';
 import type {
@@ -189,6 +189,14 @@ export interface KitRunOptions {
   assist?: boolean;
   /** The player's coach lead in real ms (profile.coachLeadMs). Used only when the kit offers the coach. */
   coachLeadMs?: number;
+  /** How long the run's own lines take, margin included: each is then heard before its countdown (RunOptions.wordsMs). */
+  wordsMs?(event: SemanticEvent): number;
+  /** Ask each number gate before its countdown (RunOptions.askAhead). */
+  askAhead?: boolean;
+  /** Ask gates in the short form (RunOptions.askShort). */
+  askShort?: boolean;
+  /** How the clock slows for words (RunOptions.pace). */
+  pace?: Partial<PaceSettings>;
 }
 
 export interface Kit {
@@ -556,6 +564,7 @@ export function createKit(config: KitConfig = {}): Kit {
             add(phrase('portalSwitch', {}, strs), `a portal to gate mode${how}`);
             add(strs.gate, `each number gate${how}`);
             add(strs.gateShort, `each number gate, when the voice is slower than normal${how}`);
+            add(strs.gateAsk, `each number gate, asked before its countdown${how}`);
           }
         }
       }

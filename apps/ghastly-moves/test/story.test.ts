@@ -1,8 +1,8 @@
-import { defaultProfile } from '@marrow/skeleton';
+import { STORY_GAP_MS, defaultProfile, speechMs } from '@marrow/skeleton';
 import { describe, expect, it } from 'vitest';
 import { createGhastlyKit } from '../src/kit';
 import { STAGES } from '../src/stages';
-import { AFTER_BOSS, BOSS_ARRIVES, BOSS_RULES, BOSS_THROWS, CONTROLS, ENDING, OPENING, SECRET, STAGE_LINES, afterBossLines, bossLines, controlsVersion, endingLines, openingLines, stageLines } from '../src/story';
+import { AFTER_BOSS, BOSS_ARRIVES, BOSS_RULES, BOSS_THROWS, CONTROLS, ENDING, OPENING, SECRET, STAGE_LINES, STAGE_SCENES, afterBossLines, bossLines, controlsVersion, endingLines, openingLines, stageLines } from '../src/story';
 import { ENDING_MS, drawEnding, endingLight } from '../src/ui/ending';
 
 // "The Road to the Above" (docs/story.md), built in word for word, every line a fixed line that can be recorded.
@@ -14,6 +14,7 @@ const everyLine = [
   ...Object.values(CONTROLS),
   ...Object.values(SECRET),
   ...Object.values(STAGE_LINES),
+  ...Object.values(STAGE_SCENES),
   ...Object.values(BOSS_ARRIVES),
   ...Object.values(BOSS_THROWS),
   BOSS_RULES,
@@ -68,14 +69,35 @@ describe('which control line you hear', () => {
 describe('where each part plays', () => {
   it('the opening is the whole story the first time and only the control line after that', () => {
     const profile = defaultProfile();
-    const first = openingLines(profile, true, true).map((l) => l.type);
-    expect(first).toEqual(['story-open-1', 'story-open-2', 'story-open-3', 'story-open-4', 'story-controls-sight', 'story-secret-1', 'story-secret-2']);
+    const first = openingLines(profile, true, true);
+    expect(first.map((l) => l.type)).toEqual([
+      'story-open-0', 'story-open-1', 'story-open-2', 'story-open-2b', 'story-open-3', 'story-open-3b', 'story-open-4', 'story-controls-sight', 'story-secret-1', 'story-secret-2',
+    ]);
+    // Five illustrated scenes, one or two sentences per panel.
+    expect(first.map((l) => l.panel)).toEqual(['hollow', 'hollow', 'gate', 'gate', 'keepers', 'keepers', 'stones', 'stones', 'lantern', 'lantern']);
     expect(openingLines(profile, true, false).map((l) => l.type)).toEqual(['story-controls-sight']);
     expect(openingLines({ picture: false }, false, false).map((l) => l.type)).toEqual(['story-controls-sound']);
   });
 
-  it('a stage says its own line, then the invitation', () => {
-    expect(stageLines(3, 'Multiples of 3').map((l) => l.type)).toEqual(['story-stage-3', 'story-card']);
+  it('a stage paints its place, says its own line, then the invitation, over its own panel', () => {
+    const lines = stageLines(3, 'Multiples of 3');
+    expect(lines.map((l) => l.type)).toEqual(['story-place-3', 'story-stage-3', 'story-card']);
+    expect(new Set(lines.map((l) => l.panel))).toEqual(new Set(['stage-3']));
+  });
+
+  it('each scene stays well under a minute, and the whole story about 3 to 4 minutes', () => {
+    // At the voice's own estimated pace (speechMs), with the pause after each sentence.
+    const secs = (texts: string[]): number => texts.reduce((s, t) => s + speechMs(t) / 1000 + STORY_GAP_MS / 1000, 0);
+    const opening = openingLines(defaultProfile(), true, true);
+    const byScene = new Map<string, string[]>();
+    const textOf = (type: string): string => (kit.render({ type, at: 0 }).find((c) => c.channel === 'speech') as { text?: string } | undefined)?.text ?? '';
+    for (const l of opening) byScene.set(l.scene!, [...(byScene.get(l.scene!) ?? []), textOf(l.type)]);
+    for (const [name, texts] of byScene) expect(secs(texts), name).toBeLessThan(45);
+    const stages = STAGES.flatMap((s) => [STAGE_SCENES[s.id]!.full, STAGE_LINES[s.id]!.full]);
+    const total = secs([...opening.map((l) => textOf(l.type)), ...stages, ...Object.values(BOSS_ARRIVES).map((t) => t.full), BOSS_RULES.full, ...Object.values(ENDING).map((t) => t.full), AFTER_BOSS.full]);
+    expect(total).toBeGreaterThan(150);
+    // The story once through (the line after each boss counted once: it is the same short line each time).
+    expect(total).toBeLessThan(260);
   });
 
   it('after a stage: the result, the boss arrives and speaks, the first boss shows his throws, the rules once, the invitation', () => {

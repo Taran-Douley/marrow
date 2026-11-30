@@ -18,6 +18,18 @@ export interface StoryText {
 
 const line = (full: string, plain: string): StoryText => ({ full, plain });
 
+/** The arrival, told by the narrator before Mabel speaks: the door, the rain, the dark hall. */
+export const ARRIVAL: Record<string, StoryText> = {
+  'arrive-1': line(
+    'Rain drums on the roof of Hollowmere Manor. The front door creaks open before you can knock, and you step into a dark hall that smells of dust and candle smoke.',
+    'Rain falls on Hollowmere Manor. The front door opens by itself. You step into a dark hall.',
+  ),
+  'arrive-2': line(
+    'Behind you, the door slams shut. The lock turns on its own. Then, at the top of the stairs, a small candle flame begins to glow.',
+    'The door slams shut behind you. It locks. A candle glows at the top of the stairs.',
+  ),
+};
+
 /** The opening, told once, before the house begins. */
 export const OPENING: Record<string, StoryText> = {
   'open-1': line(
@@ -31,6 +43,10 @@ export const OPENING: Record<string, StoryText> = {
   'open-3': line(
     'There\'s a phantom in these halls. It locked the front door the moment you stepped inside, and it is listening for you right now.',
     'A phantom lives here. It locked the front door. It is listening for you now.',
+  ),
+  'open-3b': line(
+    "Can you feel how cold the air has gone, dear? That is where it has just been. It drifts through the walls like smoke through a keyhole.",
+    'Feel how cold it is, dear? The phantom was just here. It moves through walls.',
   ),
   'open-4': line(
     'The only way out is a s\u00e9ance in reverse. Three relics are hidden in this house: a silver candle, a locket and a planchette. Find all three, ring the great bell in the front hall, and the phantom will be banished.',
@@ -109,9 +125,13 @@ export const LETS_GO: StoryText = line(
 /** What one line is: said by Mabel, shown as a subtitle under her name, with a plain-words version. */
 const mabel = (text: StoryText): EventPresentation => ({ say: text.full, speaker: 'mabel', caption: text.full, simple: { say: text.plain, caption: text.plain } });
 
+/** What one line the narrator tells is: no speaker (the narrator), shown as a plain subtitle, with a plain-words version. */
+const narrated = (text: StoryText): EventPresentation => ({ say: text.full, caption: text.full, simple: { say: text.plain, caption: text.plain } });
+
 /** The events of the story that stand alone. The relic, chase, caught and escape lines are built into those events (kit.ts). */
 export function storyEvents(): Record<string, EventPresentation> {
   const events: Record<string, EventPresentation> = {};
+  for (const [id, text] of Object.entries(ARRIVAL)) events[`story-${id}`] = narrated(text);
   for (const [id, text] of Object.entries(OPENING)) events[`story-${id}`] = mabel(text);
   for (const [id, text] of Object.entries(CONTROLS)) events[`story-controls-${id}`] = mabel(text);
   for (const [id, text] of Object.entries(SECRET)) events[`story-${id}`] = mabel(text);
@@ -142,8 +162,29 @@ const types = (...ids: string[]): StoryLine[] => ids.map((id) => ({ type: `story
  */
 export function openingLines(profile: Pick<Profile, 'picture'>, direct: boolean, firstTime: boolean, note = ''): StoryLine[] {
   const controls: StoryLine = { type: `story-controls-${controlsVersion(profile, direct)}` };
-  const lines = firstTime ? [...types('open-1', 'open-2', 'open-3', 'open-4'), controls, ...types('secret-1', 'secret-2')] : [controls];
+  // Five illustrated scenes: the door slamming shut; Mabel by candlelight; the phantom in the halls; the three relics on
+  // a table; the glowing ways out, where she tells how to move and how the phantom hunts.
+  const lines = firstTime
+    ? [
+        ...scene('arrival', 'door', types('arrive-1', 'arrive-2')),
+        ...scene('mabel', 'mabel', types('open-1', 'open-2')),
+        ...scene('phantom', 'phantom', types('open-3', 'open-3b')),
+        ...scene('relics', 'relics', types('open-4')),
+        ...scene('halls', 'halls', [controls, ...types('secret-1', 'secret-2')]),
+      ]
+    : scene('halls', 'halls', [controls]);
   return note ? [...lines, { type: 'intro', data: { line: note } }] : lines;
+}
+
+/** Lines told as one scene, over one storybook panel (story-art.ts draws it). */
+const scene = (name: string, panel: string, lines: StoryLine[]): StoryLine[] => lines.map((l) => ({ ...l, scene: name, panel }));
+
+/** The panel for a key beat during the house: each relic as it is found, the bell as the ritual is done, the morning. */
+export function beatPanel(type: string, found = 0): string | null {
+  if (type === 'walk-relic') return ['candle', 'locket', 'planchette'][Math.max(0, Math.min(2, Math.round(found) - 1))] ?? null;
+  if (type === 'walk-ritual') return 'bell';
+  if (type === 'escaped') return 'morning';
+  return null;
 }
 
 /** Which relic line goes with how many relics you have: 1, 2 or 3. */

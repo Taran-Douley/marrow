@@ -156,11 +156,14 @@ function enterHouse(page: Booted): void {
   page.key('Space', ' ');
 }
 
-/** Skip the opening: the first time it is seven lines (four of story, the control line, two of the secret), each skipped with one press. */
-function skipOpening(page: Booted, lines = 7): void {
+/**
+ * Skip the opening: the first time it is five scenes (the arrival, Mabel, the phantom, the relics, the halls), each skipped
+ * with a press and a second press within a second (a second press skips the rest of a scene). One press is one sentence.
+ */
+function skipOpening(page: Booted, scenes = 5): void {
   page.frames(100);
-  for (let i = 0; i < lines; i++) {
-    page.key('Space', ' ');
+  for (let i = 0; i < scenes; i++) {
+    page.key('Escape', 'Escape'); // Escape skips the scene being told
     page.frames(50);
   }
 }
@@ -198,12 +201,15 @@ describe('Séance Escape page', () => {
     const heard = new Set<string>();
     const hear = (): void => page.region().forEach((l) => heard.add(l));
     hear();
-    expect([...heard].join(' | ')).toMatch(/Mabel: Oh! A living visitor\. Hello, dear\. My name is Mabel\./);
-    for (let i = 0; i < 7; i++) {
+    // The arrival is told first, then Mabel appears by candlelight.
+    expect([...heard].join(' | ')).toMatch(/Rain drums on the roof of Hollowmere Manor/);
+    // One press is one sentence: ten sentences, each skipped with a press more than a second after the last.
+    for (let i = 0; i < 10; i++) {
       page.key('Space', ' ');
-      page.frames(50);
+      page.frames(1100);
       hear();
     }
+    expect([...heard].join(' | ')).toMatch(/Mabel: Oh! A living visitor\. Hello, dear\. My name is Mabel\./);
     expect([...heard].join(' | ')).toMatch(/Find all three, ring the great bell in the front hall/);
     expect([...heard].join(' | ')).toMatch(/If it catches you three times, the house will let you go/);
     page.frames(6000);
@@ -302,7 +308,7 @@ describe('Séance Escape page', () => {
     page.key('Escape', 'Escape'); // back to the title menu
     waitFor(/^Enter the house$/);
     page.key('Space', ' ');
-    page.frames(15_000);
+    page.frames(60_000); // the arrival is told first, then Mabel (this page's stand-in voice never reports its end)
     expect(page.spoken.join(' | ')).toMatch(/My name is Mabel/);
   });
 

@@ -45,6 +45,7 @@ import { createGhastlyKit, songTrackOf } from './kit';
 import { SAYS, WHERE_AM_I, fill, numberWords } from './guide';
 import { createMenuVoice } from './spoken';
 import { afterBossLines, bossLines, endingLines, openingLines, stageLines } from './story';
+import { drawStoryPanel, storyBed } from './story-art';
 import { drawEnding } from './ui/ending';
 import { directRules } from './direct';
 import { CREDITS, GHASTLY_LOOK, drawMenuLayer, drawPauseLayer } from './ui/screens';
@@ -346,7 +347,9 @@ const rate = (): number => kit.timing.rates[profile.speed];
 
 /** Send one event through the channels to the player. `now` is level time in running seconds. */
 function emit(event: SemanticEvent, now: number): void {
-  adapter.perform(toPlayer(event.type, kit.render(withBand(event), profile)), { now, rate: rate() }, profile);
+  // While the clock slows for words, the coded music's bars give way to the calm breakdown on real time (holdMusic).
+  if (event.type === EVENT_TYPES.atmosphere && paceNow() < 1 && adapter.songState() !== 'playing') return;
+  adapter.perform(toPlayer(event.type, kit.render(withBand(event), profile)), { now, rate: rate() * paceNow() }, profile);
   if (event.type === EVENT_TYPES.fallReason) {
     falling = true;
     // A fall muffles the music for a moment: it opens up again when play resumes (onRestart).
@@ -356,8 +359,7 @@ function emit(event: SemanticEvent, now: number): void {
     // attempt, and play does not wait for them (property 20).
     if (event.data?.again !== true) run?.holdForWords(performance.now(), wordsMs(event));
   }
-  // A new move: its words are heard in full before the first countdown in it, and no longer than that.
-  if (event.type === EVENT_TYPES.portal) run?.holdForWords(performance.now() + Math.max(0, ((event.at - now) / rate()) * 1000), wordsMs(event));
+  // A new move, a gate's choice and the coach: the run itself makes sure their words end before the countdown (actMs).
   if (boss && stage) bossReacts(event, now);
   // A word above the ghost, so the judgement is seen as well as heard. It is shown still, never flashed.
   if (event.type === EVENT_TYPES.judged) {
@@ -501,6 +503,25 @@ function wordsMs(event: SemanticEvent): number {
   return wordsHoldMs(ms);
 }
 
+/**
+ * The time to react after words the player must act on, by how they play: Keep it simple the longest, then by sound
+ * (picture off) and one button (scanning), who hear every word; direct controls, who also see the numbers, the least.
+ */
+function reactMs(): number {
+  if (profile.simple) return 1400;
+  if (!profile.picture || !directNow()) return 900;
+  return 600;
+}
+
+/** Words the player must act on (a gate, a portal, the coach, the rule): said in full, then the time to react. */
+function actMs(event: SemanticEvent): number {
+  const ms = totalSpokenMs(toPlayer(event.type, kit.render(event, profile)));
+  return ms <= 0 ? 0 : wordsHoldMs(ms) + reactMs();
+}
+
+/** How fast the level's clock runs now, as a share of its usual rate (1, or lower while it slows for words). */
+const paceNow = (): number => run?.snapshot().pace ?? 1;
+
 /** Say something that is not part of a level, such as the menu or a result. */
 function announce(type: string, data?: Record<string, unknown>, aloud = true): void {
   const event: SemanticEvent = data ? { type, at: 0, data } : { type, at: 0 };
@@ -523,6 +544,21 @@ const tale = createStory({
   speaking: () => adapter.speaking(),
   stop: () => adapter.cancelPending({ silence: true }),
 });
+/** The sound bed of the story scene being told (story-art.ts): what the picture shows, in sound, for every player. */
+let bedScene: { at: number; ms: number } | null = null;
+function storySounds(now: number): void {
+  const told = tale.view();
+  if (!told?.line.panel || !soundUnlocked) {
+    bedScene = null;
+    return;
+  }
+  if (bedScene?.at !== told.sceneAt) bedScene = { at: told.sceneAt, ms: -1 };
+  const ms = now - told.sceneAt;
+  const sounds = storyBed(told.line.panel, bedScene.ms, ms, profile.volume.music);
+  bedScene.ms = ms;
+  if (sounds.length > 0) adapter.perform(sounds, { now: 0, rate: 1 }, profile);
+}
+
 /** The ending: set when the last boss is beaten, and the next press begins it. */
 let endingNext = false;
 let endingAt = 0;
@@ -616,6 +652,11 @@ function start(what: Kind): void {
     assist: assistBox.checked,
     coachLeadMs: profile.coachLeadMs,
     startReal: performance.now(),
+    // Words before the action: gates are asked before their countdowns, and the clock slows if the words need it.
+    askAhead: true,
+    // By sight the gate's numbers are on screen too, so the short form is said; Keep it simple keeps the plainest whole words.
+    askShort: directNow() && profile.picture && !profile.simple,
+    wordsMs: actMs,
     emit,
     onAttempt: (attempt: Attempt) => {
       log.record(attempt);
@@ -638,7 +679,7 @@ function start(what: Kind): void {
     bossDown = false;
     resetCuts();
     const intro = { boss: stage.boss.name, need, total, prompt: kit.lesson?.prompt ?? '' };
-    const introMs = wordsMs({ type: 'boss-intro', at: 0, data: intro });
+    const introMs = actMs({ type: 'boss-intro', at: 0, data: intro });
     const pattern = stage.boss.pattern !== undefined;
     // The keeper arrives first (a short scene, one press skips it), then the introduction; the clock holds for both.
     beginCut('entrance', performance.now(), () => {
@@ -653,7 +694,8 @@ function start(what: Kind): void {
     boss = null;
     announce('intro', { prompt: kit.lesson?.prompt ?? '' });
     // The first countdown waits until the rule has been said.
-    run.holdForWords(performance.now(), wordsMs({ type: 'intro', at: 0, data: { prompt: kit.lesson?.prompt ?? '' } }));
+    // At the very start nothing is moving yet, so the clock simply waits (no slowing needed); then the time to react.
+    run.holdForWords(performance.now(), actMs({ type: 'intro', at: 0, data: { prompt: kit.lesson?.prompt ?? '' } }));
   }
 }
 
@@ -1006,6 +1048,8 @@ function escape(): void {
   if (paused) return resume();
   // Escape skips a cutscene, as a press does.
   if (cut && mode === 'playing') return endCut(true);
+  // Escape skips the story scene being told (a press skips only the sentence).
+  if (mode !== 'playing' && tale.skipScene(now)) return;
   if (mode === 'playing' && run) {
     // Held at once in the quiet; inside a countdown it waits for the next quiet moment and says so.
     if (calmNow(now) >= PAUSE_KEEP_MS) return pause();
@@ -1323,6 +1367,7 @@ function frame(): void {
   adapter.duckMusic(adapter.speaking()); // the music steps back while a line is spoken
   const now = performance.now();
   tale.tick(now);
+  storySounds(now);
   if (run && mode === 'playing') {
     if (paused) {
       run.holdUntil(now + 300); // the level's clock stands still while the pause menu is open
@@ -1343,8 +1388,10 @@ function frame(): void {
     run.advance(now);
     lastSnapshot = run.snapshot();
     // The song follows the run's clock; while the level is held (words, a fall, the pause menu) it fades out and waits.
-    adapter.syncSong(lastSnapshot.t, { held: lastSnapshot.held || paused, rate: rate() }, profile);
-    holdMusic(now, lastSnapshot.held);
+    // While the clock slows for words, a song slows with it (its pitch kept) under the ducked voice, so the beat never
+    // jumps; the coded music steps into its calm breakdown on real time instead, as for a hold.
+    adapter.syncSong(lastSnapshot.t, { held: lastSnapshot.held || paused, rate: rate() * lastSnapshot.pace }, profile);
+    holdMusic(now, lastSnapshot.held || lastSnapshot.pace < 1);
     trackBest(lastSnapshot);
     sendTells(lastSnapshot.t);
     // The boss falls as soon as its last hit has landed, in a short scene, and then the fight ends; otherwise it ends with the level.
@@ -1390,8 +1437,11 @@ function frame(): void {
         const items = mapView === 'items' || v?.rows[v.lit]?.id === 'item';
         drawMap(ctx!, profile, { progress, selected: selectedStage()?.id ?? 0, nowMs: now, far, hover: v ? mapHover : null, view: items ? 'items' : 'map', itemFocus: mapItem, menu: v ? MAP_MENU_AREA : null, hint: mode === 'card' ? (directNow() ? 'Space' : 'Press any key to begin.') : undefined });
       };
+      // A story scene being told: its storybook panel fills the screen, the words are the subtitle line over it.
+      const told = mode !== 'ending' ? tale.view() : null;
+      if (told?.line.panel && drawStoryPanel(ctx!, profile, told.line.panel, now - told.sceneAt, now)) menuHits = [];
       // The title and its menus have their own scene; the map shows for the story card and under the map menu.
-      if (mode === 'menu') menuHits = drawMenuLayer(ctx!, profile, { nowMs: now, view: menus.view(), map: theMap, scanning: profile.scanning && !directNow() });
+      else if (mode === 'menu') menuHits = drawMenuLayer(ctx!, profile, { nowMs: now, view: menus.view(), map: theMap, scanning: profile.scanning && !directNow() });
       else if (mode === 'ending') {
         drawEnding(ctx!, profile, { sinceMs: now - endingAt, nowMs: now });
         menuHits = [];

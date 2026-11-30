@@ -1,7 +1,7 @@
 import { defaultProfile } from '@marrow/skeleton';
 import { describe, expect, it } from 'vitest';
 import { createSeanceKit } from '../src/kit';
-import { CAUGHT_LINES, CHASE, CONTROLS, ESCAPED, LETS_GO, OPENING, RELIC_LINES, SECRET, caughtType, controlsVersion, openingLines, relicLineType } from '../src/story';
+import { ARRIVAL, CAUGHT_LINES, CHASE, CONTROLS, ESCAPED, LETS_GO, OPENING, RELIC_LINES, SECRET, beatPanel, caughtType, controlsVersion, openingLines, relicLineType } from '../src/story';
 
 // "The Inheritance" (docs/story.md), built in word for word, every line a fixed line that can be recorded.
 
@@ -30,8 +30,8 @@ describe('the story lines', () => {
     }
   });
 
-  it('the narrator says only the neutral line of the escape', () => {
-    for (const words of [ESCAPED.told.full, ESCAPED.told.plain]) {
+  it('the narrator says only the neutral lines: the arrival and the escape', () => {
+    for (const words of [ESCAPED.told.full, ESCAPED.told.plain, ...Object.values(ARRIVAL).flatMap((t) => [t.full, t.plain])]) {
       const line = script.find((l) => l.text === words);
       expect(line?.template).toBe(false);
       expect(line?.from).not.toMatch(/said by/);
@@ -63,7 +63,15 @@ describe('which line plays when', () => {
 
   it('the opening is whole the first time and only the control line after that', () => {
     const p = defaultProfile();
-    expect(openingLines(p, true, true).map((l) => l.type)).toEqual(['story-open-1', 'story-open-2', 'story-open-3', 'story-open-4', 'story-controls-sight', 'story-secret-1', 'story-secret-2']);
+    const first = openingLines(p, true, true);
+    expect(first.map((l) => l.type)).toEqual([
+      'story-arrive-1', 'story-arrive-2', 'story-open-1', 'story-open-2', 'story-open-3', 'story-open-3b', 'story-open-4', 'story-controls-sight', 'story-secret-1', 'story-secret-2',
+    ]);
+    // Five illustrated scenes: the door, Mabel by candlelight, the phantom, the relics on a table, the glowing ways out.
+    expect(first.map((l) => l.panel)).toEqual(['door', 'door', 'mabel', 'mabel', 'phantom', 'phantom', 'relics', 'halls', 'halls', 'halls']);
+    expect(beatPanel('walk-relic', 2)).toBe('locket');
+    expect(beatPanel('walk-ritual')).toBe('bell');
+    expect(beatPanel('escaped')).toBe('morning');
     expect(openingLines(p, false, false).map((l) => l.type)).toEqual(['story-controls-switch']);
     expect(openingLines(p, false, false, 'A small house.').map((l) => l.type)).toEqual(['story-controls-switch', 'intro']);
   });

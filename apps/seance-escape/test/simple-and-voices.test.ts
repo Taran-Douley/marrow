@@ -152,8 +152,8 @@ describe('R4 say that again and where am I in Séance Escape', () => {
   it('at a stop, both are the last options, free, and Where am I says the room, the relics, and the way to the nearest', async () => {
     const page = await boot();
     enterHouse(page);
-    // Wait for the stop's options to be read out until Where am I? is lit.
-    expect(until(page, /^Where am I\? What next\?$/, 6000)).toBeTruthy();
+    // Wait for the opening (five scenes, with this page's stand-in voice that never reports its end), then the stop's options until Where am I? is lit.
+    expect(until(page, /^Where am I\? What next\?$/, 12_000)).toBeTruthy();
     page.key('Space', ' ');
     const where = until(page, /^You are in .*relics?\./);
     expect(where).toMatch(/^You are in [A-Z]/);
@@ -203,11 +203,10 @@ describe('R1 Keep it simple in Séance Escape', () => {
   it('R1.7 Mabel speaks plain words, and the room asides are left out', async () => {
     const page = await boot({ simple: true });
     enterHouse(page);
-    page.frames(3000);
-    const text = page.region().join(' | ');
-    // The opening in plain words (story.ts): short sentences, and not the usual ones.
-    expect(text).toContain('Mabel: Hello, dear. I am Mabel. I was the maid here a long time ago. I never left.');
-    expect(text).not.toContain('Oh! A living visitor');
+    // The arrival first, in plain words, then Mabel.
+    expect(until(page, /^Rain falls on Hollowmere Manor\./, 1200)).toBeTruthy();
+    expect(until(page, /^Mabel: Hello, dear\. I am Mabel\. I was the maid here a long time ago\. I never left\.$/, 1200)).toBeTruthy();
+    expect(page.region().join(' | ')).not.toContain('Oh! A living visitor');
   });
 
   it('R1.4 a stop reads the ways, then one entry for the rest, and What next? is there', async () => {
