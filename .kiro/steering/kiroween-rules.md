@@ -22,7 +22,8 @@ Source: https://kiroween.devpost.com/rules (read 3 Nov 2026).
 - `/.kiro` at the repository root, never gitignored.
 - URL to the working apps; test credentials (none needed) in the private field.
 - Text description of features.
-- Demo video under 3 minutes, public on YouTube, showing the project working; no third-party trademarks or copyrighted music.
+- Demo video under 3 minutes, public on YouTube, showing the project working. Exact rule: it "must not include third party trademarks, or copyrighted music or other material unless the Entrant has permission to use such material". Licensed music (e.g. Pixabay, with its licence certificates kept) counts as permission.
+- Intellectual property: the Submission must be the Entrant's own work and not violate anyone's rights; content under licence is allowed where the Entrant has the owner's permission (rules section 7). Keep a licence file next to every third-party asset (music, voice clips).
 - Write-up on how Kiro was used: IDE/CLI/Web/Crew, custom agents, hooks, spec-driven development, steering, MCP, property-based testing, powers.
 
 ## Judging
